@@ -1,0 +1,3897 @@
+[
+  {
+    "title": "Texture-Fix decoder",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "madebyollin/texture-fix-vae-for-qwen-image-2.1",
+    "revision": "9a10df811f183323e4e94d255c18add1924ce340",
+    "path": "texture_fix_vae_for_qwen_image_2.1_bf16.safetensors",
+    "bytes": 675509688,
+    "role": "decoder"
+  },
+  {
+    "title": "Texture-Fix decoder",
+    "group": "detail",
+    "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
+    "repoId": "madebyollin/texture-fix-vae-for-qwen-image-1-and-krea-2",
+    "revision": "fad061c7b2149786618c4aa7c2574a989fb08faf",
+    "path": "diffusion_pytorch_model.safetensors",
+    "bytes": 253806966,
+    "role": "decoder"
+  },
+  {
+    "title": "SDA, more variety between seeds",
+    "group": "detail",
+    "bases": ["krea/krea-2-turbo"],
+    "repoId": "F16/krea2-turbo-sda",
+    "revision": "cb18dce26a4db307b7e4cf1cce3192e4de0d6160",
+    "path": "krea2_turbo_sda_v1.0_diffusers.safetensors",
+    "bytes": 469289928,
+    "minSigma": 0.93
+  },
+  {
+    "title": "Natural light and people",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "Mayradai/Qwen2.1_quality_lora",
+    "revision": "698288b45ee689cc37aa207f1b562e6df431753b",
+    "path": "Q2.1_Quality_lora.safetensors",
+    "bytes": 117487296
+  },
+  {
+    "title": "Mini DMD, 8 steps, 9 MB",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "PotatoForge/moss-image-sft-mini-turbo-loras",
+    "revision": "da8e516645a99a55f1e9714f750a05d2a68772d4",
+    "path": "moss_image_sft_8step_dmd_rank1.safetensors",
+    "bytes": 9377280,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "No stripes on plain areas",
+    "group": "detail",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "nynxz/MOSS-Image",
+    "revision": "59d3547a788ca6ebc4f5005a82d461904628df26",
+    "path": "loras/moss_sft_destripe_top64_bf16.safetensors",
+    "bytes": 1900586
+  },
+  {
+    "title": "Custom: Multiple Subject Reference",
+    "group": "reference",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "LiconStudio/LTX-2.5-Multiple-Subject-Reference",
+    "revision": "aa19b48f845995525d8ace60cdc89b842e951ce6",
+    "path": "LTX-2.5-Licon-MSR-V2.safetensors",
+    "bytes": 2215094328,
+    "role": "slots"
+  },
+  {
+    "title": "Official: Ingredients",
+    "group": "reference",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2.5-22b-IC-LoRA-Ingredients",
+    "revision": "e7ab724d46630b9f8b974c7ed807826ab040f4e6",
+    "path": "ltx-2.5-22b-ic-lora-ingredients-0.9.safetensors",
+    "bytes": 1308787472,
+    "role": "sheet",
+    "needsKey": true
+  },
+  {
+    "title": "Refine details",
+    "group": "detail",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2.5-22b-IC-LoRA-Refine-Details",
+    "revision": "92ff73686c0d6c69a7202caad7e22d1aaa309b9d",
+    "path": "ltx-2.5-22b-ic-lora-refine-details-1.0.safetensors",
+    "bytes": 1308787534,
+    "role": "detail",
+    "needsKey": true
+  },
+  {
+    "title": "References for MiniMax-H3",
+    "group": "reference",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "Sawfwair/MiniMax-H3-Ref2VA-MLX-8bit",
+    "revision": "61dc387ef1a7166425cdacd63c2340598dcc364f",
+    "path": "transformer.safetensors",
+    "bytes": 36024412656,
+    "role": "reference-model"
+  },
+  {
+    "title": "Pika H3 Flex, 6 steps",
+    "group": "reference",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "Pika-Labs/Pika-H3-Flex",
+    "revision": "ca45d99f9b1d1859ffb9dc1cd6bfaaa994257f56",
+    "path": "comfy/loras/pika_h3_flex_ref2va_comfy_bf16.safetensors",
+    "bytes": 1956172176,
+    "steps": 6,
+    "sigmas": [1.0, 0.75, 0.5, 0.25, 0.1, 0.04, 0],
+    "role": "reference-speed",
+    "isRenoised": true
+  },
+  {
+    "title": "Singularity V3 motion fix",
+    "group": "reference",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "WAS/Minimax-h3_Singularity_v3_lora",
+    "revision": "ecc94c1e266895c801c6ac4e3c5facd349afd8fc",
+    "path": "minimax_h3_singularity_v3_lora_r16_bf16.safetensors",
+    "bytes": 155133616,
+    "role": "reference-motion"
+  },
+  {
+    "title": "Hyper, 8 steps",
+    "group": "speed",
+    "bases": [
+      "black-forest-labs/flux.1-dev",
+      "black-forest-labs/flux.1-krea-dev",
+      "black-forest-labs/flux.1-kontext-dev"
+    ],
+    "repoId": "ByteDance/Hyper-SD",
+    "revision": "bc08d970a87c74c71209491d64e3525845698863",
+    "path": "Hyper-FLUX.1-dev-8steps-lora.safetensors",
+    "bytes": 1388026440,
+    "scale": 0.125,
+    "steps": 8
+  },
+  {
+    "title": "Turbo Alpha, 8 steps",
+    "group": "speed",
+    "bases": [
+      "black-forest-labs/flux.1-dev",
+      "black-forest-labs/flux.1-krea-dev",
+      "black-forest-labs/flux.1-kontext-dev"
+    ],
+    "repoId": "alimama-creative/FLUX.1-Turbo-Alpha",
+    "revision": "7b29bf041b413949089d78b826a5c9726e3c8e50",
+    "path": "diffusion_pytorch_model.safetensors",
+    "bytes": 694082424,
+    "steps": 8
+  },
+  {
+    "title": "Distill, 4 steps",
+    "group": "speed",
+    "bases": ["krea/krea-2-turbo"],
+    "repoId": "lvladikov/Krea2-Turbo-Distill-4step-LoRA",
+    "revision": "d4d6c8e9edb60587f9f6531b89995e668d5982dc",
+    "path": "krea2_turbo_4step_rank_64_lora.safetensors",
+    "bytes": 438160640,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9045, 0.7595, 0.5128, 0]
+  },
+  {
+    "title": "Distill, 2 steps",
+    "group": "speed",
+    "bases": ["krea/krea-2-turbo"],
+    "repoId": "lvladikov/Krea2-Turbo-Distill-2step-LoRA",
+    "revision": "d4e6de8e4dd91b35c447315e7b4d4d59cb9371f0",
+    "path": "krea2_turbo_2step_rank_64_lora.safetensors",
+    "bytes": 438161944,
+    "steps": 2,
+    "guidance": 1,
+    "sigmas": [1, 0.7595, 0]
+  },
+  {
+    "title": "Turbo, 8 steps",
+    "group": "speed",
+    "bases": ["krea/krea-2-raw"],
+    "repoId": "TheDivergentAI/Krea2-Turbo-Distill-8step-LoRA",
+    "revision": "134c7e9df81da263639ea406d6a35e0a4ddcf07c",
+    "path": "krea2_turbo_distill_8step_r128.safetensors",
+    "bytes": 936944890,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9567, 0.9045, 0.8403, 0.7595, 0.6546, 0.5128, 0.3109, 0]
+  },
+  {
+    "title": "Turbo rank 256, 8 steps",
+    "group": "speed",
+    "bases": ["krea/krea-2-raw"],
+    "repoId": "civitai:2727641",
+    "revision": "3066079",
+    "path": "2944747/krea2_raw_to_turbo_r256.safetensors",
+    "bytes": 1717621712,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9567, 0.9045, 0.8403, 0.7595, 0.6546, 0.5128, 0.3109, 0]
+  },
+  {
+    "title": "Klein Turbo, 4 steps",
+    "group": "speed",
+    "bases": ["black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2324315",
+    "revision": "2614707",
+    "path": "2502094/klein4b_turbo_r128.safetensors",
+    "bytes": 785931136,
+    "steps": 4,
+    "guidance": 1,
+    "needsKey": true
+  },
+  {
+    "title": "eDMD, 4 steps",
+    "group": "speed",
+    "bases": ["black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "zttzzt/eDMD",
+    "revision": "d08411bbce8c614a8a946024b296c864160f994c",
+    "path": "flux2_klein_4b/edmd_flux2_klein_4b_lora.safetensors",
+    "bytes": 149445696,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "Klein Turbo, 4 steps",
+    "group": "speed",
+    "bases": ["black-forest-labs/flux.2-klein-base-9b"],
+    "repoId": "civitai:2324315",
+    "revision": "2617121",
+    "path": "2504524/klein_9B_Turbo_r128.safetensors",
+    "bytes": 1388608880,
+    "steps": 4,
+    "guidance": 1,
+    "needsKey": true
+  },
+  {
+    "title": "eDMD, 4 steps",
+    "group": "speed",
+    "bases": ["black-forest-labs/flux.2-klein-base-9b"],
+    "repoId": "zttzzt/eDMD",
+    "revision": "d08411bbce8c614a8a946024b296c864160f994c",
+    "path": "flux2_klein_9b/edmd_flux2_klein_9b_lora.safetensors",
+    "bytes": 255884920,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "Distill, 4 steps",
+    "group": "speed",
+    "bases": ["black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "Muinez/flux3-klein-distil-4step",
+    "revision": "56905ed03885e46d4e21e0313df144d4f85a244a",
+    "path": "flux3-klein-distil-4step.safetensors",
+    "bytes": 168765940,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9, 0.75, 0.5, 0]
+  },
+  {
+    "title": "Lightning, 8 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image"],
+    "repoId": "lightx2v/Qwen-Image-Lightning",
+    "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a",
+    "path": "Qwen-Image-Lightning-8steps-V2.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9545, 0.9, 0.8333, 0.75, 0.6429, 0.5, 0.3, 0]
+  },
+  {
+    "title": "Lightning, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image"],
+    "repoId": "lightx2v/Qwen-Image-Lightning",
+    "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a",
+    "path": "Qwen-Image-Lightning-4steps-V2.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9, 0.75, 0.5, 0]
+  },
+  {
+    "title": "Lightning, 8 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2512"],
+    "repoId": "lightx2v/Qwen-Image-2512-Lightning",
+    "revision": "4609161e308ce82018a42c2a0c9b107e865bb751",
+    "path": "Qwen-Image-2512-Lightning-8steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9545, 0.9, 0.8333, 0.75, 0.6429, 0.5, 0.3, 0]
+  },
+  {
+    "title": "Wuli Turbo, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2512"],
+    "repoId": "Wuli-art/Qwen-Image-2512-Turbo-LoRA",
+    "revision": "5f56f05d8c57093e1f2d27826bc9a6c8b16869f7",
+    "path": "Wuli-Qwen-Image-2512-Turbo-LoRA-4steps-V3.0-bf16.safetensors",
+    "bytes": 1179883224,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.8824, 0.7143, 0.4545, 0]
+  },
+  {
+    "title": "Lightning, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2512"],
+    "repoId": "lightx2v/Qwen-Image-2512-Lightning",
+    "revision": "4609161e308ce82018a42c2a0c9b107e865bb751",
+    "path": "Qwen-Image-2512-Lightning-4steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9, 0.75, 0.5, 0]
+  },
+  {
+    "title": "Lightning, 8 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "lightx2v/Qwen-Image-Edit-2511-Lightning",
+    "revision": "107d238d68b8387e32843d0b4a2e24ceb0d3ad86",
+    "path": "Qwen-Image-Edit-2511-Lightning-8steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9545, 0.9, 0.8333, 0.75, 0.6429, 0.5, 0.3, 0]
+  },
+  {
+    "title": "Lightning, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "lightx2v/Qwen-Image-Edit-2511-Lightning",
+    "revision": "107d238d68b8387e32843d0b4a2e24ceb0d3ad86",
+    "path": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9, 0.75, 0.5, 0]
+  },
+  {
+    "title": "Viggle Turbo, 6 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2.1"],
+    "repoId": "Viggle/Qwen-Image-2.1-viggle-turbo",
+    "revision": "009a44a895ef85f7e643c80fdca9543795248867",
+    "path": "Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r128.safetensors",
+    "bytes": 679604800,
+    "steps": 6,
+    "guidance": 1,
+    "scheduler": "viggle_turbo"
+  },
+  {
+    "title": "Viggle Turbo 0.3, 6 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2.1"],
+    "repoId": "civitai:2990142",
+    "revision": "3390576",
+    "path": "3279958/Qwen-Image-2.1-viggle-turbo-v0.3-6step-lora-r128.safetensors",
+    "bytes": 679604800,
+    "steps": 6,
+    "guidance": 1,
+    "scheduler": "viggle_turbo"
+  },
+  {
+    "title": "Pruna, 5 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2.1"],
+    "repoId": "civitai:2958738",
+    "revision": "3362704",
+    "path": "3250534/p_qwen_image_2.1_5step_v0.1.safetensors",
+    "bytes": 335606144,
+    "steps": 5,
+    "guidance": 1,
+    "sigmas": [1, 0.94, 0.8571, 0.6667, 0.4, 0]
+  },
+  {
+    "title": "Lightning, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2.1"],
+    "repoId": "lightx2v/Qwen-Image-2.1-Lightning",
+    "revision": "6b0a1176327c01522a44276c5da67331a025b6fc",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 67144280,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.8571, 0.6667, 0.4, 0]
+  },
+  {
+    "title": "DMD2, 2 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-2.1"],
+    "repoId": "linoyts/Qwen-Image-2.1-DMD2-2steps",
+    "revision": "88455a22d4aae892da41302de1122a560d9fe2dc",
+    "path": "pytorch_lora_weights_v1_5.safetensors",
+    "bytes": 67144520,
+    "steps": 2,
+    "guidance": 1,
+    "sigmas": [1, 0.5, 0]
+  },
+  {
+    "title": "Lightning, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-edit"],
+    "repoId": "lightx2v/Qwen-Image-Lightning",
+    "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a",
+    "path": "Qwen-Image-Edit-Lightning-4steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9, 0.75, 0.5, 0]
+  },
+  {
+    "title": "Lightning, 8 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-edit"],
+    "repoId": "lightx2v/Qwen-Image-Lightning",
+    "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a",
+    "path": "Qwen-Image-Edit-Lightning-8steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9545, 0.9, 0.8333, 0.75, 0.6429, 0.5, 0.3, 0]
+  },
+  {
+    "title": "Lightning, 4 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "lightx2v/Qwen-Image-Lightning",
+    "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a",
+    "path": "Qwen-Image-Edit-2509/Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 4,
+    "guidance": 1,
+    "sigmas": [1, 0.9, 0.75, 0.5, 0]
+  },
+  {
+    "title": "Lightning, 8 steps",
+    "group": "speed",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "lightx2v/Qwen-Image-Lightning",
+    "revision": "d468c534b360e0754c6bf9e38ed49e1e09cd2e2a",
+    "path": "Qwen-Image-Edit-2509/Qwen-Image-Edit-2509-Lightning-8steps-V1.0-bf16.safetensors",
+    "bytes": 849608296,
+    "steps": 8,
+    "guidance": 1,
+    "sigmas": [1, 0.9545, 0.9, 0.8333, 0.75, 0.6429, 0.5, 0.3, 0]
+  },
+  {
+    "title": "Distill, 8 steps",
+    "group": "speed",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "UDCAI/Z-Image-Fun-Distill-ComfyUI",
+    "revision": "ff6ff5aa4a89c44d6e098c171329ad848ed269df",
+    "path": "Z-Image-Fun-Lora-Distill-8-Steps-2602_UDCAI_ComfyUI.safetensors",
+    "bytes": 319539542,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "Fun Distill 2603, 8 steps",
+    "group": "speed",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "alibaba-pai/Z-Image-Fun-Lora-Distill",
+    "revision": "f9a4db417ab7d8c1c5ffa9c0f03bdd72ae4a070c",
+    "path": "Z-Image-Fun-Lora-Distill-8-Steps-2603-ComfyUI.safetensors",
+    "bytes": 568275120,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "Fun Distill 2603, 4 steps",
+    "group": "speed",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "alibaba-pai/Z-Image-Fun-Lora-Distill",
+    "revision": "f9a4db417ab7d8c1c5ffa9c0f03bdd72ae4a070c",
+    "path": "Z-Image-Fun-Lora-Distill-4-Steps-2603-ComfyUI.safetensors",
+    "bytes": 568275120,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "UDCAI merge, 8 steps",
+    "group": "speed",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:2362961",
+    "revision": "2741469",
+    "path": "2627831/Z-Image-Fun-Lora-Distill-2603_UDCAI_ComfyUI.safetensors",
+    "bytes": 250709576,
+    "scale": 0.8,
+    "steps": 8,
+    "guidance": 1,
+    "needsKey": true
+  },
+  {
+    "title": "lodestones DMD, 8 steps",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "lodestones/MOSS-Image-SFT-8-steps-dmd",
+    "revision": "f95df83b5e90ae91ea412434b3f9b7f1c8c6314f",
+    "path": "lora.safetensors",
+    "bytes": 1189176800,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "lvladikov Distill, 4 steps",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "lvladikov/MOSS-SFT-Distill-4step-LoRA",
+    "revision": "a4d7d0e0fdb301ff373ef5db0dc3a51294d6a18c",
+    "path": "moss_sft_4step_rank_64_lora.safetensors",
+    "bytes": 594633632,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "akhaliq Turbo, 4 steps",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "civitai:3006599",
+    "revision": "3414934",
+    "path": "3307675/moss_image_sft_4_steps_lora_v2_600_avg_rank_72_bf16.safetensors",
+    "bytes": 327078952,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "Kromoss DMD2, 8 steps",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:3006599",
+    "revision": "3420002",
+    "path": "3314044/lodestones-8-steps-dmd2-lora_resized_from_128_to_dynamic_69.safetensors",
+    "bytes": 628397016,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "lodestones DMD, 8 steps",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-base"],
+    "repoId": "civitai:3006599",
+    "revision": "3413516",
+    "path": "3306025/MOSS_Image_Base_8_steps_dmd_v0.1.safetensors",
+    "bytes": 1189176800,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "lvladikov Distill, 4 steps",
+    "group": "speed",
+    "bases": ["openmoss-team/moss-image-base"],
+    "repoId": "lvladikov/MOSS-Base-Distill-4step-LoRA",
+    "revision": "a46e7c37af41c46a28bb19cc982de7edca2290d8",
+    "path": "moss_base_4step_rank_64_lora.safetensors",
+    "bytes": 594633632,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "SenseTime, 8 steps",
+    "group": "speed",
+    "bases": ["sensenova/sensenova-u1.5-8b-mot"],
+    "repoId": "sensenova/SenseNova-U1.5-8B-MoT-LoRAs",
+    "revision": "ff23360313d9e9b7f290ec4be4fa22863e96c7e3",
+    "path": "SenseNova-U1.5-8B-MoT-LoRA-8step-V2.safetensors",
+    "bytes": 814867052,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "Turbo extract, 12 steps",
+    "group": "speed",
+    "bases": ["baidu/ernie-image"],
+    "repoId": "civitai:2551180",
+    "revision": "2867032",
+    "path": "2749977/extracted_lora.safetensors",
+    "bytes": 773720992,
+    "steps": 12,
+    "guidance": 3
+  },
+  {
+    "title": "Turbo rank 64, 12 steps",
+    "group": "speed",
+    "bases": ["baidu/ernie-image"],
+    "repoId": "civitai:2551262",
+    "revision": "2867130",
+    "path": "2750052/ernie-turbo-extract.safetensors",
+    "bytes": 773720992,
+    "scale": 0.8,
+    "steps": 12,
+    "guidance": 2,
+    "needsKey": true
+  },
+  {
+    "title": "TurboTime, 8 steps",
+    "group": "speed",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:2711950",
+    "revision": "3046680",
+    "path": "2925408/ideogram_4_turbotime_v1.safetensors",
+    "bytes": 846778576,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "Bria Turbo, 4 steps",
+    "group": "speed",
+    "bases": ["briaai/fibo-2.0-dev"],
+    "repoId": "Comfy-Org/Fibo-2.0",
+    "revision": "4742d4bec410034142c8e65559e5f00c6f29eccb",
+    "path": "loras/fibo_2.0_turbo_lora_avg_rank_270_bf16.safetensors",
+    "bytes": 1989177460,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "Turbo for Anima Base, 8 steps",
+    "group": "speed",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2560840",
+    "revision": "2979642",
+    "path": "2859181/anima-turbo-lora-v0.2.safetensors",
+    "bytes": 148902616,
+    "steps": 8,
+    "guidance": 1
+  },
+  {
+    "title": "Turbo V4 for Anima Base, 8 steps",
+    "group": "speed",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2619830",
+    "revision": "3334160",
+    "path": "3220708/Turbo-ANIMA-v4.safetensors",
+    "bytes": 280194468,
+    "steps": 8,
+    "guidance": 1,
+    "needsKey": true
+  },
+  {
+    "title": "4 steps for Anima Base",
+    "group": "speed",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "sorryhyun/anima-turbo-4step",
+    "revision": "98596547a42978a7a4572d1bdecc2e57c26e05bb",
+    "path": "anima_turbo_4step_v3.safetensors",
+    "bytes": 200839056,
+    "steps": 4,
+    "guidance": 1
+  },
+  {
+    "title": "Faster first pass, 2 steps",
+    "group": "speed",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "lvladikov/LTX-2.5-Stage1-Distill-2step-LoRA",
+    "revision": "5951658527b95a6eb8a5ce0c39caee5f73ecd4a5",
+    "path": "ltx25_stage1_distill_2step_rank_64_lora.safetensors",
+    "bytes": 1233502216,
+    "steps": 2,
+    "sigmas": [1, 0.909375, 0]
+  },
+  {
+    "title": "Turbo for 544p, 8 steps",
+    "group": "speed",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "lightx2v/Minimax-h3-Turbo",
+    "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+    "path": "minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors",
+    "bytes": 1383677768,
+    "steps": 8
+  },
+  {
+    "title": "Turbo for 768p, 8 steps",
+    "group": "speed",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "lightx2v/Minimax-h3-Turbo",
+    "revision": "ff0edf44b7a96e1b1b4a0c84287dfe9f6a7d133e",
+    "path": "minimax_h3_fl2v_turbo_8step_v1.0_768p_bf16.safetensors",
+    "bytes": 1383677808,
+    "steps": 8,
+    "sigmas": [1.0, 0.9767, 0.9474, 0.9091, 0.8571, 0.7826, 0.6667, 0.4615, 0]
+  },
+  {
+    "title": "larryvrh Turbo, 6 steps",
+    "group": "speed",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2837571",
+    "revision": "3202732",
+    "path": "3091422/minimax_h3_turbo_v4_step600_pruned_comfyui.safetensors",
+    "bytes": 620285592,
+    "steps": 6
+  },
+  {
+    "title": "Amateur photo",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:652699",
+    "revision": "993999",
+    "path": "899846/amateurphoto-v6-forcu.safetensors",
+    "bytes": 306428682,
+    "needsKey": true
+  },
+  {
+    "title": "Boring reality",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:639937",
+    "revision": "810340",
+    "path": "723982/boreal-v2.safetensors",
+    "bytes": 171969416,
+    "trigger": "photo"
+  },
+  {
+    "title": "UltraReal amplifier",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:1200242",
+    "revision": "1351520",
+    "path": "1254856/Digicam.safetensors",
+    "bytes": 153268427,
+    "trigger": "d1g1cam"
+  },
+  {
+    "title": "Real skin, no plastic",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:1157318",
+    "revision": "1301668",
+    "path": "1205933/aidmaRealisticSkin-FLUX-v0.1.safetensors",
+    "bytes": 76692072,
+    "trigger": "aidmarealisticskin",
+    "needsKey": true
+  },
+  {
+    "title": "Fluxlisimo realism",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-krea-dev"],
+    "repoId": "civitai:2023150",
+    "revision": "2508475",
+    "path": "2396430/Fluxlisimo_Realism(Flux Krea LoRA)_v2.5.safetensors",
+    "bytes": 153268392,
+    "scale": 1.5,
+    "trigger": "fluxlisimo_realism",
+    "needsKey": true
+  },
+  {
+    "title": "Realistic photo",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1755157",
+    "revision": "1986381",
+    "path": "1883784/HXHY-RealisticKontextLoRA1.6.safetensors",
+    "bytes": 171969320,
+    "trigger": "Convert to a realistic art style",
+    "needsKey": true
+  },
+  {
+    "title": "Make it real",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1871505",
+    "revision": "2118275",
+    "path": "2012639/aldniki_reality_transform_v01.safetensors",
+    "bytes": 306793968,
+    "trigger": "Transform into realistic photography",
+    "needsKey": true
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:1662740",
+    "revision": "2682771",
+    "path": "2569291/lenovo_flux_klein9b.safetensors",
+    "bytes": 168858352
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:1862761",
+    "revision": "2682864",
+    "path": "2569305/nicegirls_flux_klein9b.safetensors",
+    "bytes": 331379544,
+    "scale": 0.8
+  },
+  {
+    "title": "UltraReal",
+    "group": "realism",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2462105",
+    "revision": "2846977",
+    "path": "2733052/ultra_real_v4.safetensors",
+    "bytes": 165705592,
+    "trigger": "High-quality photograph of a., Make this photo high-quality.",
+    "needsKey": true
+  },
+  {
+    "title": "Phone photo, 2000 to 2025",
+    "group": "realism",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2537408",
+    "revision": "2862425",
+    "path": "2756589/Phone_Photography_2025_KL_9B.safetensors",
+    "bytes": 165705592,
+    "trigger": "This is a candid photograph taken with a smartphone of",
+    "needsKey": true
+  },
+  {
+    "title": "Old Nokia",
+    "group": "realism",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:1808651",
+    "revision": "2768781",
+    "path": "2655012/nokia_fluxklein9b.safetensors",
+    "bytes": 82866768,
+    "trigger": "n0k1a"
+  },
+  {
+    "title": "CCTV camera",
+    "group": "realism",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2487834",
+    "revision": "2796877",
+    "path": "2686078/cctvCameraForFLUX2_v1.safetensors",
+    "bytes": 165705608,
+    "trigger": "CCTV"
+  },
+  {
+    "title": "Amateur selfie",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2233658",
+    "revision": "2666766",
+    "path": "2553535/amateur_selfie_4b.safetensors",
+    "bytes": 92426704,
+    "scale": 1.3,
+    "needsKey": true
+  },
+  {
+    "title": "RebelReal",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2181922",
+    "revision": "2615376",
+    "path": "2502771/RebelReal (KLEIN 4b).safetensors",
+    "bytes": 92426760,
+    "needsKey": true
+  },
+  {
+    "title": "Candid snapshot",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2832047",
+    "revision": "3195794",
+    "path": "3077072/V1.safetensors",
+    "bytes": 92427944,
+    "trigger": "candid_snapshot"
+  },
+  {
+    "title": "MoreReal",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:2904424",
+    "revision": "3414035",
+    "path": "3306618/MoreReal.safetensors",
+    "bytes": 80381520,
+    "scale": 0.8,
+    "needsKey": true
+  },
+  {
+    "title": "Retro film",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:3083822",
+    "revision": "3517358",
+    "path": "3434666/retro_film_flux3_klein_v1.safetensors",
+    "bytes": 160696384,
+    "trigger": "retrofilm style",
+    "needsKey": true
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:1662740",
+    "revision": "3075606",
+    "path": "2954661/lenovo_krea2.safetensors",
+    "bytes": 114324736
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:1862761",
+    "revision": "3075498",
+    "path": "2954554/nicegirls_krea2.safetensors",
+    "bytes": 114324736,
+    "scale": 0.8
+  },
+  {
+    "title": "UltraReal",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2462105",
+    "revision": "3182356",
+    "path": "3062944/ultra_real_krea2_v2.safetensors",
+    "bytes": 228588904,
+    "needsKey": true
+  },
+  {
+    "title": "PureLens realism",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2728005",
+    "revision": "3114242",
+    "path": "2994457/purelens_krea2.safetensors",
+    "bytes": 342849952,
+    "trigger": "purelens"
+  },
+  {
+    "title": "Phone photo, 2000 to 2025",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2537408",
+    "revision": "3123277",
+    "path": "3003694/phone_photography_2025_krea2.safetensors",
+    "bytes": 228588904,
+    "trigger": "This is a candid photograph taken with a smartphone of",
+    "needsKey": true
+  },
+  {
+    "title": "2000s analog",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:1134895",
+    "revision": "3103914",
+    "path": "2983719/vhs_krea2.safetensors",
+    "bytes": 114324720,
+    "scale": 0.9
+  },
+  {
+    "title": "Amateur slider",
+    "group": "realism",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2773343",
+    "revision": "3122721",
+    "path": "3003108/AmateurSlider-KREA2_v1.safetensors",
+    "bytes": 6696848
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:1662740",
+    "revision": "2106185",
+    "path": "2000920/lenovo.safetensors",
+    "bytes": 47249496
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:1862761",
+    "revision": "2792919",
+    "path": "2678978/nicegirls_qwen2512.safetensors",
+    "bytes": 590058816,
+    "scale": 0.8
+  },
+  {
+    "title": "Boring reality",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:1927710",
+    "revision": "2181911",
+    "path": "2075010/qwen-boreal-portraits-portraits-high-rank.safetensors",
+    "bytes": 590154464
+  },
+  {
+    "title": "Amateur photo",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:652699",
+    "revision": "2363467",
+    "path": "2254236/amateurphotography_v1_qwen.safetensors",
+    "bytes": 1179978384,
+    "needsKey": true
+  },
+  {
+    "title": "Real life",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:2056953",
+    "revision": "2327746",
+    "path": "2218118/real_life_qwen.safetensors",
+    "bytes": 212622960,
+    "needsKey": true
+  },
+  {
+    "title": "Reality simulator",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:1886273",
+    "revision": "2171888",
+    "path": "2065189/iphone.safetensors",
+    "bytes": 590058808,
+    "needsKey": true
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:1662740",
+    "revision": "3349565",
+    "path": "3236680/lenovo_qwen21.safetensors",
+    "bytes": 79743896
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:1862761",
+    "revision": "3352079",
+    "path": "3239364/nicegirls_v2_qwen21.safetensors",
+    "bytes": 79743896,
+    "scale": 0.8
+  },
+  {
+    "title": "GrainScape film",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:1332651",
+    "revision": "3352222",
+    "path": "3239474/grainscape_qwen21.safetensors",
+    "bytes": 79743888,
+    "scale": 0.9
+  },
+  {
+    "title": "Canon UltraReal",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2783143",
+    "revision": "3352035",
+    "path": "3239282/canon_qwen21.safetensors",
+    "bytes": 79743888,
+    "trigger": "c2n0n"
+  },
+  {
+    "title": "2000s analog",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:1134895",
+    "revision": "3378081",
+    "path": "3266494/analogcore_qwen21.safetensors",
+    "bytes": 79743880,
+    "scale": 0.9
+  },
+  {
+    "title": "35mm film",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:3010645",
+    "revision": "3416647",
+    "path": "3309756/krea2_film_texture_qwen21_r64_000002500.safetensors",
+    "bytes": 318820296,
+    "scale": 0.5,
+    "needsKey": true
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:1662740",
+    "revision": "2683568",
+    "path": "2569897/lenovo_zimagebase.safetensors",
+    "bytes": 85094800
+  },
+  {
+    "title": "Amateur photo",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:652699",
+    "revision": "2772577",
+    "path": "2658599/gta6_amateur_photography_zimagebase_v2.safetensors",
+    "bytes": 585484003,
+    "needsKey": true
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:1862761",
+    "revision": "2683561",
+    "path": "2569888/nicegirls_zimagebase.safetensors",
+    "bytes": 340194456,
+    "scale": 0.8
+  },
+  {
+    "title": "RebelReal",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:2181922",
+    "revision": "2659047",
+    "path": "2545974/RebelReal (ZIBASE).safetensors",
+    "bytes": 170128224,
+    "needsKey": true
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:1662740",
+    "revision": "2452071",
+    "path": "2343134/lenovo_z.safetensors",
+    "bytes": 85094840,
+    "trigger": "l3n0v0"
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:1862761",
+    "revision": "2465980",
+    "path": "2354585/nicegirls_Zimage.safetensors",
+    "bytes": 170127768,
+    "scale": 0.8
+  },
+  {
+    "title": "Amateur photo",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:652699",
+    "revision": "2524532",
+    "path": "2412274/amateur_photography_zimage_v1.safetensors",
+    "bytes": 340194040,
+    "trigger": "A photo taken by the photographer Deedeemegadoodo, raw, unedited",
+    "needsKey": true
+  },
+  {
+    "title": "GrainScape film",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:1332651",
+    "revision": "2460872",
+    "path": "2349334/grainscape_zimage.safetensors",
+    "bytes": 85094848,
+    "scale": 0.9
+  },
+  {
+    "title": "2000s analog",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:1134895",
+    "revision": "2456725",
+    "path": "2346299/HI8.safetensors",
+    "bytes": 85094832,
+    "scale": 0.9
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:1662740",
+    "revision": "3410543",
+    "path": "3302604/lenovo_moss.safetensors",
+    "bytes": 64527960,
+    "trigger": "l3n0v0"
+  },
+  {
+    "title": "NiceGirls UltraReal",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:1862761",
+    "revision": "3410486",
+    "path": "3302540/nicegirls_v2_moss.safetensors",
+    "bytes": 64527976,
+    "scale": 0.8
+  },
+  {
+    "title": "Realism enhancer",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:3023438",
+    "revision": "3433342",
+    "path": "3329740/Moss-RealismEnhancer-V1.safetensors",
+    "bytes": 72608464,
+    "needsKey": true
+  },
+  {
+    "title": "GrainScape film",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:1332651",
+    "revision": "3410552",
+    "path": "3302616/grainscape_moss.safetensors",
+    "bytes": 64527968,
+    "scale": 0.9
+  },
+  {
+    "title": "Phone photo, 2000 to 2025",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:2537408",
+    "revision": "3426517",
+    "path": "3321527/phone_photography_2025_moss.safetensors",
+    "bytes": 129017232,
+    "trigger": "This is a candid photograph taken with a smartphone of",
+    "needsKey": true
+  },
+  {
+    "title": "Canon UltraReal",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:2783143",
+    "revision": "3410539",
+    "path": "3302602/canon_moss.safetensors",
+    "bytes": 64527960,
+    "trigger": "c2n0n"
+  },
+  {
+    "title": "UltraReal",
+    "group": "realism",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:2462105",
+    "revision": "3416438",
+    "path": "3309488/ultra_real_moss_v2.safetensors",
+    "bytes": 129015496,
+    "needsKey": true
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:1662740",
+    "revision": "3025161",
+    "path": "2903921/lenovo_ideogram4.safetensors",
+    "bytes": 105892520
+  },
+  {
+    "title": "Fantasy realism",
+    "group": "realism",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:2686999",
+    "revision": "3025699",
+    "path": "2904485/zjourneyv2.safetensors",
+    "bytes": 423415536,
+    "scale": 0.55
+  },
+  {
+    "title": "Lenovo UltraReal",
+    "group": "realism",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:1662740",
+    "revision": "2973386",
+    "path": "2852982/lenovo_ultrareal_anima_base1.safetensors",
+    "bytes": 138746864
+  },
+  {
+    "title": "Anime in real life",
+    "group": "realism",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:1979448",
+    "revision": "3202009",
+    "path": "3083294/Anima_in_real_update_v2_epoch_20.safetensors",
+    "bytes": 277207608,
+    "trigger": "@Ani3rel"
+  },
+  {
+    "title": "Realism slider",
+    "group": "realism",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:3014078",
+    "revision": "3421124",
+    "path": "3315156/MMH3-RealismSlider-V1.safetensors",
+    "bytes": 2700080
+  },
+  {
+    "title": "Realistic people",
+    "group": "realism",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2994195",
+    "revision": "3395642",
+    "path": "3285554/h3-realism-people-t2v-i2v-r2v.safetensors",
+    "bytes": 131229656,
+    "needsKey": true
+  },
+  {
+    "title": "Amateur video",
+    "group": "realism",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2530917",
+    "revision": "3317385",
+    "path": "3202919/AmateurHour_H3_000017500.safetensors",
+    "bytes": 155110288,
+    "needsKey": true
+  },
+  {
+    "title": "MiniDV nostalgia",
+    "group": "realism",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2924023",
+    "revision": "3308595",
+    "path": "3193758/minidv_lora_h3_v1.safetensors",
+    "bytes": 65628096,
+    "trigger": "y2km1n1dv"
+  },
+  {
+    "title": "Realism, phone video",
+    "group": "realism",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2552181",
+    "revision": "2868212",
+    "path": "2750880/phool-realism-ltx-2.3-v1.0.safetensors",
+    "bytes": 327287352,
+    "trigger": "realism"
+  },
+  {
+    "title": "Amateur video",
+    "group": "realism",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2530917",
+    "revision": "2844417",
+    "path": "2730485/AmateurHour_01_rank16.safetensors",
+    "bytes": 176493392,
+    "needsKey": true
+  },
+  {
+    "title": "Realism",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-krea-dev"],
+    "repoId": "XLabs-AI/flux-RealismLora",
+    "revision": "1965e17d2e745fcbf8f4004bdbdf603421ef37a8",
+    "path": "lora.safetensors",
+    "bytes": 22431400
+  },
+  {
+    "title": "Super realism",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-krea-dev"],
+    "repoId": "strangerzonehf/Flux-Super-Realism-LoRA",
+    "revision": "321693353a5c05fe013ad431578d97e866159515",
+    "path": "super-realism.safetensors",
+    "bytes": 612747744,
+    "trigger": "Super Realism"
+  },
+  {
+    "title": "Krea realism",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-krea-dev"],
+    "repoId": "gokaygokay/Flux-Krea-Realism-LoRA",
+    "revision": "29e7b1bb9e65a3c00c19e3f1e99667836e14786d",
+    "path": "Flux_Krea_Real.safetensors",
+    "bytes": 89745224,
+    "trigger": "in the style of R34L"
+  },
+  {
+    "title": "Face realism",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-schnell"],
+    "repoId": "prithivMLmods/Canopus-LoRA-Flux-FaceRealism",
+    "revision": "4eda8ba56ceaac22dee09ceb07aa5cb224d0f379",
+    "path": "Canopus-LoRA-Flux-FaceRealism.safetensors",
+    "bytes": 612746040,
+    "trigger": "face realism"
+  },
+  {
+    "title": "Realism",
+    "group": "realism",
+    "bases": ["black-forest-labs/flux.1-schnell"],
+    "repoId": "hugovntr/flux-schnell-realism",
+    "revision": "fb99620514eddae1a351a387e0a63c9d77217d37",
+    "path": "schnell-realism_v2.3.safetensors",
+    "bytes": 38764976
+  },
+  {
+    "title": "Realism",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "flymy-ai/qwen-image-realism-lora",
+    "revision": "9b5a5951d4f9c998349000aeb84bc2823fc7975f",
+    "path": "flymy_realism.safetensors",
+    "bytes": 94435528,
+    "trigger": "realism"
+  },
+  {
+    "title": "iPhone photo",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "cebeuq/iPhone_realism",
+    "revision": "e124a45c72df1a471a6d7ff9d7ed43d657ca29f0",
+    "path": "iPhone_Realism_v0.9.safetensors",
+    "bytes": 590058432
+  },
+  {
+    "title": "Portrait",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "Shakker-Labs/AWPortrait-QW",
+    "revision": "d873eedefccbe8c4b075eae60cd58e552569edf7",
+    "path": "AWPortrait-QW_1.0.safetensors",
+    "bytes": 472055792
+  },
+  {
+    "title": "Headshot",
+    "group": "realism",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "prithivMLmods/Qwen-Image-HeadshotX",
+    "revision": "6b4a5d201b96a4e417fd7791fc66935b4e9fbc42",
+    "path": "Qwen-Image-HeadshotX.safetensors",
+    "bytes": 1179978088,
+    "trigger": "face headshot"
+  },
+  {
+    "title": "Phone photo",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2512"],
+    "repoId": "Danrisi/Samsung_Qwen2512",
+    "revision": "d85812d29c25e8c70f65f533b7525422502638e1",
+    "path": "samsung_qwen2512.safetensors",
+    "bytes": 295146160
+  },
+  {
+    "title": "Natural exposure",
+    "group": "realism",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "prithivMLmods/Qwen-Image-2.1-Natural-Exposure-LoRA",
+    "revision": "382d066d079854a86c9513f3c5a4026ada21ddbe",
+    "path": "Qwen-Image-2.1-Natural-Exposure-LoRA-4000.safetensors",
+    "bytes": 83943952,
+    "trigger": "Transform the image with balanced neutral exposure"
+  },
+  {
+    "title": "Realism V2",
+    "group": "realism",
+    "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
+    "repoId": "RudySen/Krea2-realism-V2",
+    "revision": "ad6f07e426303e7087d215362dbc057b0073dca3",
+    "path": "Krea2-realism-V2.safetensors",
+    "bytes": 1562410344
+  },
+  {
+    "title": "Realism",
+    "group": "realism",
+    "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
+    "repoId": "gokaygokay/Krea-2-Realism-LoRA",
+    "revision": "32f0436ac10e985134364e7555898c9f121a46ce",
+    "path": "krea2_realism_lora.safetensors",
+    "bytes": 469288512
+  },
+  {
+    "title": "Portrait",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "Shakker-Labs/AWPortrait-Z",
+    "revision": "9f264c4784cf3a9be4ba4769b9bb516d84905365",
+    "path": "AWPortrait-Z.safetensors",
+    "bytes": 680326944
+  },
+  {
+    "title": "Realism",
+    "group": "realism",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "suayptalha/Z-Image-Turbo-Realism-LoRA",
+    "revision": "8dc179cb56844d4ddc6e4527c30e98347eeae971",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 85094800,
+    "trigger": "Realism"
+  },
+  {
+    "title": "Ektachrome film",
+    "group": "realism",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "jmanhype/Ektachrome-LoRA-v1-Ideogram-v4",
+    "revision": "ab288dfc0c14dc6aeb64f7055840d99cf3a405c8",
+    "path": "ektachrome_style_v1.safetensors",
+    "bytes": 211733600,
+    "trigger": "ektachrome"
+  },
+  {
+    "title": "VHS, 1995",
+    "group": "realism",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "jmanhype/VHS-Rally-95-LoRA-v1-Ideogram-v4",
+    "revision": "28f28c2bcc55de89c245f165fc1c0fb4ad68c109",
+    "path": "vhs_rally_95.safetensors",
+    "bytes": 211733584,
+    "scale": 0.85
+  },
+  {
+    "title": "Natural exposure",
+    "group": "realism",
+    "bases": ["briaai/fibo-2.0-dev"],
+    "repoId": "prithivMLmods/Natural-Exposure-Fibo-2.0-dev",
+    "revision": "9d345554d20f598cd5169fdcdf75d2dc7704254e",
+    "path": "Natural-Exposure-Fibo-2.0-dev-4000.safetensors",
+    "bytes": 112843224,
+    "trigger": "Transform the image with balanced, natural exposure"
+  },
+  {
+    "title": "Image upgrader",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:562866",
+    "revision": "984672",
+    "path": "890777/aidmaImageUprader-FLUX-v0.3.safetensors",
+    "bytes": 76734872,
+    "trigger": "aidmaimageupgrader",
+    "needsKey": true
+  },
+  {
+    "title": "Anti blur",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:675581",
+    "revision": "824514",
+    "path": "738522/AntiBlur.safetensors",
+    "bytes": 687476088
+  },
+  {
+    "title": "Fantasy details",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:643886",
+    "revision": "720252",
+    "path": "634871/FluxDFaeTasticDetails.safetensors",
+    "bytes": 22433528,
+    "needsKey": true
+  },
+  {
+    "title": "Better hands",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:260852",
+    "revision": "1003317",
+    "path": "909066/Detailed_Hands-000001.safetensors",
+    "bytes": 89745224,
+    "trigger": "detailed hands"
+  },
+  {
+    "title": "Face detail",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1752776",
+    "revision": "1983667",
+    "path": "1881185/high_detail.safetensors",
+    "bytes": 613109224,
+    "scale": 0.6,
+    "trigger": "Add details to this face, improve skin details"
+  },
+  {
+    "title": "Anatomy fixer",
+    "group": "detail",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2324991",
+    "revision": "2615554",
+    "path": "2502989/klein_slider_anatomy.safetensors",
+    "bytes": 20738144
+  },
+  {
+    "title": "Detail enhancer",
+    "group": "detail",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2442399",
+    "revision": "2746136",
+    "path": "2632636/klein_9b_enhancer_v2.safetensors",
+    "bytes": 662729984,
+    "trigger": "Enhance this image",
+    "needsKey": true
+  },
+  {
+    "title": "Detail slider",
+    "group": "detail",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2334190",
+    "revision": "2625692",
+    "path": "2513322/klein_slider_detail.safetensors",
+    "bytes": 20738144
+  },
+  {
+    "title": "High quality",
+    "group": "detail",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2436859",
+    "revision": "2760799",
+    "path": "2647078/HighResolution9B.safetensors",
+    "bytes": 82866736,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Real skin",
+    "group": "detail",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2534398",
+    "revision": "2848310",
+    "path": "2734415/RealSkin.safetensors",
+    "bytes": 696313040,
+    "needsKey": true
+  },
+  {
+    "title": "Anatomy fixer",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2324991",
+    "revision": "2617474",
+    "path": "2504861/klein4B_slider_anatomy.safetensors",
+    "bytes": 11571232
+  },
+  {
+    "title": "High quality",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2436859",
+    "revision": "2739957",
+    "path": "2626288/HighResolution4B_Civitai.safetensors",
+    "bytes": 92426672,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Real skin",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2534398",
+    "revision": "2856208",
+    "path": "2742312/RealSkin.safetensors",
+    "bytes": 385392472,
+    "needsKey": true
+  },
+  {
+    "title": "Masterpiece",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:929497",
+    "revision": "2614048",
+    "path": "2501420/klein4b_masterpieces_v3.1.safetensors",
+    "bytes": 92426296,
+    "trigger": "masterpiece, very aesthetic",
+    "needsKey": true
+  },
+  {
+    "title": "Repair an image",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2364648",
+    "revision": "2659402",
+    "path": "2546281/FK4B_Image_Repair_V1.safetensors",
+    "bytes": 92492517,
+    "needsKey": true
+  },
+  {
+    "title": "High quality",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:2436859",
+    "revision": "3453091",
+    "path": "3353481/F3K_Quality_beta.safetensors",
+    "bytes": 80381528,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Natural facial skin",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:3044776",
+    "revision": "3461312",
+    "path": "3363486/Flux3 image klein Natural facial skin texture step 5000.safetensors",
+    "bytes": 321325504
+  },
+  {
+    "title": "Remove yellow tint",
+    "group": "detail",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:3028743",
+    "revision": "3440204",
+    "path": "3337984/FL3KL-PissFilterRemover.safetensors",
+    "bytes": 80471472,
+    "needsKey": true
+  },
+  {
+    "title": "Detail slider",
+    "group": "detail",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2729908",
+    "revision": "3068874",
+    "path": "2947586/Detailer-KREA2.safetensors",
+    "bytes": 11524152
+  },
+  {
+    "title": "Realism slider",
+    "group": "detail",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2781697",
+    "revision": "3132956",
+    "path": "3013604/RealismSlider-v1.safetensors",
+    "bytes": 6719408
+  },
+  {
+    "title": "Enhancer",
+    "group": "detail",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2730896",
+    "revision": "3070143",
+    "path": "2949010/krea2_Enhancer.safetensors",
+    "bytes": 234704056,
+    "needsKey": true
+  },
+  {
+    "title": "Masterpiece",
+    "group": "detail",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:929497",
+    "revision": "3077110",
+    "path": "2956283/krea2-masterpieces-v51.safetensors",
+    "bytes": 214750256,
+    "trigger": "masterpiece, very aesthetic",
+    "needsKey": true
+  },
+  {
+    "title": "Better skin",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:2097058",
+    "revision": "2376235",
+    "path": "2266996/qwen-edit-skin_1.1_000002750.safetensors",
+    "bytes": 295146184,
+    "scale": 1.2
+  },
+  {
+    "title": "Skin details",
+    "group": "detail",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:2136360",
+    "revision": "2416596",
+    "path": "2307112/Jibs_Qwen_Skin_lora_v5.safetensors",
+    "bytes": 590058840,
+    "needsKey": true
+  },
+  {
+    "title": "Skin fix",
+    "group": "detail",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:2031296",
+    "revision": "2369080",
+    "path": "2259910/Skin_Fix_rank64.safetensors",
+    "bytes": 589940496,
+    "needsKey": true
+  },
+  {
+    "title": "High quality",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2436859",
+    "revision": "3396843",
+    "path": "3286908/High quality.safetensors",
+    "bytes": 79744272,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Natural skin",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:3041676",
+    "revision": "3457355",
+    "path": "3358473/NaturalSkinDetail-V1（Qwen image 2.1）.safetensors",
+    "bytes": 83943920,
+    "scale": 0.6,
+    "needsKey": true
+  },
+  {
+    "title": "Deblur",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2975487",
+    "revision": "3372351",
+    "path": "3260453/deblur Wibble snargle floof.safetensors",
+    "bytes": 84025000,
+    "trigger": "Wibble snargle fioof"
+  },
+  {
+    "title": "Realistic skin",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:580857",
+    "revision": "2965913",
+    "path": "2845322/skin texture style zib v2.1.safetensors",
+    "bytes": 170128320,
+    "trigger": "photorealistic, detailed, sharp",
+    "needsKey": true
+  },
+  {
+    "title": "Detail slider",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:2390582",
+    "revision": "2687961",
+    "path": "2573589/ZIB-Detail-Slider.safetensors",
+    "bytes": 13915736
+  },
+  {
+    "title": "Aesthetic",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:2214707",
+    "revision": "2635939",
+    "path": "2523962/Z-Image-Aesthetic-Base v1.safetensors",
+    "bytes": 368695676,
+    "needsKey": true
+  },
+  {
+    "title": "Skin and realism",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:2346302",
+    "revision": "2639093",
+    "path": "2527032/Jibs_Z-Image_skin_lora_V1.safetensors",
+    "bytes": 170128248,
+    "needsKey": true
+  },
+  {
+    "title": "Detail slider",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:2234266",
+    "revision": "2515203",
+    "path": "2403021/Z-Detail-Slider.safetensors",
+    "bytes": 21319232
+  },
+  {
+    "title": "Realistic skin",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:580857",
+    "revision": "2674760",
+    "path": "2561406/skin texture Photorealistic style v4.5.safetensors",
+    "bytes": 170127808,
+    "trigger": "incredibly lifelike",
+    "needsKey": true
+  },
+  {
+    "title": "Detail demon slider",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:2209262",
+    "revision": "2487375",
+    "path": "2375740/REDZ15_DetailDaemonZ_lora_v1.1.safetensors",
+    "bytes": 140160128,
+    "needsKey": true
+  },
+  {
+    "title": "Detail slider",
+    "group": "detail",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:2578158",
+    "revision": "2896443",
+    "path": "2774365/Ernie-Detail-Slider-v1.safetensors",
+    "bytes": 11171816
+  },
+  {
+    "title": "Sharp details",
+    "group": "detail",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:2134096",
+    "revision": "2891818",
+    "path": "2772603/ErnieSh4rpD3tails.safetensors",
+    "bytes": 188811144,
+    "trigger": "Sh4rpD3tails",
+    "needsKey": true
+  },
+  {
+    "title": "Detail tweaker",
+    "group": "detail",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:3007815",
+    "revision": "3412961",
+    "path": "3305415/moss_context_detaile_tweaker_20261018_rank2.safetensors",
+    "bytes": 9371960,
+    "needsKey": true
+  },
+  {
+    "title": "Masterpiece",
+    "group": "detail",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:929497",
+    "revision": "3462001",
+    "path": "3364329/moss-masterpieces-moss-timestep.safetensors",
+    "bytes": 277655144,
+    "trigger": "masterpiece, very aesthetic",
+    "needsKey": true
+  },
+  {
+    "title": "Quality slider",
+    "group": "detail",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:3008688",
+    "revision": "3414043",
+    "path": "3306621/moss_anima_pure_text_slider_rank16.safetensors",
+    "bytes": 74401176,
+    "needsKey": true
+  },
+  {
+    "title": "High quality",
+    "group": "detail",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:2436859",
+    "revision": "3527075",
+    "path": "3447096/HighQuality-ID46-beta.safetensors",
+    "bytes": 423415512,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "High-res boost",
+    "group": "detail",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2540444",
+    "revision": "2855073",
+    "path": "2741162/anima-highres-aesthetic-boost.safetensors",
+    "bytes": 138662176
+  },
+  {
+    "title": "Masterpiece",
+    "group": "detail",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:929497",
+    "revision": "2961717",
+    "path": "2841058/anima-base-1-masterpiece-v51.safetensors",
+    "bytes": 138662176,
+    "trigger": "masterpiece, very aesthetic",
+    "needsKey": true
+  },
+  {
+    "title": "Detail tweaker",
+    "group": "detail",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2620171",
+    "revision": "2945421",
+    "path": "2824598/anima_context_detailer_base10.safetensors",
+    "bytes": 91851400,
+    "needsKey": true
+  },
+  {
+    "title": "Color fix",
+    "group": "detail",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2435207",
+    "revision": "2974168",
+    "path": "2853795/Anima_colorfix_v1_by_Volnovik.safetensors",
+    "bytes": 76547336,
+    "needsKey": true
+  },
+  {
+    "title": "Detail slider",
+    "group": "detail",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2929154",
+    "revision": "3314964",
+    "path": "3200403/DetailSlider-V1.safetensors",
+    "bytes": 5621792,
+    "needsKey": true
+  },
+  {
+    "title": "Enhancer",
+    "group": "detail",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:3025511",
+    "revision": "3436061",
+    "path": "3333049/MiniMaxH3_Enhancer_minimaxh3_3432130_epoch_10.safetensors",
+    "bytes": 310170072,
+    "needsKey": true
+  },
+  {
+    "title": "Restore a video",
+    "group": "detail",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2989135",
+    "revision": "3389308",
+    "path": "3278511/Restore_Enhance_Improve_rank16_v1_H3-lora.safetensors",
+    "bytes": 149165944,
+    "trigger": "Restore this video to high visual quality by recovering fine detail and reducing pixelation, block artifacts, and compression noise while preserving the original scene, natural colors, and motion.",
+    "needsKey": true
+  },
+  {
+    "title": "Crisp enhancer",
+    "group": "detail",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2535622",
+    "revision": "2849716",
+    "path": "2735885/LTX2.3_Crisp_Enhance.safetensors",
+    "bytes": 705198392,
+    "needsKey": true
+  },
+  {
+    "title": "Even light",
+    "group": "detail",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "linoyts/Flux2-Klein-Delight-LoRA",
+    "revision": "371ae4991267ffa6e409420a8e6a44a61160fb6e",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 33564072
+  },
+  {
+    "title": "Anime consistency",
+    "group": "detail",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "WarmBloodAban/Qwen-Image-2.1-LoRAs",
+    "revision": "c4ab5473bfdf585fc19cfd1e280f79d2b0c79947",
+    "path": "Qwen2.1_Anime_consistency.safetensors",
+    "bytes": 167830408
+  },
+  {
+    "title": "Detailed eyes",
+    "group": "detail",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "bdsqlsz/qinglong_DetailedEyes_Z-Image",
+    "revision": "cf2ef7daebdb5c2c042ea09b59b429aeba1e3bb9",
+    "path": "qinglong_detailedeye_z-imageV2comfy.safetensors",
+    "bytes": 381587708
+  },
+  {
+    "title": "Aesthetic",
+    "group": "detail",
+    "bases": ["baidu/ernie-image-turbo"],
+    "repoId": "bunnycore/ERNIE-Aesthetic",
+    "revision": "0e797effbf1c8395449c9fbc6a2d877c3401be8e",
+    "path": "ERNIE-Aesthetic.safetensors",
+    "bytes": 283183176
+  },
+  {
+    "title": "Cyberpunk anime",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:128568",
+    "revision": "747534",
+    "path": "661056/CPA.safetensors",
+    "bytes": 19264288,
+    "trigger": "anime, cyberpunk",
+    "needsKey": true
+  },
+  {
+    "title": "Mythic fantasy",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:599757",
+    "revision": "753053",
+    "path": "666431/FluxMythP0rtr4itStyle.safetensors",
+    "bytes": 19264840,
+    "trigger": "mythp0rt",
+    "needsKey": true
+  },
+  {
+    "title": "Midjourney 6.1 look",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:646411",
+    "revision": "1249246",
+    "path": "1154651/aidmaMJ6.1-FLUX-v0.5.safetensors",
+    "bytes": 76853160,
+    "trigger": "aidmamj6.1",
+    "needsKey": true
+  },
+  {
+    "title": "Epic details",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-dev"],
+    "repoId": "civitai:736706",
+    "revision": "863655",
+    "path": "772620/flux.1_lora_flyway_Epic-detail_v2.safetensors",
+    "bytes": 171969392,
+    "needsKey": true
+  },
+  {
+    "title": "ChatGPT image look",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-krea-dev"],
+    "repoId": "civitai:1470117",
+    "revision": "2091186",
+    "path": "1986885/YFG-ChatGPT-4o-Style-v2e16.safetensors",
+    "bytes": 158674112,
+    "needsKey": true
+  },
+  {
+    "title": "Ink wash",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-krea-dev"],
+    "repoId": "civitai:993138",
+    "revision": "2176646",
+    "path": "2069744/ink-wash-fusion-krea_v50-000018.safetensors",
+    "bytes": 306428676,
+    "trigger": "a dinkwshfsn style ink wash painting",
+    "needsKey": true
+  },
+  {
+    "title": "Dungeons and dreamscapes",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-krea-dev"],
+    "repoId": "civitai:1794277",
+    "revision": "2176287",
+    "path": "2094316/dungeons-and-dreamscapes-krea_v10-000021.safetensors",
+    "bytes": 306428322,
+    "needsKey": true
+  },
+  {
+    "title": "Glitch",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-krea-dev"],
+    "repoId": "civitai:1714472",
+    "revision": "2185213",
+    "path": "2078205/YFG-Beyond-Glitch-Krea-v2e14.safetensors",
+    "bytes": 158633864,
+    "needsKey": true
+  },
+  {
+    "title": "Ghibli",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1732367",
+    "revision": "1960649",
+    "path": "1858488/ghibliStyle_kontext_byJaneB.safetensors",
+    "bytes": 343806408,
+    "trigger": "Convert to Ghibli style",
+    "needsKey": true
+  },
+  {
+    "title": "Real comic",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1757495",
+    "revision": "1989019",
+    "path": "1886383/realcomic_000000900.safetensors",
+    "bytes": 343806368,
+    "trigger": "realcomic, convert the image into an illustration style",
+    "needsKey": true
+  },
+  {
+    "title": "Detailed colored pencil",
+    "group": "style",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:1155749",
+    "revision": "2625849",
+    "path": "2513470/HyperDetailedPencilperKlein9b_000002000H1000.safetensors",
+    "bytes": 82866736,
+    "trigger": "Colored pencil hyperdetailed realism"
+  },
+  {
+    "title": "70s sci-fi movie",
+    "group": "style",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:995002",
+    "revision": "2692094",
+    "path": "2577918/70sSciFiKlein9b.safetensors",
+    "bytes": 82866712,
+    "trigger": "ArsMovieStill, movie still from a 1970s technicolor Sci-Fi movie"
+  },
+  {
+    "title": "Octane render",
+    "group": "style",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:1883576",
+    "revision": "2671807",
+    "path": "2558635/OctaneRenderKlein9b.safetensors",
+    "bytes": 82866720,
+    "trigger": "Octane Render"
+  },
+  {
+    "title": "Detailed colored pencil",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:1155749",
+    "revision": "2625882",
+    "path": "2513587/HyperDetailedKlein4BF_000002000H1000.safetensors",
+    "bytes": 92426704,
+    "trigger": "Colored pencil hyperdetailed realism"
+  },
+  {
+    "title": "Dark Ghibli fairytale",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:1349631",
+    "revision": "2637924",
+    "path": "2525902/DarkGhibliKlein4BF_000005000.safetensors",
+    "bytes": 92426696,
+    "trigger": "Studio Ghibli Dark Fairytale"
+  },
+  {
+    "title": "Gamebook illustration",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:1954397",
+    "revision": "2712426",
+    "path": "2598118/Gamebook illustration v4 (Flux2).safetensors",
+    "bytes": 92426776,
+    "trigger": "CYOA",
+    "needsKey": true
+  },
+  {
+    "title": "Octane render",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:1883576",
+    "revision": "2671808",
+    "path": "2558637/OctaneRenderKlein4BF.safetensors",
+    "bytes": 92426704,
+    "trigger": "Octane Render"
+  },
+  {
+    "title": "80s fantasy movie",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:789313",
+    "revision": "2622177",
+    "path": "2509749/80sFantasyKlein4b2000H1000.safetensors",
+    "bytes": 46223784,
+    "trigger": "ArsMovieStill, 80s Fantasy Movie Still",
+    "needsKey": true
+  },
+  {
+    "title": "Flat color",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:1132089",
+    "revision": "2608616",
+    "path": "2495953/klein4b_flat_color_v2.1.safetensors",
+    "bytes": 92426296,
+    "trigger": "flat color",
+    "needsKey": true
+  },
+  {
+    "title": "80s fantasy movie",
+    "group": "style",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:789313",
+    "revision": "3411299",
+    "path": "3303464/80sFantasyMovieFLUXKlein3.safetensors",
+    "bytes": 160696384,
+    "trigger": "ArsMovieStill, 80s Fantasy Movie Still",
+    "needsKey": true
+  },
+  {
+    "title": "Dark Ghibli fairytale",
+    "group": "style",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:1349631",
+    "revision": "3424366",
+    "path": "3318997/StudioGhibliDarkFairytaleFLUXKlein3.safetensors",
+    "bytes": 160696400,
+    "trigger": "Studio Ghibli Dark Fairytale",
+    "needsKey": true
+  },
+  {
+    "title": "Octane render",
+    "group": "style",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:1883576",
+    "revision": "3432937",
+    "path": "3329251/OctaneRenderFLUXKlein3.safetensors",
+    "bytes": 160696376,
+    "trigger": "Octane Render",
+    "needsKey": true
+  },
+  {
+    "title": "Charcoal sketch",
+    "group": "style",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:2460411",
+    "revision": "3409279",
+    "path": "3301148/Klein3-炭笔素描.safetensors",
+    "bytes": 160695944,
+    "trigger": "炭笔素描",
+    "needsKey": true
+  },
+  {
+    "title": "Pastel",
+    "group": "style",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:3004857",
+    "revision": "3409162",
+    "path": "3300995/PastelLora.safetensors",
+    "bytes": 321356368,
+    "trigger": "pastelstyle"
+  },
+  {
+    "title": "Cinematic shot",
+    "group": "style",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:432586",
+    "revision": "3085969",
+    "path": "2965389/zy_Cinematic_Shot_K2.safetensors",
+    "bytes": 228588904,
+    "trigger": "zy_cinematic",
+    "needsKey": true
+  },
+  {
+    "title": "Afterlight",
+    "group": "style",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:2776767",
+    "revision": "3126819",
+    "path": "3007282/Afterlight_v1.safetensors",
+    "bytes": 114324824
+  },
+  {
+    "title": "ChatGPT image look",
+    "group": "style",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:1470117",
+    "revision": "3085008",
+    "path": "2964380/YFG-ChatGPT_4o-Krea2_3k-v1.safetensors",
+    "bytes": 228587808,
+    "trigger": "YFG-4o style",
+    "needsKey": true
+  },
+  {
+    "title": "Gamebook illustration",
+    "group": "style",
+    "bases": ["krea/krea-2-raw", "krea/krea-2-turbo"],
+    "repoId": "civitai:1954397",
+    "revision": "3235468",
+    "path": "3117887/Gamebook_illustration__Krea.safetensors",
+    "bytes": 228588904,
+    "trigger": "CYOA",
+    "needsKey": true
+  },
+  {
+    "title": "Detailed colored pencil",
+    "group": "style",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "civitai:1155749",
+    "revision": "2334133",
+    "path": "2224184/HyperDetailedColoredPencilsQwen_000001600.safetensors",
+    "bytes": 147687264,
+    "trigger": "ArsMJStyle, Colored pencil hyperdetailed realism",
+    "needsKey": true
+  },
+  {
+    "title": "Detailed colored pencil",
+    "group": "style",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:1155749",
+    "revision": "3417967",
+    "path": "3311351/HyperDetailedColoredPencilQwen2.1.safetensors",
+    "bytes": 159436424,
+    "trigger": "ArsMJStyle, Colored pencil hyperdetailed realism",
+    "needsKey": true
+  },
+  {
+    "title": "Flat color",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:1132089",
+    "revision": "2637093",
+    "path": "2525125/zimagebase_flat_color_v2.1.safetensors",
+    "bytes": 174083128,
+    "trigger": "flat color, no lineart",
+    "needsKey": true
+  },
+  {
+    "title": "80s fantasy movie",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:789313",
+    "revision": "2649848",
+    "path": "2537592/80sFantasyZBase_000004000.safetensors",
+    "bytes": 85094808,
+    "trigger": "ArsMovieStill, 80s Fantasy Movie Still"
+  },
+  {
+    "title": "Detailed colored pencil",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image"],
+    "repoId": "civitai:1155749",
+    "revision": "2637850",
+    "path": "2525835/HyperDetailedColoredPencilsZBaseF.safetensors",
+    "bytes": 85094840,
+    "trigger": "Colored pencil hyperdetailed realism"
+  },
+  {
+    "title": "Midjourney cinematic",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:2185167",
+    "revision": "2460437",
+    "path": "2348879/ZIT_Midjourney_Luneva_Cinematic_v1_r128.safetensors",
+    "bytes": 680326960,
+    "scale": 0.8,
+    "needsKey": true
+  },
+  {
+    "title": "Cinematic shot",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:432586",
+    "revision": "2454927",
+    "path": "2345047/zy_CinematicShot_zit.safetensors",
+    "bytes": 170128240,
+    "needsKey": true
+  },
+  {
+    "title": "Animated film",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "civitai:404277",
+    "revision": "2494747",
+    "path": "2382803/Disney_IZT_ATK_V1_000000750.safetensors",
+    "bytes": 170127752,
+    "trigger": "DisneyIZT",
+    "needsKey": true
+  },
+  {
+    "title": "Detailed colored pencil",
+    "group": "style",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:1155749",
+    "revision": "2865961",
+    "path": "2749128/HyperDetailedColoredPencilsErnie.safetensors",
+    "bytes": 188809928,
+    "trigger": "ArsMJStyle, Colored pencil hyperdetailed realism"
+  },
+  {
+    "title": "80s fantasy movie",
+    "group": "style",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:789313",
+    "revision": "2863691",
+    "path": "2747475/Ernie80sFantasySmall.safetensors",
+    "bytes": 188809952,
+    "needsKey": true
+  },
+  {
+    "title": "Dark Ghibli fairytale",
+    "group": "style",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:1349631",
+    "revision": "2866558",
+    "path": "2749585/DarkGhibliErnie.safetensors",
+    "bytes": 188809944,
+    "trigger": "Studio Ghibli Dark Fairytale"
+  },
+  {
+    "title": "Impressionist oil",
+    "group": "style",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:1142481",
+    "revision": "2900729",
+    "path": "2778744/Impress-Ernie.safetensors",
+    "bytes": 188809944,
+    "trigger": "Impressionist oil painting"
+  },
+  {
+    "title": "C64 pixel art",
+    "group": "style",
+    "bases": ["baidu/ernie-image", "baidu/ernie-image-turbo"],
+    "repoId": "civitai:304097",
+    "revision": "2882202",
+    "path": "2762343/c64style_ernie.safetensors",
+    "bytes": 188810008,
+    "needsKey": true
+  },
+  {
+    "title": "Afterlight",
+    "group": "style",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:3016917",
+    "revision": "3424873",
+    "path": "3319574/Moss-Afterlight-V1.safetensors",
+    "bytes": 72608488
+  },
+  {
+    "title": "Gamebook illustration",
+    "group": "style",
+    "bases": ["openmoss-team/moss-image-base", "openmoss-team/moss-image-sft"],
+    "repoId": "civitai:1954397",
+    "revision": "3477494",
+    "path": "3383030/Gamebook_illustration-moss-epoch-09.safetensors",
+    "bytes": 145158544,
+    "trigger": "CYOA",
+    "needsKey": true
+  },
+  {
+    "title": "Digital painting",
+    "group": "style",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:2707294",
+    "revision": "3040843",
+    "path": "2919569/anime-ideo4_v1.safetensors",
+    "bytes": 211734000,
+    "trigger": "anime"
+  },
+  {
+    "title": "Vintage anime",
+    "group": "style",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:2685958",
+    "revision": "3029880",
+    "path": "2908687/vintage-anime-ideogram_v3.safetensors",
+    "bytes": 211734008
+  },
+  {
+    "title": "80s fantasy movie",
+    "group": "style",
+    "bases": ["ideogram-ai/ideogram-4-fp8"],
+    "repoId": "civitai:789313",
+    "revision": "3020226",
+    "path": "2899065/80sfantasydnd2jsoncapturedCleaned_Ideogram4_000003000.safetensors",
+    "bytes": 211734056,
+    "trigger": "ArsMovieStill, 80s Fantasy Movie Still",
+    "needsKey": true
+  },
+  {
+    "title": "GPT image look",
+    "group": "style",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2564225",
+    "revision": "2998634",
+    "path": "2878107/gpt-image-2_anima-base1_v1-1.safetensors",
+    "bytes": 23037256,
+    "trigger": "@gpt-image-2"
+  },
+  {
+    "title": "Niji sweet spot",
+    "group": "style",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2554999",
+    "revision": "3256481",
+    "path": "3139648/Anima_NIJI_SWEET_SPOT_v5.safetensors",
+    "bytes": 183692926,
+    "trigger": "@NJSW33T",
+    "needsKey": true
+  },
+  {
+    "title": "Flat color",
+    "group": "style",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:1132089",
+    "revision": "2947255",
+    "path": "2826524/anima-base-1-flat-color-v3.safetensors",
+    "bytes": 138662176,
+    "trigger": "flat color, no lineart",
+    "needsKey": true
+  },
+  {
+    "title": "Dark art",
+    "group": "style",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:1380736",
+    "revision": "2817661",
+    "path": "2703669/dark_art_style_Anima-step00002750.safetensors",
+    "bytes": 138720248,
+    "trigger": "dark_art_style",
+    "needsKey": true
+  },
+  {
+    "title": "Light effects",
+    "group": "style",
+    "bases": ["circlestone-labs/anima"],
+    "repoId": "civitai:2459979",
+    "revision": "2952873",
+    "path": "2832150/anima-base-1-light-concepts-v31.safetensors",
+    "bytes": 148902616,
+    "trigger": "dispersion",
+    "needsKey": true
+  },
+  {
+    "title": "Cinematic V2",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2890588",
+    "revision": "3417955",
+    "path": "3311340/H3电影感V2.0.safetensors",
+    "bytes": 155110296,
+    "scale": 0.85,
+    "needsKey": true
+  },
+  {
+    "title": "Cinematic look",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2908686",
+    "revision": "3289775",
+    "path": "3174203/Minimax H3真实电影质感V0.1（解决张量报错）.safetensors",
+    "bytes": 155110448,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Cinema color grade",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2927223",
+    "revision": "3312531",
+    "path": "3197760/cinemagrade_style_h3_ep50.safetensors",
+    "bytes": 71632400,
+    "trigger": "cinemagradestyle",
+    "needsKey": true
+  },
+  {
+    "title": "3D animation",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2895989",
+    "revision": "3361017",
+    "path": "3248740/3dsrx_minimax_h3.safetensors",
+    "bytes": 298260424,
+    "scale": 0.8,
+    "trigger": "3dsrx",
+    "needsKey": true
+  },
+  {
+    "title": "90s anime",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2909069",
+    "revision": "3404835",
+    "path": "3296054/GOLDENBOY_H3_V3-step00004500.safetensors",
+    "bytes": 298264184,
+    "trigger": "retro 90s 2d anime style, golden boy style",
+    "needsKey": true
+  },
+  {
+    "title": "Scenic anime",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2650155",
+    "revision": "3302128",
+    "path": "3187082/YOURNAME_H3_V1-step00009900.safetensors",
+    "bytes": 298262032,
+    "trigger": "2d anime style, art by makoto shinkai"
+  },
+  {
+    "title": "Cel shading",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2966038",
+    "revision": "3360700",
+    "path": "3248387/MMH3-CelShadingStyle-V1.safetensors",
+    "bytes": 37856312,
+    "trigger": "Cel Shading Style",
+    "needsKey": true
+  },
+  {
+    "title": "Ink painting",
+    "group": "style",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2952303",
+    "revision": "3343890",
+    "path": "3230727/SumiInk_h3_v2.safetensors",
+    "bytes": 155111584,
+    "trigger": "A sumiink painting style animation",
+    "needsKey": true
+  },
+  {
+    "title": "3D animation",
+    "group": "style",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2895989",
+    "revision": "3273961",
+    "path": "3157911/3dsrx_1250.safetensors",
+    "bytes": 674249632,
+    "scale": 0.8,
+    "trigger": "3dsrx",
+    "needsKey": true
+  },
+  {
+    "title": "90s anime",
+    "group": "style",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2557755",
+    "revision": "2898537",
+    "path": "2776504/anime90s-step00053000.comfy.safetensors",
+    "bytes": 705198960,
+    "trigger": "ANIMSTY"
+  },
+  {
+    "title": "Claymation",
+    "group": "style",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2526420",
+    "revision": "2839415",
+    "path": "2725657/Claymation.safetensors",
+    "bytes": 352679880,
+    "needsKey": true
+  },
+  {
+    "title": "Sci-fi cinema",
+    "group": "style",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2692151",
+    "revision": "3022812",
+    "path": "3072995/ltx23_srx_scifi_lora.safetensors",
+    "bytes": 337360760,
+    "trigger": "srx_scififilm",
+    "needsKey": true
+  },
+  {
+    "title": "Pixel art",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "Limbicnation/pixel-art-lora",
+    "revision": "0ac8e5c3400af68228811edc324721e25fc26777",
+    "path": "pytorch_lora_weights.comfyui.safetensors",
+    "bytes": 325276656,
+    "trigger": "pixel art"
+  },
+  {
+    "title": "Koni anime",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "Sawata97/flux2_4b_koni_animestyle",
+    "revision": "b392813770c6155d3ae22d3fb8062f247f5108a2",
+    "path": "Flux_klein_4b_anime_Koni.safetensors",
+    "bytes": 184832664,
+    "trigger": "anime_style"
+  },
+  {
+    "title": "Arcane style",
+    "group": "style",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "DeverStyle/Flux.2-Klein-Loras",
+    "revision": "96237bf014e53e2baf24e3b756cdf20c4ca18953",
+    "path": "dever_arcane_f2k_9b (arcane_visual_style).safetensors",
+    "bytes": 82866728,
+    "trigger": "arcane_visual_style"
+  },
+  {
+    "title": "Midjourney mix",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-krea-dev"],
+    "repoId": "strangerzonehf/Flux-Midjourney-Mix2-LoRA",
+    "revision": "6b6aaf586f83fd2093519fb62015a771c7aff240",
+    "path": "mjV6.safetensors",
+    "bytes": 612747904,
+    "trigger": "MJ v6"
+  },
+  {
+    "title": "Ghibsky",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-krea-dev"],
+    "repoId": "aleksa-codes/flux-ghibsky-illustration",
+    "revision": "5168a6670c154aeaeb834502c82983d4219dbbbd",
+    "path": "lora_v2.safetensors",
+    "bytes": 171969424,
+    "trigger": "GHIBSKY style"
+  },
+  {
+    "title": "PVC figure",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-schnell"],
+    "repoId": "p1atdev/flux.1-schnell-pvc-style-lora",
+    "revision": "183e446eaf99fe2954db8810aa2cf440db325f5d",
+    "path": "pvc-shnell-7250+7500.safetensors",
+    "bytes": 171969920,
+    "trigger": "pvc figure, nendoroid"
+  },
+  {
+    "title": "Simple vector",
+    "group": "style",
+    "bases": ["black-forest-labs/flux.1-schnell"],
+    "repoId": "furaidosu/flux-lora-simple-vector",
+    "revision": "201c6ef21bdb7a2b2afa7134e72e1edacdaf9a23",
+    "path": "simplevector.safetensors",
+    "bytes": 153322400,
+    "trigger": "v3ct0r, vector"
+  },
+  {
+    "title": "Pixel art",
+    "group": "style",
+    "bases": ["qwen/qwen-image-2512"],
+    "repoId": "prithivMLmods/Qwen-Image-2512-Pixel-Art-LoRA",
+    "revision": "e14eea588e8e4a9c753439e52a203d06288769c5",
+    "path": "Qwen-Image-2512-Master-Pixel-Art-LoRA.safetensors",
+    "bytes": 1179885016,
+    "trigger": "Pixel Art"
+  },
+  {
+    "title": "Fusal anime",
+    "group": "style",
+    "bases": ["qwen/qwen-image-2.1"],
+    "repoId": "MicksHF/Qwen-Image-2.1-Anime-Fusal",
+    "revision": "1ede9cf0a801d2d8e38f84538328caf8ec4876cd",
+    "path": "fusal-qwen-image-2.1-v3-exact-r80.safetensors",
+    "bytes": 419490824,
+    "scale": 0.7,
+    "trigger": "fusal style.",
+    "guidance": 2
+  },
+  {
+    "title": "Fusal anime",
+    "group": "style",
+    "bases": ["qwen/qwen-image-2.1-turbo"],
+    "repoId": "MicksHF/Qwen-Image-2.1-Anime-Fusal",
+    "revision": "1ede9cf0a801d2d8e38f84538328caf8ec4876cd",
+    "path": "fusal-qwen-image-2.1-turbo-e6-preview-r128.safetensors",
+    "bytes": 671174216,
+    "scale": 0.7,
+    "trigger": "fusal style."
+  },
+  {
+    "title": "M87",
+    "group": "style",
+    "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
+    "repoId": "mgwr/M87",
+    "revision": "4bce600ed864c17aef59b019073e0a5e24359c2d",
+    "path": "m87_lora_v1.safetensors",
+    "bytes": 228587720,
+    "trigger": "--preview"
+  },
+  {
+    "title": "Blueprint",
+    "group": "style",
+    "bases": ["krea/krea-2-turbo", "krea/krea-2-raw"],
+    "repoId": "DeverStyle/Krea-2-Premium-Loras",
+    "revision": "2fff8f05a24e745a61d42fae02ddb34b271de7b9",
+    "path": "dever_krea2_blueprint_wireframe_style (dvr_wf_style).safetensors",
+    "bytes": 228587736,
+    "trigger": "dvr_wf_style"
+  },
+  {
+    "title": "Technicolor",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "renderartist/Technically-Color-Z-Image-Turbo",
+    "revision": "193838d6d10d552514d51105fa1c07e4a7bbd7e6",
+    "path": "Technically_Color_Z_Image_Turbo_v1_renderartist_2000.safetensors",
+    "bytes": 255161456,
+    "trigger": "t3chnic4lly"
+  },
+  {
+    "title": "Pixel art",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "tarn59/pixel_art_style_lora_z_image_turbo",
+    "revision": "0a5092d1619664d94a5a36784f92db84b3ae62bd",
+    "path": "pixel_art_style_z_image_turbo.safetensors",
+    "bytes": 170128328,
+    "trigger": "Pixel art style."
+  },
+  {
+    "title": "Saturday morning cartoon",
+    "group": "style",
+    "bases": ["tongyi-mai/z-image-turbo"],
+    "repoId": "renderartist/Saturday-Morning-Z-Image-Turbo",
+    "revision": "4d23d61855455aeafeb63d95ad7a67e78ae34109",
+    "path": "Saturday_Morning_Z_Image_Turbo_v1_renderartist_1500.safetensors",
+    "bytes": 74465728,
+    "trigger": "saturd4ym0rning"
+  },
+  {
+    "title": "Anime",
+    "group": "style",
+    "bases": ["openmoss-team/moss-image-sft"],
+    "repoId": "axiomofmind/Moss-image-anime-lora",
+    "revision": "38fa56fa567b70412828ac67c050a4c2c1a5c40a",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 74377208,
+    "trigger": "moss_seinen_style"
+  },
+  {
+    "title": "Anime",
+    "group": "style",
+    "bases": ["briaai/fibo-2.0-dev"],
+    "repoId": "axiomofmind/Fibo-2.0-anime-lora",
+    "revision": "1a1824f77c0ac34e980e52697f64f772ec788f5e",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 538814416,
+    "trigger": "fibo_seinen_style"
+  },
+  {
+    "title": "Film set, behind the scenes",
+    "group": "style",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "SOLRICKS/LTX-2.5-BTS-Movie-Set",
+    "revision": "e27322c2994f93f0fea5c8bd3836e30dfcb752ca",
+    "path": "BTSMovieSet_LTX25_v1.safetensors",
+    "bytes": 337360776,
+    "scale": 0.8,
+    "trigger": "btssetstyle"
+  },
+  {
+    "title": "Exploded view",
+    "group": "style",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "DigitalByte/LTX-2.5-Exploded-View-XPLDV",
+    "revision": "87ba4805a7518e662438416e7943da382648ca25",
+    "path": "ltx-2.5-xpldv_v5-lora.safetensors",
+    "bytes": 402758608,
+    "scale": 0.5
+  },
+  {
+    "title": "Camera locked on target",
+    "group": "camera",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2975645",
+    "revision": "3372549",
+    "path": "3260655/MMH3-LOCKSTAB-MORE.safetensors",
+    "bytes": 65663080,
+    "trigger": "the camera is centred on"
+  },
+  {
+    "title": "Camera moves",
+    "group": "camera",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2914784",
+    "revision": "3297480",
+    "path": "3182339/camera_motion_h3_lora_v1_3000_pruned.safetensors",
+    "bytes": 155109680,
+    "scale": 0.9,
+    "needsKey": true
+  },
+  {
+    "title": "Drone flyover",
+    "group": "camera",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2857065",
+    "revision": "3226987",
+    "path": "3109181/dr0nesh0t_aerial_flyover_000000500.safetensors",
+    "bytes": 155110312,
+    "trigger": "dr0nesh0t",
+    "needsKey": true
+  },
+  {
+    "title": "Crash zoom",
+    "group": "camera",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2912041",
+    "revision": "3294020",
+    "path": "3180305/Crash_Zoom_MinimaxH3_v1.safetensors",
+    "bytes": 310170000,
+    "scale": 0.9,
+    "trigger": "crash_zm"
+  },
+  {
+    "title": "Bullet time",
+    "group": "camera",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2934116",
+    "revision": "3321093",
+    "path": "3206742/BulletTime-MMH3.safetensors",
+    "bytes": 100959840,
+    "trigger": "bullet-time"
+  },
+  {
+    "title": "Frozen world",
+    "group": "camera",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2986051",
+    "revision": "3385432",
+    "path": "3274246/FrozenWorld_v1.safetensors",
+    "bytes": 310170072,
+    "trigger": "timefr33ze"
+  },
+  {
+    "title": "Dolly in",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-In",
+    "revision": "da9310669a50dd6224149eab903e0ce586936fc4",
+    "path": "ltx-2-19b-lora-camera-control-dolly-in.safetensors",
+    "bytes": 327309208
+  },
+  {
+    "title": "Dolly out",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Out",
+    "revision": "5e5fba47ca3c7aa7e8058490cfdbe3b67a115049",
+    "path": "ltx-2-19b-lora-camera-control-dolly-out.safetensors",
+    "bytes": 327309208
+  },
+  {
+    "title": "Dolly left",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Left",
+    "revision": "9259da7cb8283cf416eb8f79df55a434b0f9618b",
+    "path": "ltx-2-19b-lora-camera-control-dolly-left.safetensors",
+    "bytes": 327309208
+  },
+  {
+    "title": "Dolly right",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Dolly-Right",
+    "revision": "4494707e3b7f67fc574792b09aeb0a26a372823e",
+    "path": "ltx-2-19b-lora-camera-control-dolly-right.safetensors",
+    "bytes": 327309208
+  },
+  {
+    "title": "Jib up",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Jib-Up",
+    "revision": "e3d0e1565a6cc8a02424868edc935411013ae5ce",
+    "path": "ltx-2-19b-lora-camera-control-jib-up.safetensors",
+    "bytes": 2214978664
+  },
+  {
+    "title": "Jib down",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Jib-Down",
+    "revision": "65341c5c5e3722e73a413ddadde71b0202ed785f",
+    "path": "ltx-2-19b-lora-camera-control-jib-down.safetensors",
+    "bytes": 2214978664
+  },
+  {
+    "title": "Static camera",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2-19b-LoRA-Camera-Control-Static",
+    "revision": "502972f4be629c6067a5f520371fa893c8756a56",
+    "path": "ltx-2-19b-lora-camera-control-static.safetensors",
+    "bytes": 2214978664
+  },
+  {
+    "title": "Tilt, pan and zoom",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2622189",
+    "revision": "2944022",
+    "path": "2825748/LTX2.3_CameraControls.safetensors",
+    "bytes": 337361064,
+    "trigger": "the camera tilts up",
+    "needsKey": true
+  },
+  {
+    "title": "Cinematic hard cuts",
+    "group": "camera",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2508281",
+    "revision": "2819456",
+    "path": "2705397/LTX-2.3_Cinematic hardcut.safetensors",
+    "bytes": 674249704,
+    "needsKey": true
+  },
+  {
+    "title": "Better human motion",
+    "group": "motion",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2734359",
+    "revision": "3256084",
+    "path": "3139271/mvmt_h3_lora_v1_500.safetensors",
+    "bytes": 310168816,
+    "scale": 0.6,
+    "needsKey": true
+  },
+  {
+    "title": "Natural face and speech",
+    "group": "motion",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2925394",
+    "revision": "3339123",
+    "path": "3225755/nafasp_h3_lora_v2_500.safetensors",
+    "bytes": 310168816,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Motion repair",
+    "group": "motion",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2890788",
+    "revision": "3366092",
+    "path": "3254043/Motion_Repair_V2.safetensors",
+    "bytes": 155110272,
+    "needsKey": true
+  },
+  {
+    "title": "Dance",
+    "group": "motion",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:3056222",
+    "revision": "3476635",
+    "path": "3381970/DANCE-minimax-h3.safetensors",
+    "bytes": 155111592,
+    "scale": 0.85,
+    "needsKey": true
+  },
+  {
+    "title": "Motion speed slider",
+    "group": "motion",
+    "bases": ["minimaxai/minimax-h3"],
+    "repoId": "civitai:2985458",
+    "revision": "3389300",
+    "path": "3278497/motion_speed_slider_mmh3_v1.1.safetensors",
+    "bytes": 187384,
+    "needsKey": true
+  },
+  {
+    "title": "Slow motion",
+    "group": "motion",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2.5-22b-LoRA-Slow-Motion-Control",
+    "revision": "68f4fab435f82f6bfdd404f2ea398b773db076d7",
+    "path": "ltx-2.5-22b-lora-slow-motion-control-1.0.safetensors",
+    "bytes": 654474448,
+    "needsKey": true
+  },
+  {
+    "title": "Cinemagraph",
+    "group": "motion",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph",
+    "revision": "88ce4c6a22b152164188e9933421e60df71f3f27",
+    "path": "ltx-2.5-22b-lora-cinemagraph-0.9.safetensors",
+    "bytes": 201462650,
+    "needsKey": true
+  },
+  {
+    "title": "Fluids",
+    "group": "motion",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "AInVFX/ainvfx-fluid",
+    "revision": "6acb88df82c38a1f288a8f94fbd8b70eb5f975fb",
+    "path": "ltx-2.5/ainvfx-fluid.safetensors",
+    "bytes": 654446320
+  },
+  {
+    "title": "Calm, almost still",
+    "group": "motion",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:3072761",
+    "revision": "3500636",
+    "path": "3413012/calmSlowDriftLTX25Video_v1.safetensors",
+    "bytes": 674253976,
+    "trigger": "Calm Slow Drift"
+  },
+  {
+    "title": "Better human motion",
+    "group": "motion",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2734359",
+    "revision": "3448611",
+    "path": "3348139/mvmt_ltx_25_500.safetensors",
+    "bytes": 428150680,
+    "scale": 0.6,
+    "needsKey": true
+  },
+  {
+    "title": "Natural face and speech",
+    "group": "motion",
+    "bases": ["lightricks/ltx-2.5"],
+    "repoId": "civitai:2925394",
+    "revision": "3451242",
+    "path": "3351357/nafasp_ltx_25_500.safetensors",
+    "bytes": 428150664,
+    "scale": 0.7,
+    "needsKey": true
+  },
+  {
+    "title": "Character turnaround",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1753109",
+    "revision": "1984027",
+    "path": "1881525/kontext-turnaround-sheet-v1.safetensors",
+    "bytes": 343806384,
+    "trigger": "create a turnaround sheet of this character",
+    "needsKey": true
+  },
+  {
+    "title": "Change clothes",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1729159",
+    "revision": "1956947",
+    "path": "1854682/kontext_change_clothes_t1.safetensors",
+    "bytes": 343806400,
+    "needsKey": true
+  },
+  {
+    "title": "Pose from a reference",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1894154",
+    "revision": "2144028",
+    "path": "2037775/refcontrol_pose.safetensors",
+    "bytes": 343806464,
+    "needsKey": true
+  },
+  {
+    "title": "Zoom out",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1800528",
+    "revision": "2037657",
+    "path": "1934593/zoomout-fal-v1.safetensors",
+    "bytes": 306793968,
+    "trigger": "Zoom out and keep the visible subject exactly the same in position, scale and appearance. Expand the canvas evenly in every direction and fill all new areas with a natural continuation of the scene, m",
+    "needsKey": true
+  },
+  {
+    "title": "New camera angle",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "civitai:1883262",
+    "revision": "2175324",
+    "path": "2068483/ChangeAngle-V2.safetensors",
+    "bytes": 171969352,
+    "needsKey": true
+  },
+  {
+    "title": "Upscaler",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2474084",
+    "revision": "2781657",
+    "path": "2667841/Flux2-Klein-Image-RestoreV1.safetensors",
+    "bytes": 248542160,
+    "trigger": "restore the image quality, remove any compression artefacts, remove any haze and soft edges, enrich the original with new intricate detail in all textures and surfaces createing a professional photore",
+    "needsKey": true
+  },
+  {
+    "title": "Consistent edit",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:1939453",
+    "revision": "2863285",
+    "path": "2747224/f2k_9B_lcs_consist_20260415.safetensors",
+    "bytes": 348167344,
+    "scale": 0.6,
+    "trigger": "transform the image to realistic photograph. add realistic details to the corrupted image. restore high frequence details from the corrupted image.",
+    "needsKey": true
+  },
+  {
+    "title": "Anything to real",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2121900",
+    "revision": "2638040",
+    "path": "2526064/f2k_anything2real_a_patched.safetensors",
+    "bytes": 285246040,
+    "scale": 0.9,
+    "needsKey": true
+  },
+  {
+    "title": "Copy a pose",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2380153",
+    "revision": "2701726",
+    "path": "2624346/KleinBase9B_PoseTransfer.safetensors",
+    "bytes": 82866728,
+    "trigger": "change the actions and poses in Image 1 to match those in Image 2",
+    "needsKey": true
+  },
+  {
+    "title": "Try on an outfit",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2367983",
+    "revision": "2666629",
+    "path": "2557482/KleinBase9B_TryOn.safetensors",
+    "bytes": 82866712,
+    "trigger": "attach the outfit in Image 2 to the person in Image 1",
+    "needsKey": true
+  },
+  {
+    "title": "Outpaint with context",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "civitai:2106308",
+    "revision": "2620761",
+    "path": "2508257/uncrop_F2K9B.safetensors",
+    "bytes": 165704384,
+    "trigger": "remove the white parts, use the image for context",
+    "needsKey": true
+  },
+  {
+    "title": "Consistent edit",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:1939453",
+    "revision": "2771678",
+    "path": "2658449/f2k_4B_consist_20260314.safetensors",
+    "bytes": 385379872,
+    "scale": 0.6,
+    "trigger": "transform the image to realistic photograph. add realistic details to the corrupted image. restore high frequence details from the corrupted image.",
+    "needsKey": true
+  },
+  {
+    "title": "Copy a pose",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2380153",
+    "revision": "2680617",
+    "path": "2572178/KleinBase4B_PoseTransfer.safetensors",
+    "bytes": 46223776,
+    "trigger": "change the actions and poses in Image 1 to match those in Image 2",
+    "needsKey": true
+  },
+  {
+    "title": "Try on an outfit",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "civitai:2367983",
+    "revision": "2666625",
+    "path": "2557480/KleinBase4B_TryOn.safetensors",
+    "bytes": 46223760,
+    "trigger": "attach the outfit in Image 2 to the person in Image 1",
+    "needsKey": true
+  },
+  {
+    "title": "Transparent background",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "civitai:3041452",
+    "revision": "3457078",
+    "path": "3358159/flux3_klein_transparent_lora.safetensors",
+    "bytes": 125920084,
+    "trigger": "RGBA transparent background, isolated foreground object",
+    "needsKey": true
+  },
+  {
+    "title": "Consistent edit",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:1939453",
+    "revision": "2256755",
+    "path": "2149014/consistence_edit_v2.safetensors",
+    "bytes": 613580160,
+    "scale": 0.6,
+    "needsKey": true
+  },
+  {
+    "title": "Try on clothes",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:1940532",
+    "revision": "2196278",
+    "path": "2089342/clothes_tryon_qwen-edit-lora.safetensors",
+    "bytes": 295146168,
+    "scale": 1.5
+  },
+  {
+    "title": "Extract an outfit",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:1940557",
+    "revision": "2196307",
+    "path": "2089371/extract-outfit_v3.safetensors",
+    "bytes": 295146184,
+    "scale": 1.75
+  },
+  {
+    "title": "Upscale and denoise",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:2046703",
+    "revision": "2377229",
+    "path": "2267738/qwen-edit_Upscalerv3FIX.safetensors",
+    "bytes": 73957928,
+    "trigger": "upscale this image",
+    "needsKey": true
+  },
+  {
+    "title": "Transfer a pose",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:1959609",
+    "revision": "2221229",
+    "path": "2115154/pose_transfer_v2_qwen_edit.safetensors",
+    "bytes": 295146184,
+    "trigger": "transfer the pose in the image on the left to the person in the image on the right"
+  },
+  {
+    "title": "Anime to real",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit", "qwen/qwen-image-edit-2509", "qwen/qwen-image-edit-2511"],
+    "repoId": "civitai:2110229",
+    "revision": "2396073",
+    "path": "2286258/Anime2Real_v4-22.safetensors",
+    "bytes": 943906864,
+    "trigger": "将图片转为真实风格",
+    "needsKey": true
+  },
+  {
+    "title": "Consistency",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2969143",
+    "revision": "3364470",
+    "path": "3252343/qwen-image-2.1-consistency.safetensors",
+    "bytes": 159436496
+  },
+  {
+    "title": "Restore",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2989697",
+    "revision": "3390033",
+    "path": "3279347/qwen-image-2.1-restore.safetensors",
+    "bytes": 159436584
+  },
+  {
+    "title": "Swap an outfit",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2983159",
+    "revision": "3381922",
+    "path": "3270587/qwen-image-2.1-outfit-swap.safetensors",
+    "bytes": 159436488
+  },
+  {
+    "title": "Outpaint",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2967375",
+    "revision": "3362269",
+    "path": "3250097/qwen-image-2.1-outpaint-v2.safetensors",
+    "bytes": 159436576,
+    "trigger": "Outpaint the image: replace the solid gray areas with a seamless continuation of the scene, keeping the existing picture unchanged."
+  },
+  {
+    "title": "Anything to real",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2808492",
+    "revision": "3363600",
+    "path": "3251418/Qwen2.1_Anything2RealCharacters.safetensors",
+    "bytes": 318820200,
+    "scale": 0.9,
+    "trigger": "photorealistic,transform the image to realistic photograph",
+    "needsKey": true
+  },
+  {
+    "title": "Character sheet",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "civitai:2995608",
+    "revision": "3397397",
+    "path": "3287552/character-sheet-qwen-image-2.1-edit-lora-e9.safetensors",
+    "bytes": 42059152
+  },
+  {
+    "title": "Outpaint",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "fal/flux-2-klein-4B-outpaint-lora",
+    "revision": "b11770ac6a3cf9325dcf81742c12b1c4e257880f",
+    "path": "flux-outpaint-lora.safetensors",
+    "bytes": 76039072,
+    "scale": 1.1,
+    "trigger": "Fill the green spaces according to the image"
+  },
+  {
+    "title": "Sprite sheet",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "fal/flux-2-klein-4b-spritesheet-lora",
+    "revision": "6d3128f9223f585251ad3a02dd0d8082c9b5ca3f",
+    "path": "flux-spritesheet-lora.safetensors",
+    "bytes": 76039072,
+    "trigger": "2x2 sprite sheet"
+  },
+  {
+    "title": "Zoom into red area",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "fal/flux-2-klein-4B-zoom-lora",
+    "revision": "319512a7563ffc17845414bd8ca93a0a462aa21b",
+    "path": "flux-red-zoom-lora.safetensors",
+    "bytes": 76039072,
+    "scale": 1.1,
+    "trigger": "Zoom into the red highlighted area"
+  },
+  {
+    "title": "Remove object",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "fal/flux-2-klein-4B-object-remove-lora",
+    "revision": "0e3f58790356bf1319b263fc56b333c294b42ff7",
+    "path": "flux-object-remove-lora.safetensors",
+    "bytes": 58441728,
+    "scale": 1.1,
+    "trigger": "Remove the highlighted object from the scene"
+  },
+  {
+    "title": "Remove background",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.2-klein-4b", "black-forest-labs/flux.2-klein-base-4b"],
+    "repoId": "fal/flux-2-klein-4B-background-remove-lora",
+    "revision": "ebfee4be9a3e431b4832712a0da43c815d6bb127",
+    "path": "flux-background-remove-lora.safetensors",
+    "bytes": 76039072,
+    "scale": 1.1,
+    "trigger": "Remove the background from the image"
+  },
+  {
+    "title": "Consistency",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "dx8152/Flux2-Klein-9B-Consistency",
+    "revision": "8df0c7338cf68cfcd89ca7e461fe679905634607",
+    "path": "Flux2-Klein-9B-consistency-V2.safetensors",
+    "bytes": 331379608
+  },
+  {
+    "title": "Sun direction",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "eric-venti-seeds/Sun-Direction-Lora-Flux2Klein9B",
+    "revision": "d9e7e4e2e82094b17155f5654ac3330f91ae449a",
+    "path": "Sun_direction_LoRA_Flux_2_Klein_9b_v1.safetensors",
+    "bytes": 331379712,
+    "trigger": "match the sun direction from the reference"
+  },
+  {
+    "title": "360 panorama",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "nomadoor/flux-2-klein-9B-360-erp-outpaint-lora",
+    "revision": "64b1a5d1e2dea2d9173a5ea46e09645672e2acfb",
+    "path": "flux-2-klein-9B-360-erp-outpaint-lora_V1.safetensors",
+    "bytes": 82867136
+  },
+  {
+    "title": "Colour manga",
+    "group": "tool",
+    "bases": [
+      "black-forest-labs/flux.2-klein-9b",
+      "black-forest-labs/flux.2-klein-9b-kv",
+      "black-forest-labs/flux.2-klein-base-9b"
+    ],
+    "repoId": "thedeoxen/FLUX.2-klein-9B-manga-colorization-by-reference-LORA",
+    "revision": "f12718f072b6f3d0067c5bccedc5a479bf518685",
+    "path": "manga_colorization.safetensors",
+    "bytes": 165704456,
+    "trigger": "mngclranm"
+  },
+  {
+    "title": "Outpaint",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "ausboss/FLUX-3-Image-Klein-Outpaint-LoRA",
+    "revision": "b12111c044be18b2004875270e735c27ff5524c4",
+    "path": "flux-3-image-klein-outpaint.safetensors",
+    "bytes": 160697104,
+    "scale": 1.5
+  },
+  {
+    "title": "Relight",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "pandacooming/FLUX-3-Image-Klein-TrueRelight-LoRA",
+    "revision": "a8717534a59a91e16438446908487c15715e7d60",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 160701024,
+    "trigger": "Relight <ref_image_0>:"
+  },
+  {
+    "title": "Restore photo",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "ausboss/FLUX-3-Image-Klein-Restore-LoRA",
+    "revision": "be1d0a1c5edf6655d0c370d531a8157815bb5469",
+    "path": "flux-3-image-klein-restore.safetensors",
+    "bytes": 160697064
+  },
+  {
+    "title": "Camera angles",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "akhaliq/flux-3-image-klein-angles-lora",
+    "revision": "41425f3e32cc0509293e9aa8d04c0c89f9a90190",
+    "path": "pytorch_lora_weights.safetensors",
+    "bytes": 80386192,
+    "trigger": "<mva> right side view, elevated shot"
+  },
+  {
+    "title": "360 panorama",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux-3-image-klein", "black-forest-labs/flux-3-image-klein-base"],
+    "repoId": "DenRakEiw/Flux_3_klein_360_Degree",
+    "revision": "fb60ab053421cdd20e9233739015d8fe6abb0bfa",
+    "path": "360_f3.safetensors",
+    "bytes": 160696344,
+    "trigger": "create a 360 hdr"
+  },
+  {
+    "title": "Logo design",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-krea-dev"],
+    "repoId": "Shakker-Labs/FLUX.1-dev-LoRA-Logo-Design",
+    "revision": "3c09a22c71712dabcaaa8decadf73283419c4705",
+    "path": "FLUX-dev-lora-Logo-Design.safetensors",
+    "bytes": 38404800,
+    "scale": 0.8,
+    "trigger": "wablogo, logo, Minimalist"
+  },
+  {
+    "title": "Isometric icons",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-dev", "black-forest-labs/flux.1-krea-dev"],
+    "repoId": "multimodalart/isometric-skeumorphic-3d-bnb",
+    "revision": "cfd680f711c022aeaab22abd34fee5554e6976f5",
+    "path": "isometric-skeumorphic-3d-bnb.safetensors",
+    "bytes": 89745224,
+    "trigger": "RBNBICN, icon, white background, isometric perspective"
+  },
+  {
+    "title": "Place it",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "ilkerzgi/Overlay-Kontext-Dev-LoRA",
+    "revision": "5007cf5829cea5cad8ab4922633e320c1c2f0500",
+    "path": "WVVtJFD90b8SsU6EzeGkO_adapter_model_comfy.safetensors",
+    "bytes": 306593008,
+    "trigger": "place it"
+  },
+  {
+    "title": "Same scene, new shot",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "peteromallet/Flux-Kontext-InScene",
+    "revision": "b49f4c12b2e5e28aab6c7283c1a4e1eced0e728a",
+    "path": "InScene-v1.0.safetensors",
+    "bytes": 343806376
+  },
+  {
+    "title": "Relight",
+    "group": "tool",
+    "bases": ["black-forest-labs/flux.1-kontext-dev"],
+    "repoId": "kontext-community/relighting-kontext-dev-lora-v3",
+    "revision": "8da7b17cb6b6e51be970b038d10e96a2539d7bd3",
+    "path": "relighting-kontext-dev-lora-v3.safetensors",
+    "bytes": 306596088
+  },
+  {
+    "title": "Anime in real life",
+    "group": "tool",
+    "bases": ["qwen/qwen-image", "qwen/qwen-image-2512"],
+    "repoId": "flymy-ai/qwen-image-anime-irl-lora",
+    "revision": "8dcca17f33d54db932aa7f11ab944b500304ce07",
+    "path": "flymy_anime_irl.safetensors",
+    "bytes": 47249496,
+    "trigger": "Real life Anime"
+  },
+  {
+    "title": "Copy a style",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit"],
+    "repoId": "peteromallet/Qwen-Image-Edit-InStyle",
+    "revision": "af620a5760ce25a92d0655ef071e11b200f31186",
+    "path": "InStyle-0.5.safetensors",
+    "bytes": 147687248
+  },
+  {
+    "title": "Same scene, new shot",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit"],
+    "repoId": "flymy-ai/qwen-image-edit-inscene-lora",
+    "revision": "3857a93a594ea3d5ea4a9cd0c046a5b800f449a4",
+    "path": "flymy_qwen_image_edit_inscene_lora.safetensors",
+    "bytes": 47249496,
+    "trigger": "Make a shot in the same scene of"
+  },
+  {
+    "title": "Keep the subject",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit"],
+    "repoId": "peteromallet/Qwen-Image-Edit-InSubject",
+    "revision": "3d5f8a91cc7b0eaf8eee3648afd58e683b53d117",
+    "path": "InSubject-0.5.safetensors",
+    "bytes": 147687248
+  },
+  {
+    "title": "Camera angles",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "dx8152/Qwen-Edit-2509-Multiple-angles",
+    "revision": "c342b0e746c3a3275af1a4a0c6ae78e0e4802531",
+    "path": "镜头转换.safetensors",
+    "bytes": 236117032
+  },
+  {
+    "title": "Next scene",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "lovis93/next-scene-qwen-image-lora-2509",
+    "revision": "9b9da698b8a5370efd875f18b1727cc1119f3863",
+    "path": "next-scene_lora-v2-3000.safetensors",
+    "bytes": 295146176,
+    "scale": 0.8,
+    "trigger": "Next Scene:"
+  },
+  {
+    "title": "Blend a product in",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "dx8152/Qwen-Image-Edit-2509-Fusion",
+    "revision": "d93a7ff71904f71fe6d9f1a5784f6643b76f8e66",
+    "path": "溶图.safetensors",
+    "bytes": 236117032,
+    "trigger": "溶图,纠正产品透视角度和光影并使产品融入背景"
+  },
+  {
+    "title": "Remove light and shadow",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "dx8152/Qwen-Image-Edit-2509-Light_restoration",
+    "revision": "ec37e0648c491f533456f801ac9aac936af3c3aa",
+    "path": "移除光影V2.safetensors",
+    "bytes": 236117040
+  },
+  {
+    "title": "Relight",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "dx8152/Qwen-Image-Edit-2509-Relight",
+    "revision": "f0d2f0b55c7b222c425ca3a7bf80ae7110bf2aae",
+    "path": "Qwen-Edit-Relight.safetensors",
+    "bytes": 236117032
+  },
+  {
+    "title": "Photo to anime",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2509"],
+    "repoId": "autoweeb/Qwen-Image-Edit-2509-Photo-to-Anime",
+    "revision": "2fdebf4e0c1ea04ef3037ff531bc5a4a3a842396",
+    "path": "Qwen-Image-Edit-2509-Photo-to-Anime_000001000.safetensors",
+    "bytes": 295146216
+  },
+  {
+    "title": "Camera angles",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+    "revision": "e3066224ab74263f4a5b6179cd1a3b0a15577e44",
+    "path": "qwen-image-edit-2511-multiple-angles-lora.safetensors",
+    "bytes": 295140688,
+    "scale": 0.9,
+    "trigger": "<sks>"
+  },
+  {
+    "title": "Copy a pose",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "lilylilith/AnyPose",
+    "revision": "30c5f84f38824ce5c8ba62ab078202031f26d167",
+    "path": "2511-AnyPose-base-000006250.safetensors",
+    "bytes": 295146208,
+    "scale": 0.7
+  },
+  {
+    "title": "Unblur and upscale",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "prithivMLmods/Qwen-Image-Edit-2511-Unblur-Upscale",
+    "revision": "365faf9244e381bf5ac1a6d124eb2a1d1ed857ff",
+    "path": "Qwen-Image-Edit-Unblur-Upscale_20.safetensors",
+    "bytes": 236117064,
+    "trigger": "unblur and upscale"
+  },
+  {
+    "title": "Gaussian splat repair",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "dx8152/Qwen-Image-Edit-2511-Gaussian-Splash",
+    "revision": "b9437a9942c430dd835ad50f33588e4c7f95fcdf",
+    "path": "高斯泼溅-Sharp.safetensors",
+    "bytes": 236117040
+  },
+  {
+    "title": "Drawing to photo",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-edit-2511"],
+    "repoId": "lrzjason/Anything2Real",
+    "revision": "b547e090d255ac10b190204c7868b03a61faf15e",
+    "path": "anything2real_2601.safetensors",
+    "bytes": 613580128
+  },
+  {
+    "title": "Any angle",
+    "group": "tool",
+    "bases": ["qwen/qwen-image-2.1", "qwen/qwen-image-2.1-turbo"],
+    "repoId": "lilylilith/QI_2.1_AnyAngle",
+    "revision": "5c8b4c8e05ba6328d54bf8d34ec724fef5a414ae",
+    "path": "QI2.1_AnyAngle.safetensors",
+    "bytes": 119590312
+  },
+  {
+    "title": "Pixel art assets",
+    "group": "tool",
+    "bases": ["baidu/ernie-image"],
+    "repoId": "svntax-dev/pixel_assets_general_ernie_v1",
+    "revision": "45aa08e892832305790eb802a82743b59d3a25fc",
+    "path": "pixel_assets_general_ernie_v1_000002500.safetensors",
+    "bytes": 188809976
+  }
+]

@@ -30,6 +30,7 @@ const VideoModelSchema = z
     supported_frame_images: z.array(z.string()).nullish(),
     generate_audio: z.boolean().nullish(),
     seed: z.boolean().nullish(),
+    supported_tasks: z.array(z.string()).nullish(),
   })
   .loose()
 

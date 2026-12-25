@@ -5,12 +5,13 @@ import { isNil } from 'lodash-es'
 
 import { DETAILS_MIN_WIDTH } from '@/core/constants'
 import { useHistoryVersionStore, viewedVersionOf } from '@/features/shared/history-version-store'
-import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { cn } from '@/lib/cn'
-import { posterForWidth, selectionLabel, type VideoGridItem } from '@/lib/feed/output-items'
+import { selectionLabel, type VideoGridItem } from '@/lib/feed/history-item'
+import { posterForWidth } from '@/lib/feed/record-media'
 import { useMediaWidth } from '@/lib/use-media-width'
 
 import { useEditStack } from '../details/use-edit-stack'
+import { useCardRun, useSelectedCardRun } from '../edit-runs/card-run-hooks'
 import { SelectionCheckbox } from '../selection/SelectionCheckbox'
 import { DETAILS_GUTTER, MEDIA_ASPECT, MEDIA_ASPECT_CSS } from './feed-layout'
 import { FinishedRowMedia } from './FinishedRowMedia'
@@ -46,8 +47,8 @@ export function HistoryRowMedia(props: HistoryRowMediaProps) {
     return state.viewed
   })
 
-  const run = useActiveToolRunFor(record.id)
-  const selectedRun = useSelectedToolRunFor(record.id, viewed)
+  const run = useCardRun(record.id)
+  const selectedRun = useSelectedCardRun(record.id, viewed)
   const viewedVersion = viewedVersionOf(stack, viewed)
   const videoShare = listVideoShare(zoom)
   const mediaRef = useRef<HTMLDivElement>(null)

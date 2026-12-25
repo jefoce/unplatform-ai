@@ -1,6 +1,6 @@
 'use client'
 
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import { endpointOfflineView, videoStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'

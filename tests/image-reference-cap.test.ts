@@ -2,14 +2,12 @@
 import { renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  REFERENCE_ALREADY_ATTACHED,
-  REFERENCE_ONLY_IMAGES,
-} from '@/features/generator/reference-rules'
+import { REFERENCE_ONLY_IMAGES } from '@/features/generator/reference-rules'
 import { useReferenceCap } from '@/features/history/selection/use-reference-cap'
 import { imageCanAdd, openReferencePicker } from '@/features/image-generator/image-picker'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { closeMediaPicker, useMediaPickerStore } from '@/features/media-picker/picker/store'
+import { REFERENCE_ALREADY_ATTACHED } from '@/features/shared/reference-outcome'
 
 import { required } from './helpers/required'
 import { upload, uploadsOf } from './helpers/validation-fixtures'

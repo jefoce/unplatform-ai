@@ -8,7 +8,7 @@ import { SMOOTH_MOTION_MODES } from '@/core/tools/smooth-motion'
 import { SMOOTH_MODE_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { openMissingModels } from '../open-missing-models'
 import { type SmoothMode } from '../SmoothModeRow'

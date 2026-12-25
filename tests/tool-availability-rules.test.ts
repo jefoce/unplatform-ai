@@ -69,6 +69,7 @@ function enabledMap(state: ToolAvailability): Record<ToolKind, boolean> {
     blur_background: state.blur_background.enabled,
     smooth_motion: state.smooth_motion.enabled,
     depth_map: state.depth_map.enabled,
+    grade: state.grade.enabled,
     mask: state.mask.enabled,
   }
 }
@@ -99,6 +100,7 @@ const IMAGE_ENABLED: Record<ToolKind, boolean> = {
   blur_background: true,
   smooth_motion: false,
   depth_map: true,
+  grade: true,
   mask: true,
 }
 
@@ -110,6 +112,7 @@ const VIDEO_ENABLED: Record<ToolKind, boolean> = {
   blur_background: false,
   smooth_motion: true,
   depth_map: true,
+  grade: true,
   mask: false,
 }
 

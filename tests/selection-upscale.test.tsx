@@ -10,7 +10,7 @@ import {
   useHistoryVersionStore,
 } from '@/features/shared/history-version-store'
 import { useUpscalePanel } from '@/features/tools/panels/use-upscale-panel'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { imageItem, savedOutput } from './helpers/image-details-fixture'
 

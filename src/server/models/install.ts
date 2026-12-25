@@ -6,7 +6,7 @@ import path from 'node:path'
 
 import type { BuiltinModel } from '@/core/models/model-schema'
 
-import { renameDir } from '../fs/atomic-file'
+import { renamePath } from '../fs/atomic-file'
 import { hashFile } from '../storage/hash'
 import { extractArchive } from './archive'
 import { ModelError } from './errors'
@@ -80,19 +80,19 @@ async function replaceModelDir(params: ReplaceModelDirParams): Promise<void> {
   const target = modelDir(model)
 
   if (!(await exists(target))) {
-    await renameDir(tempDir, target)
+    await renamePath(tempDir, target)
 
     return
   }
 
   const backup = path.join(path.dirname(target), `.${model.id}.old-${randomUUID()}`)
 
-  await renameDir(target, backup)
+  await renamePath(target, backup)
 
   try {
-    await renameDir(tempDir, target)
+    await renamePath(tempDir, target)
   } catch (error) {
-    await renameDir(backup, target)
+    await renamePath(backup, target)
 
     throw error
   }

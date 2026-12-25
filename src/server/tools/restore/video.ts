@@ -1,8 +1,5 @@
 import 'server-only'
 
-import fs from 'node:fs/promises'
-import path from 'node:path'
-
 import { isNil } from 'lodash-es'
 
 import { RESTORE_MODEL_SIDE_PX } from '@/core/constants'
@@ -12,14 +9,11 @@ import { RESTORE_COLOR_EXISTS_MESSAGE } from '@/core/tools/restore-gate'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
 import { HttpError } from '../../errors'
-import { removeTempDir } from '../../fs/temp-dir'
 import { setProgress } from '../common'
-import { runScratchDirPath } from '../tool-run-outputs'
-import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from '../video/frames'
-import { isVideoToolMockMode, mockRestoreClip } from '../video/mock'
-import { copyOutput } from '../video/output'
+import { type VideoInfo } from '../video/frames'
+import { mockRestoreClip } from '../video/mock'
 import { openRawEncoder, type RawFramesParams, readRawFrames } from '../video/raw-frames'
-import { emitMockClipProgress } from '../video/raw-upscale'
+import { runScratchVideo } from '../video/scratch-run'
 import { colorizeRgba } from './color-lab.mjs'
 import { denoiseImage } from './denoise'
 import { type FaceDetector, restoreFaces } from './faces'
@@ -175,6 +169,7 @@ async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise
     height: meta.height,
     fps: meta.fps,
     audioCodec: meta.audioCodec,
+    color: meta.color,
     shouldKeepAudio: true,
     signal,
   })
@@ -184,12 +179,7 @@ async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise
   let didCheckColor = false
 
   try {
-    for await (const frame of readRawFrames({
-      sourcePath,
-      width: meta.width,
-      height: meta.height,
-      signal,
-    })) {
+    for await (const frame of readRawFrames({ ...meta, sourcePath, signal })) {
       signal.throwIfAborted()
 
       const image = rgbaOfRgb24({ frame, width: meta.width, height: meta.height })
@@ -240,72 +230,30 @@ async function processRestoreFrames(params: ProcessRestoreFramesParams): Promise
  */
 export async function runRestoreVideo(params: RunRestoreVideoParams): Promise<ToolOutput> {
   const { id, runId, sourcePath, kind, signal, tempRoot } = params
-  const meta = await probeVideo(sourcePath)
-  const totalFrames = expectedFrameCount(meta)
 
-  assertFrameLimit(totalFrames)
+  return runScratchVideo({
+    id,
+    runId,
+    sourcePath,
+    outName: 'restore.mp4',
+    label: restoreRunLabel(kind),
+    signal,
+    tempRoot,
+    mockClip: async (meta) => {
+      const { width, height, durationSec, fps } = meta
 
-  let tempDir = runScratchDirPath(id)
-
-  if (!isNil(tempRoot)) {
-    tempDir = path.join(tempRoot, `run-${id}`)
-  }
-
-  const tempOut = path.join(tempDir, 'restore.mp4')
-
-  await fs.mkdir(tempDir, { recursive: true })
-
-  try {
-    if (isVideoToolMockMode()) {
       // The mock generates its clip, so the source first frame still decides colour.
       const isColour =
-        kind === 'colorize' &&
-        (await hasColourFirstFrame({ sourcePath, width: meta.width, height: meta.height, signal }))
+        kind === 'colorize' && (await hasColourFirstFrame({ ...meta, sourcePath, signal }))
 
       if (isColour) {
         throw new HttpError(409, RESTORE_COLOR_EXISTS_MESSAGE)
       }
 
-      const clip = await mockRestoreClip({
-        width: meta.width,
-        height: meta.height,
-        durationSec: meta.durationSec,
-        fps: meta.fps,
-        container: 'mp4',
-      })
-
-      await fs.copyFile(clip, tempOut)
-
-      await emitMockClipProgress({
-        totalFrames,
-        signal,
-        onProgress: (progress, etaSeconds) => {
-          return setProgress({ id, progress, etaSeconds })
-        },
-      })
-    } else {
-      await processRestoreFrames({
-        id,
-        sourcePath,
-        meta,
-        kind,
-        totalFrames,
-        outPath: tempOut,
-        signal,
-      })
-    }
-
-    const file = await copyOutput({ source: tempOut, runId, tempRoot })
-
-    return {
-      file,
-      kind: 'video',
-      width: meta.width,
-      height: meta.height,
-      durationSec: meta.durationSec,
-      label: restoreRunLabel(kind),
-    }
-  } finally {
-    await removeTempDir(tempDir)
-  }
+      return mockRestoreClip({ width, height, durationSec, fps, container: 'mp4' })
+    },
+    process: ({ meta, totalFrames, outPath }) => {
+      return processRestoreFrames({ id, sourcePath, meta, kind, totalFrames, outPath, signal })
+    },
+  })
 }

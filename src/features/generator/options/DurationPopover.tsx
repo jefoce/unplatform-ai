@@ -28,6 +28,7 @@ export function DurationPopover() {
         frames: state.frames,
         references: state.references,
         seed: state.seed,
+        local: state.local,
         modelTitle: state.modelTitle,
         modelBadge: state.modelBadge,
         modelIcon: state.modelIcon,
@@ -44,6 +45,10 @@ export function DurationPopover() {
   })
 
   const preset = getPreset(draft.presetId)
+
+  if (preset.duration.isFixed === true) {
+    return null
+  }
 
   const { min, limit, chips, isFloored, isCapped, limitText } = durationLimit({
     draft,

@@ -6,7 +6,12 @@ import type { MediaKind } from '@/core/media/media-types'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { pickerAnchor } from '@/features/media-picker/picker/anchors'
-import { openMediaPicker, type PickerOutputCandidate } from '@/features/media-picker/picker/store'
+import { pickerGuard, runOutputOnce } from '@/features/media-picker/picker/picker-run'
+import {
+  openMediaPicker,
+  type PickerOutputCandidate,
+  type PickResult,
+} from '@/features/media-picker/picker/store'
 import { getEditStack } from '@/lib/api/edits'
 
 interface ToolInputPickerParams {
@@ -68,17 +73,25 @@ interface PickRecordParams {
 /**
  * Picks a record at the version shown now, so a later cover does not move it.
  */
-function pickRecord(params: PickRecordParams): void {
+function pickRecord(params: PickRecordParams): PickResult {
   const { candidate, mediaKind, onPick } = params
 
   if (!isNil(candidate.versionId)) {
     onPick(recordInput({ candidate, mediaKind, versionId: candidate.versionId }))
 
-    return
+    return true
   }
 
-  void coverVersionIdOf(candidate.recordId).then((versionId) => {
+  return runOutputOnce(candidate, async (isCurrent) => {
+    const versionId = await coverVersionIdOf(candidate.recordId)
+
+    if (!isCurrent()) {
+      return false
+    }
+
     onPick(recordInput({ candidate, mediaKind, versionId }))
+
+    return true
   })
 }
 
@@ -163,12 +176,22 @@ export function openToolInputPicker(params: ToolInputPickerParams): void {
     mode: {
       kind: 'pick',
       onPick: (item) => {
-        void uploadInputOf({ item, mediaKind }).then(onPick)
+        const isCurrent = pickerGuard()
+
+        return uploadInputOf({ item, mediaKind }).then((input) => {
+          if (!isCurrent()) {
+            return false
+          }
+
+          onPick(input)
+
+          return true
+        })
       },
     },
     output: {
       onPick: (candidate) => {
-        pickRecord({ candidate, mediaKind, onPick })
+        return pickRecord({ candidate, mediaKind, onPick })
       },
     },
   })

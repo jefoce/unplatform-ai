@@ -11,18 +11,15 @@ import {
 } from '@/core/constants'
 import { featherMask, shrinkMask } from '@/core/tools/mask/mask-ops'
 
+import { faceBounds, isLargeEnough, scaleFace } from './face-box.mjs'
 import {
-  applySimilarity,
   FFHQ_TEMPLATE,
   invertSimilarity,
   type Point,
-  sampleChannel,
-  sampleChannelArea,
-  samplingFootprint,
-  type Similarity,
   solveSimilarity,
   warpSimilarity,
-} from './geometry'
+} from './face-geometry.mjs'
+import { pasteFace } from './face-paste.mjs'
 import { cloneRgba, resizeRgba, type RgbaImage } from './image'
 
 interface FaceBox {
@@ -81,147 +78,6 @@ function detectionInput(image: RgbaImage): Promise<DetectionScale> {
   })
 }
 
-function scaleFace(face: DetectedFace, factor: number): DetectedFace {
-  const scale = 1 / factor
-
-  return {
-    box: {
-      x: face.box.x * scale,
-      y: face.box.y * scale,
-      width: face.box.width * scale,
-      height: face.box.height * scale,
-    },
-    landmarks: face.landmarks.map((point) => {
-      return { x: point.x * scale, y: point.y * scale }
-    }),
-  }
-}
-
-function isLargeEnough(face: DetectedFace): boolean {
-  return face.box.width >= RESTORE_FACE_MIN_PX && face.box.height >= RESTORE_FACE_MIN_PX
-}
-
-interface FaceBoxBounds {
-  left: number
-  top: number
-  right: number
-  bottom: number
-}
-
-interface FaceBoundsParams {
-  transform: Similarity
-  side: number
-  image: RgbaImage
-}
-
-function faceBounds(params: FaceBoundsParams): FaceBoxBounds {
-  const { transform, side, image } = params
-
-  const corners: Point[] = [
-    { x: 0, y: 0 },
-    { x: side, y: 0 },
-    { x: 0, y: side },
-    { x: side, y: side },
-  ].map((point) => {
-    return applySimilarity(point, transform)
-  })
-
-  const xs = corners.map((point) => {
-    return point.x
-  })
-
-  const ys = corners.map((point) => {
-    return point.y
-  })
-
-  return {
-    left: Math.max(0, Math.floor(Math.min(...xs)) - 1),
-    top: Math.max(0, Math.floor(Math.min(...ys)) - 1),
-    right: Math.min(image.width, Math.ceil(Math.max(...xs)) + 1),
-    bottom: Math.min(image.height, Math.ceil(Math.max(...ys)) + 1),
-  }
-}
-
-interface PasteFaceParams {
-  target: RgbaImage
-  restored: RgbaImage
-  mask: Uint8Array
-  inverse: Similarity
-  bounds: FaceBoxBounds
-}
-
-function pasteFace(params: PasteFaceParams): void {
-  const { target, restored, mask, inverse, bounds } = params
-
-  const maskImage = grayToRgba({
-    gray: mask,
-    width: restored.width,
-    height: restored.height,
-  })
-
-  const footprint = samplingFootprint(inverse)
-
-  for (let y = bounds.top; y < bounds.bottom; y += 1) {
-    for (let x = bounds.left; x < bounds.right; x += 1) {
-      const point = applySimilarity({ x, y }, inverse)
-
-      if (
-        point.x < 0 ||
-        point.y < 0 ||
-        point.x > restored.width - 1 ||
-        point.y > restored.height - 1
-      ) {
-        continue
-      }
-
-      const maskValue =
-        sampleChannel({ image: maskImage, x: point.x, y: point.y, channel: 0 }) / 255
-
-      if (maskValue <= 0) {
-        continue
-      }
-
-      const index = (y * target.width + x) * 4
-
-      for (let channel = 0; channel < 3; channel += 1) {
-        const source = sampleChannelArea({
-          image: restored,
-          x: point.x,
-          y: point.y,
-          channel,
-          footprint,
-        })
-
-        const current = target.data[index + channel] ?? 0
-
-        target.data[index + channel] = Math.round(source * maskValue + current * (1 - maskValue))
-      }
-    }
-  }
-}
-
-interface GrayParams {
-  gray: Uint8Array
-  width: number
-  height: number
-}
-
-function grayToRgba(params: GrayParams): RgbaImage {
-  const { gray, width, height } = params
-  const data = new Uint8ClampedArray(width * height * 4)
-
-  for (let index = 0; index < width * height; index += 1) {
-    const value = gray[index] ?? 0
-
-    data[index * 4] = value
-    data[index * 4 + 1] = value
-    data[index * 4 + 2] = value
-    data[index * 4 + 3] = 255
-  }
-
-  return { width, height, data }
-}
-
 function faceMask(side: number): Uint8Array {
   const mask = new Uint8Array(side * side).fill(255)
   const shrunk = shrinkMask({ mask, width: side, height: side, px: RESTORE_FACE_ERODE_PX })
@@ -255,7 +111,7 @@ export async function restoreFaces(params: RestoreFacesParams): Promise<RestoreF
   const mask = faceMask(side)
 
   for (const face of faces) {
-    if (!isLargeEnough(face)) {
+    if (!isLargeEnough(face, RESTORE_FACE_MIN_PX)) {
       continue
     }
 

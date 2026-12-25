@@ -14,6 +14,11 @@ interface MergeRecordParams {
 
 /** True when a poll changed nothing the feed can see. */
 function isSameRecord(local: ImageRecord, polled: ImageRecord): boolean {
+  // The server adds the progress of a local run when it answers. It never touches `updatedAt`.
+  if (local.runPercent !== polled.runPercent || local.queueAhead !== polled.queueAhead) {
+    return false
+  }
+
   if (isNil(local.updatedAt) || isNil(polled.updatedAt)) {
     return isEqual(local.status, polled.status) && isEqual(local.cost, polled.cost)
   }
@@ -105,15 +110,18 @@ export function patchImagePages(params: PatchImagePagesParams): ImageListResult[
       return [merged]
     })
 
-    const activeCount = index === 0 ? polled.activeCount : page.activeCount
+    const { activeCount, localActiveCount } = index === 0 ? polled : page
 
-    if (!isChanged && activeCount === page.activeCount) {
+    const isSameCount =
+      activeCount === page.activeCount && localActiveCount === page.localActiveCount
+
+    if (!isChanged && isSameCount) {
       return page
     }
 
     const nextItems = isChanged ? items : page.items
 
-    return { ...page, items: nextItems, activeCount }
+    return { ...page, items: nextItems, activeCount, localActiveCount }
   })
 }
 

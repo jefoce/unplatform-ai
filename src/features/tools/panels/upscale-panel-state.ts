@@ -13,7 +13,7 @@ import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
 import { toolResultSizeFor, type UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { stageVersionIdOf } from '@/features/shared/history-version-store'
-import { type HistoryItem, isVideoItem, recordCoverVersion } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordCoverVersion } from '@/lib/feed/history-item'
 
 import { type UpscaleRunRequest, upscaleSourceSize, upscaleVersionFor } from '../upscale-action'
 import { choiceValuesOf, upscaleScaleOfChoice } from './tool-options'

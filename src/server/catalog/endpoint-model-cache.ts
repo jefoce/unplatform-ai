@@ -10,6 +10,7 @@ import { isToolModel } from '@/core/tools/tool-types'
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { readJson, removeFile, writeJsonAtomic } from '../fs/json-file'
 import { globalState } from '../global-state'
+import { withMlxEndpoint } from '../mlx/system-endpoint'
 import { getEndpointSync } from '../providers/custom/endpoint-source'
 import { customMockCatalogForInstance, customMockInstances } from '../providers/mock/custom-mock'
 import { endpointModelsFile, listEndpoints } from '../repos/endpoints'
@@ -42,7 +43,7 @@ const state = globalState<CacheState>('endpointModelCache', () => {
 
 /** Enabled endpoints only, read through the endpoint repo. */
 export async function listEnabledCustomEndpoints(): Promise<CustomEndpoint[]> {
-  const endpoints = await listEndpoints()
+  const endpoints = withMlxEndpoint(await listEndpoints())
 
   const enabled = endpoints.filter((endpoint) => {
     return endpoint.enabled && isSafeEndpointId(endpoint.id)

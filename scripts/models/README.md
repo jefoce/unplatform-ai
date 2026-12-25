@@ -35,6 +35,8 @@ pnpm models:pack yunet
 Every license id must be an exact SPDX id such as `MIT`, `Apache-2.0` or `BSD-3-Clause`.
 A wrong-case id like `mit` fails before packaging. A `notices` array appends the named
 upstream license files to the pack `LICENSE`.
+A license outside the SPDX list has an id such as `LicenseRef-OpenRAIL-M` and a `file` in
+`scripts/models/licenses`, which becomes the pack `LICENSE` word for word.
 
 The release lookup runs `gh release view <tag> --repo <repo> --json tagName,isDraft,assets`.
 A nonzero exit counts as absent only when gh says `release not found`, and the run prints

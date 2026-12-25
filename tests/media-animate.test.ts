@@ -74,9 +74,9 @@ describe('applyImageOutputReference', () => {
   it('copies the output into the video draft in the video workspace', async () => {
     mocks.createImageOutputUpload.mockResolvedValue(IMAGE)
 
-    const isAdded = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
+    const outcome = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
 
-    expect(isAdded).toBe(true)
+    expect(outcome).toBe('added')
     expect(useGeneratorStore.getState().references).toEqual([IMAGE.id])
     expect(useImageGeneratorStore.getState().references).toEqual([])
     expect(mocks.success).toHaveBeenCalledWith('Added as reference')
@@ -86,9 +86,9 @@ describe('applyImageOutputReference', () => {
     window.history.replaceState(null, '', '/?tab=image')
     mocks.createImageOutputUpload.mockResolvedValue(IMAGE)
 
-    const isAdded = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
+    const outcome = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
 
-    expect(isAdded).toBe(true)
+    expect(outcome).toBe('added')
     expect(useImageGeneratorStore.getState().references).toEqual([IMAGE.id])
     expect(useGeneratorStore.getState().references).toEqual([])
     expect(mocks.success).toHaveBeenCalledWith('Added as reference')
@@ -103,9 +103,9 @@ describe('applyImageOutputReference', () => {
       references: ['image-1', 'image-2', 'image-3'],
     })
 
-    const isAdded = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
+    const outcome = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
 
-    expect(isAdded).toBe(false)
+    expect(outcome).toBe('blocked')
     expect(mocks.error).toHaveBeenCalledWith('This model takes up to 3 references.')
   })
 
@@ -113,9 +113,9 @@ describe('applyImageOutputReference', () => {
     mocks.createImageOutputUpload.mockResolvedValue(IMAGE)
     useGeneratorStore.setState({ references: [IMAGE.id] })
 
-    const isAdded = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
+    const outcome = await applyImageOutputReference({ recordId: 'record', outputId: 'output' })
 
-    expect(isAdded).toBe(false)
+    expect(outcome).toBe('already-attached')
     expect(mocks.error).toHaveBeenCalledWith('Already attached')
   })
 })

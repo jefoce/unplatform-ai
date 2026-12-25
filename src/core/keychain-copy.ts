@@ -118,6 +118,18 @@ export const KEYCHAIN_FILE_SAVE_CONFIRM_MESSAGE = `${KEYCHAIN_FILE_SAVE_NOTE}\n\
 
 export const KEYCHAIN_MOVED_TOAST = 'Keys moved'
 
+export const KEYCHAIN_LEFTOVER_FILE_NOTE =
+  'Old key copies may still be in the local file. Your keys work from the system keychain.'
+
+export const KEYCHAIN_LEFTOVER_SYSTEM_NOTE =
+  'Old key copies may still be in the system keychain. Your keys work from the local file.'
+
+export const KEYCHAIN_LEFTOVER_BUTTON_LABEL = 'Remove old copies'
+
+export const KEYCHAIN_LEFTOVER_TOAST = 'Old key copies removed'
+
+export const KEYCHAIN_LEFTOVER_ERROR = 'Could not remove the old key copies'
+
 export const KEYCHAIN_RESTORED_TOAST = 'Keys restored'
 
 export const KEYCHAIN_READ_ERROR = 'Could not read keys'

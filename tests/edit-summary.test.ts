@@ -11,7 +11,7 @@ import { THUMB_WIDTH } from '../src/core/constants'
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 import type { ImageRecord } from '../src/core/schemas/image-record'
 import { mediaUrl, thumbUrl } from '../src/lib/api/media-urls'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-edit-summary-'))
 

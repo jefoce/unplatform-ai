@@ -2,7 +2,7 @@ import { closePreview } from '@/features/preview/preview-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 import { requestMaskPrimary } from '@/features/shared/mask-primary-request'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { openMaskEditor } from './mask-editor-store'
 

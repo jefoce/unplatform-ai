@@ -5,6 +5,8 @@ import type { MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { applyMedia } from '@/features/generator/media-actions'
+import { attachedRecordId } from '@/features/generator/media-rules'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { linkRecordReference } from '@/features/generator/record-input'
 import {
@@ -15,11 +17,12 @@ import {
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { titleForMedia } from '@/features/media-picker/tool-input/tool-input-picker'
 import { referenceSourceFor } from '@/features/shared/history-version-store'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { attachedText, type ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
-import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/history-item'
 import { toastError } from '@/lib/notify'
 
+import { useImageToolModeStore } from './image-tool-mode-store'
 import { applyImageOutputReference } from './media-actions'
 
 function recordBlockReason(): string | null {
@@ -41,35 +44,60 @@ interface ApplyRecordReferenceParams {
   isQuiet: boolean
 }
 
-async function applyRecordReference(params: ApplyRecordReferenceParams): Promise<boolean> {
+async function applyRecordReference(params: ApplyRecordReferenceParams): Promise<ReferenceOutcome> {
   const { record, versionId, isQuiet } = params
+
+  if (useGeneratorStore.getState().tab === 'edit') {
+    return applyMedia({ kind: 'record', record, versionId })
+  }
+
+  const report = (message: string): void => {
+    if (!isQuiet) {
+      toast.error(message)
+    }
+  }
+
+  const reportAttached = (id: string): ReferenceOutcome => {
+    report(attachedText({ id, ...useGeneratorStore.getState() }))
+
+    return 'already-attached'
+  }
+
+  // An attached video needs no free slot, so this comes before the limit.
+  const attachedId = attachedRecordId({ record, versionId, state: useGeneratorStore.getState() })
+
+  if (!isNil(attachedId)) {
+    return reportAttached(attachedId)
+  }
+
   const reason = recordBlockReason()
 
   if (!isNil(reason)) {
-    toast.error(reason)
+    report(reason)
 
-    return false
+    return 'blocked'
   }
 
   try {
-    const upload = await linkRecordReference(record, versionId)
-    const isAdded = useGeneratorStore.getState().references.includes(upload.id)
+    const { upload, outcome } = await linkRecordReference(record, versionId)
 
-    if (!isAdded) {
-      toast.error(REFERENCE_LIMIT_REACHED)
-
-      return false
+    if (outcome === 'already-attached') {
+      return reportAttached(upload.id)
     }
 
-    if (!isQuiet) {
+    if (outcome === 'blocked') {
+      report(REFERENCE_LIMIT_REACHED)
+    }
+
+    if (outcome === 'added' && !isQuiet) {
       toast.success('Added as reference')
     }
 
-    return true
+    return outcome
   } catch (error) {
     toastError(error)
 
-    return false
+    return 'failed'
   }
 }
 
@@ -79,7 +107,7 @@ function activeToolMediaKind(): MediaKind | null {
   const toolKind =
     mediaKind === 'video'
       ? useVideoToolModeStore.getState().toolKind
-      : useToolModeStore.getState().toolKind
+      : useImageToolModeStore.getState().toolKind
 
   if (isNil(toolKind)) {
     return null
@@ -105,7 +133,7 @@ function setToolInput(item: HistoryItem, mediaKind: MediaKind): void {
     return
   }
 
-  useToolModeStore.getState().setInput(input)
+  useImageToolModeStore.getState().setInput(input)
 }
 
 interface AddReferenceOptions {
@@ -119,7 +147,7 @@ interface AddReferenceOptions {
 export async function addReferenceToActiveBar(
   item: HistoryItem,
   options: AddReferenceOptions = {},
-): Promise<boolean> {
+): Promise<ReferenceOutcome> {
   const { isQuiet = false } = options
   const mediaKind = activeToolMediaKind()
 
@@ -127,12 +155,12 @@ export async function addReferenceToActiveBar(
     if (item.recordKind !== mediaKind) {
       toast.error(`This tool takes ${mediaKind}s`)
 
-      return false
+      return 'blocked'
     }
 
     setToolInput(item, mediaKind)
 
-    return true
+    return 'added'
   }
 
   if (isVideoItem(item)) {

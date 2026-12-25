@@ -1,18 +1,36 @@
 'use client'
 
+import { isNil } from 'lodash-es'
+
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { dropReferenceItem } from '@/features/shared/references/drop-reference-item'
 
-import { linkRecordReference } from '../record-input'
+import { linkRecordEdit, linkRecordReference } from '../record-input'
 import { useGeneratorStore } from '../store/store'
 
 async function linkDroppedRecord(record: GenerationRecord, versionId?: string): Promise<void> {
+  if (useGeneratorStore.getState().tab === 'edit') {
+    await linkRecordEdit(record, versionId)
+
+    return
+  }
+
   await linkRecordReference(record, versionId)
 }
 
 function addDroppedUploads(uploads: UploadItem[]): void {
-  useGeneratorStore.getState().addReferences(uploads)
+  const store = useGeneratorStore.getState()
+
+  const clip = uploads.find((upload) => {
+    return upload.kind === 'video'
+  })
+
+  if (store.tab === 'edit' && !isNil(clip)) {
+    store.setEditSource(clip)
+  }
+
+  store.addReferences(uploads)
 }
 
 /**

@@ -69,6 +69,36 @@ export const linux: SystemAdapter = {
     return picked
   },
 
+  async chooseSavePath({ prompt, name }) {
+    const tool = await picker()
+
+    if (isNil(tool)) {
+      throw new HttpError(501, 'No save dialog available')
+    }
+
+    const start = path.join(os.homedir(), name)
+    let args = ['--getsavefilename', start, '--title', prompt]
+
+    if (tool === 'zenity') {
+      args = [
+        '--file-selection',
+        '--save',
+        '--confirm-overwrite',
+        `--title=${prompt}`,
+        `--filename=${start}`,
+      ]
+    }
+
+    const { stdout } = await dialog(tool, args)
+    const picked = stdout.replace(/\n$/, '')
+
+    if (picked === '') {
+      return null
+    }
+
+    return picked
+  },
+
   async reveal(file) {
     await run('xdg-open', [path.dirname(file)])
   },

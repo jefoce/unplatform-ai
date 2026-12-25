@@ -50,16 +50,6 @@ const ENDPOINT = {
   lastHealth: null,
 } as unknown as CustomEndpoint
 
-const PATHS = {
-  submit: '/api/v1/images/jobs',
-  read: (jobId: string) => {
-    return `/api/v1/images/jobs/${jobId}`
-  },
-  cancel: (jobId: string) => {
-    return `/api/v1/images/jobs/${jobId}/cancel`
-  },
-}
-
 interface PollParams {
   read: () => Promise<unknown>
   onOk: (value: unknown) => void
@@ -88,7 +78,6 @@ describe('custom tool poll timeout classification', () => {
     await waitForToolJob({
       endpoint: ENDPOINT,
       jobId: completedJob.id,
-      paths: PATHS,
       role: 'upscale',
       signal: new AbortController().signal,
     })

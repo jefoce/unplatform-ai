@@ -1,26 +1,17 @@
 import { clamp, isNil } from 'lodash-es'
 
-import type { UploadsById } from './api/uploads'
 import { durationLimitFor } from './duration-limits'
-import { isNonEmptyString } from './guards'
-import { MEDIA_KINDS, type MediaKindCounts } from './media/media-types'
+import { MEDIA_KINDS } from './media/media-types'
 import { aspectAllowed } from './media/output-size'
+import { normalizeFrames } from './normalize-frames'
 import { minDuration } from './presets'
 import type { AspectChoice, VideoPreset, VideoQuality } from './presets/video/types'
-import type { GenerationInput } from './schemas/generation-record'
-import type { FrameSlots } from './types'
-
-/** Drop media belonging to the inactive tab. Returns a new object. */
-export function inputForSubmit(input: GenerationInput): GenerationInput {
-  if (input.tab !== 'frames') {
-    return { ...input, frames: { start: null, end: null } }
-  }
-
-  const hasStart = isNonEmptyString(input.frames.start)
-  const end = hasStart ? input.frames.end : null
-
-  return { ...input, references: [], frames: { start: input.frames.start, end } }
-}
+import { trimReferences } from './trim-references'
+import {
+  type NormalizedInput,
+  normalizeEdit,
+  type NormalizeForPresetParams,
+} from './video-edit/normalize-edit'
 
 interface ClampDurationParams {
   value: number
@@ -66,48 +57,6 @@ function normalizeAspect(params: NormalizeAspectParams): AspectChoice {
   }
 
   return preset.defaultAspectRatio
-}
-
-interface NormalizeFramesParams {
-  frames: FrameSlots
-  preset: VideoPreset
-  notes: string[]
-}
-
-function normalizeFrames(params: NormalizeFramesParams): FrameSlots {
-  const { frames, preset, notes } = params
-  const hasStart = isNonEmptyString(frames.start)
-  const hasEnd = isNonEmptyString(frames.end)
-
-  if (!preset.frames.start) {
-    if (hasStart || hasEnd) {
-      notes.push(`Frames not supported by ${preset.title}`)
-    }
-
-    return { start: null, end: null }
-  }
-
-  if (!hasStart) {
-    if (hasEnd) {
-      notes.push('End frame removed without a start frame')
-    }
-
-    return { start: null, end: null }
-  }
-
-  if (!preset.frames.end) {
-    if (hasEnd) {
-      notes.push(`End frame not supported by ${preset.title}`)
-    }
-
-    return { start: frames.start, end: null }
-  }
-
-  if (!hasEnd) {
-    return { start: frames.start, end: null }
-  }
-
-  return { start: frames.start, end: frames.end }
 }
 
 interface NormalizeQualityParams {
@@ -196,71 +145,14 @@ const referencesDisabled = (preset: VideoPreset): boolean => {
   })
 }
 
-interface TrimReferencesParams {
-  ids: string[]
-  preset: VideoPreset
-  uploads: UploadsById
-}
-
-interface TrimReferencesResult {
-  references: string[]
-  notes: string[]
-}
-
-/** Keep references in order, dropping any past the per-kind limit. */
-function trimReferences(params: TrimReferencesParams): TrimReferencesResult {
-  const { ids, preset, uploads } = params
-  const counts: MediaKindCounts = { image: 0, video: 0, audio: 0 }
-  const removed: MediaKindCounts = { image: 0, video: 0, audio: 0 }
-
-  const references = ids.filter((id) => {
-    const kind = uploads[id]?.kind
-
-    if (isNil(kind)) {
-      return true
-    } // unknown until uploads load, decided later
-
-    if (kind === 'unknown') {
-      return true
-    }
-
-    if (counts[kind] < preset.references[kind]) {
-      counts[kind] += 1
-
-      return true
-    }
-
-    removed[kind] += 1
-
-    return false
-  })
-
-  const notes = MEDIA_KINDS.filter((kind) => {
-    return removed[kind] > 0
-  }).map((kind) => {
-    const count = removed[kind]
-    const suffix = count === 1 ? '' : 's'
-
-    return `Removed ${count} ${kind} reference${suffix}`
-  })
-
-  return { references, notes }
-}
-
-interface NormalizeForPresetParams {
-  input: GenerationInput
-  preset: VideoPreset
-  uploads?: UploadsById
-}
-
-interface NormalizedInput {
-  input: GenerationInput
-  notes: string[]
-}
-
 /** Fit a draft input to a preset without mutating it. Notes list every change. */
 export function normalizeForPreset(params: NormalizeForPresetParams): NormalizedInput {
   const { input, preset, uploads = {} } = params
+
+  if (input.tab === 'edit') {
+    return normalizeEdit(params)
+  }
+
   const notes: string[] = []
   let tab = input.tab
   let references = input.references

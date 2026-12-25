@@ -8,6 +8,11 @@ export const CREDITS_KEY = '/api/credits'
 export const SECRETS_KEY = '/api/settings/secrets'
 export const ENGINE_DEVICE_KEY = '/api/settings/engine-device'
 export const ENGINE_PACKS_KEY = '/api/engines/packs'
+export const MLX_KEY = '/api/mlx'
+export const MLX_TERMS_KEY = `${MLX_KEY}/terms`
+export const MODEL_SITES_KEY = '/api/model-sites'
+export const OPENROUTER_CONNECT_KEY = '/api/connections/openrouter'
+export const R2_CONNECT_KEY = '/api/connections/r2'
 export const MODELS_KEY = '/api/models'
 export const BUILTIN_MODELS_KEY = '/api/models/builtin'
 export const STORAGE_KEY = '/api/storage'
@@ -17,6 +22,12 @@ export const HISTORY_FACETS_PATH = '/api/history/facets'
 export const IMAGES_KEY = '/api/images'
 export const ACTIVE_IMAGES_KEY = withQuery(IMAGES_KEY, { active: '1' })
 export const TOOLS_KEY = '/api/tools'
+
+/**
+ * Edits still running into another video, and failed ones nobody dismissed.
+ */
+export const EDIT_RUNS_KEY = '/api/generations?attached=1'
+export const SCENES_KEY = '/api/scenes'
 export const TOOLS_AVAILABLE_PREFIX = '/api/tools/available'
 export const CLEAN_UP_ENGINES_KEY = '/api/tools/clean-up/engines'
 const EDITS_KEY = '/api/edits'
@@ -95,4 +106,11 @@ export function isEstimateKey(key: unknown): boolean {
   }
 
   return key[0] === GENERATION_ESTIMATE_URL || key[0] === IMAGE_ESTIMATE_URL
+}
+
+/**
+ * One video record read on its own, for a run that has no card.
+ */
+export function generationRecordKey(id: string): string {
+  return `/api/generations?ids=${encodeURIComponent(id)}`
 }

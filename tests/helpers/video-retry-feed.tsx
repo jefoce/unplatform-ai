@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { ZOOM_DEFAULT } from '@/core/constants'
 import { FeedContent } from '@/features/history/list/FeedContent'
 import { useHistory } from '@/features/history/list/use-history'
-import { videoItem } from '@/lib/feed/output-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 function handleNoop(): void {}
 

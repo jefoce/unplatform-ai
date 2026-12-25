@@ -2,17 +2,18 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import { getPreset } from '@/core/presets'
-import type { GenerationRecord } from '@/core/schemas/generation-record'
+import type { GenerationRecord, GeneratorTab } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import {
+  addBlockReason,
   REFERENCE_LIMIT_REACHED,
   referenceRoom,
-  uploadBlockReason,
 } from '@/features/generator/reference-rules'
 import type { PickerOutputCandidate } from '@/features/media-picker/picker/store'
-import { fetchGenerationsByIds } from '@/lib/api/generations'
+import { attachedText, type ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { createImageOutputUpload } from '@/lib/api/images'
-import { linkFolderFile } from '@/lib/api/uploads'
+import { linkFolderFile, linkGenerationFile } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
 
 import { attachedFolderUpload, folderTargetFromUpload, type MediaTarget } from './media-rules'
@@ -35,62 +36,100 @@ async function linkedUpload(upload: UploadItem): Promise<UploadItem | null> {
   }
 }
 
-async function applyRecord(record: GenerationRecord, versionId?: string): Promise<boolean> {
-  const isFrames = useGeneratorStore.getState().tab === 'frames'
+const APPLIED_TEXT = {
+  frames: 'Start frame set',
+  references: 'Added as reference',
+  edit: 'Video ready to edit',
+  unknown: 'Added as reference',
+} satisfies Record<GeneratorTab, string>
+
+async function applyRecord(
+  record: GenerationRecord,
+  versionId?: string,
+): Promise<ReferenceOutcome> {
+  const { tab } = useGeneratorStore.getState()
 
   try {
-    const isApplied = await applyRecordToGenerator(record, versionId)
+    const outcome = await applyRecordToGenerator(record, versionId)
 
-    if (!isApplied) {
+    if (outcome === 'blocked') {
       toast.error(REFERENCE_LIMIT_REACHED)
-
-      return false
     }
 
-    const message = isFrames ? 'Start frame set' : 'Added as reference'
+    if (outcome === 'added') {
+      toast.success(APPLIED_TEXT[tab])
+    }
 
-    toast.success(message)
-
-    return true
+    return outcome
   } catch (error) {
     toastError(error)
 
-    return false
+    return 'failed'
   }
 }
 
-function applyUploadFrame(upload: UploadItem): boolean {
-  if (upload.kind !== 'image') {
-    return false
+function applyUploadFrame(upload: UploadItem): ReferenceOutcome {
+  const store = useGeneratorStore.getState()
+
+  if (upload.kind === 'audio' && getPreset(store.presetId).frames.audio === true) {
+    store.setAudioTrack(upload)
+    toast.success('Audio track set')
+
+    return 'added'
   }
 
-  useGeneratorStore.getState().setFrame('start', upload)
+  if (upload.kind !== 'image') {
+    return 'blocked'
+  }
+
+  store.setFrame('start', upload)
   toast.success('Start frame set')
 
-  return true
+  return 'added'
 }
 
-export function applyUploadReference(upload: UploadItem, isQuiet = false): boolean {
+export function applyUploadClip(upload: UploadItem): ReferenceOutcome {
+  useGeneratorStore.getState().setEditSource(upload)
+  toast.success(APPLIED_TEXT.edit)
+
+  return 'added'
+}
+
+interface UploadReferenceOptions {
+  isQuiet?: boolean
+}
+
+/**
+ * Adds one upload to the video references. A quiet call leaves every message to its caller.
+ */
+export function applyUploadReference(
+  upload: UploadItem,
+  options: UploadReferenceOptions = {},
+): ReferenceOutcome {
+  const { isQuiet = false } = options
   const store = useGeneratorStore.getState()
-  const preset = getPreset(store.presetId)
+  const { references, uploadsById } = store
 
-  const room = referenceRoom({
-    preset,
-    references: store.references,
-    uploadsById: store.uploadsById,
-  })
+  if (references.includes(upload.id)) {
+    store.upsertUploads([upload])
 
-  const reason = uploadBlockReason({
-    kind: upload.kind,
-    room,
-    preset,
-    isAttached: store.references.includes(upload.id),
-  })
+    if (!isQuiet) {
+      toast.error(attachedText({ id: upload.id, references, uploadsById }))
+    }
+
+    return 'already-attached'
+  }
+
+  const preset = presetForTab(getPreset(store.presetId), store.tab)
+  const room = referenceRoom({ preset, references, uploadsById })
+  const reason = addBlockReason({ kind: upload.kind, room, preset })
 
   if (!isNil(reason)) {
-    toast.error(reason)
+    if (!isQuiet) {
+      toast.error(reason)
+    }
 
-    return false
+    return 'blocked'
   }
 
   store.addReferences([upload])
@@ -99,27 +138,32 @@ export function applyUploadReference(upload: UploadItem, isQuiet = false): boole
     toast.success('Added as reference')
   }
 
-  return true
+  return 'added'
 }
 
 /**
  * Applies a target to the current generator tab, linking folder files first.
- * Reads the live store, so callers never pass stale draft state.
+ * The tab is the one the user saw at the click, also when the link takes a while.
  */
-export async function applyMedia(target: MediaTarget): Promise<boolean> {
+export async function applyMedia(target: MediaTarget): Promise<ReferenceOutcome> {
   if (target.kind === 'record') {
     return applyRecord(target.record, target.versionId)
   }
 
+  const { tab } = useGeneratorStore.getState()
   const attached = attachedFolderUpload(target.upload, useGeneratorStore.getState())
   const upload = attached ?? (await linkedUpload(target.upload))
 
   if (isNil(upload)) {
-    return false
+    return 'failed'
   }
 
-  if (useGeneratorStore.getState().tab === 'frames') {
+  if (tab === 'frames') {
     return applyUploadFrame(upload)
+  }
+
+  if (tab === 'edit' && upload.kind === 'video') {
+    return applyUploadClip(upload)
   }
 
   return applyUploadReference(upload)
@@ -168,47 +212,25 @@ export async function applyImageOutputFrame(params: ImageOutputFrameParams): Pro
   return true
 }
 
-type PickerOutputTarget = 'reference' | 'start' | 'end'
-
-interface ApplyPickerOutputParams {
-  candidate: PickerOutputCandidate
-  target: PickerOutputTarget
-}
-
-/** Applies a picker generation tile to a reference or frame slot. */
-export async function applyPickerOutput(params: ApplyPickerOutputParams): Promise<boolean> {
-  const { candidate, target } = params
+/** Links a picker generation tile into uploads. Null after a reported failure. */
+export async function linkPickerOutput(
+  candidate: PickerOutputCandidate,
+): Promise<UploadItem | null> {
+  const { recordId, outputId, versionId } = candidate
 
   if (candidate.recordKind === 'image') {
-    if (isNil(candidate.outputId)) {
-      return false
+    if (isNil(outputId)) {
+      return null
     }
 
-    const output = {
-      recordId: candidate.recordId,
-      outputId: candidate.outputId,
-      versionId: candidate.versionId,
-    }
-
-    if (target === 'reference') {
-      const upload = await imageOutputUpload(output)
-
-      if (isNil(upload)) {
-        return false
-      }
-
-      return applyUploadReference(upload)
-    }
-
-    return applyImageOutputFrame({ ...output, slot: target })
+    return imageOutputUpload({ recordId, outputId, versionId })
   }
 
-  const result = await fetchGenerationsByIds([candidate.recordId])
-  const record = result.items.at(0)
+  try {
+    return await linkGenerationFile({ generationId: recordId, versionId })
+  } catch (error) {
+    toastError(error)
 
-  if (isNil(record)) {
-    return false
+    return null
   }
-
-  return applyMedia({ kind: 'record', record, versionId: candidate.versionId })
 }

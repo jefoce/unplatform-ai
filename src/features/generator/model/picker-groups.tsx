@@ -1,11 +1,14 @@
-import { isEmpty, isNil } from 'lodash-es'
+import { isEmpty, isNil, partition } from 'lodash-es'
 
+import type { BrandKey } from '@/core/brands'
 import type { CatalogEntry, ModelStatus } from '@/core/catalog'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import type { PickerModel } from '@/core/feed/picker-model'
 import { isOneOf } from '@/core/guards'
 import { findPreset, minDuration } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { resolutionRange } from '@/core/presets/common/display'
+import { endpointIdFromPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -30,9 +33,10 @@ export interface PickerRow extends PickerModel {
   hasAudio: boolean
   mediaKind: PickerKind
   toolKind?: ToolKind
+  brandKey?: BrandKey | null
 }
 
-type PickerGroupKind = ProviderKindId | 'tools'
+type PickerGroupKind = ProviderKindId | 'tools' | 'mlx'
 
 export interface PickerGroup {
   kind: PickerGroupKind
@@ -156,7 +160,7 @@ export function videoBadgeText(preset: VideoPreset, aspect: string): VideoBadgeT
     resolutionText = range.replaceAll('\u2013', '-')
   }
 
-  if (preset.duration.max > 0) {
+  if (preset.duration.max > 0 && preset.duration.isFixed !== true) {
     durationText = `${minDuration(preset)}-${preset.duration.max}s`
   }
 
@@ -194,6 +198,7 @@ function customRow(params: CustomRowParams): PickerRow {
     priceText: customPrice(entry, preset),
     kind: 'custom',
     badge: entry.source.badge,
+    brandKey: entry.source.icon ?? null,
     status: entry.status,
     reason: entry.reason,
     isCustom: true,
@@ -259,7 +264,7 @@ interface PickerGroupsParams {
 
 /**
  * Tools lead the list when the caller can select one, then OpenRouter,
- * then ComfyUI rows sorted by badge and title.
+ * then models on this Mac, then ComfyUI rows sorted by badge and title.
  */
 export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
   const { models, entries, kind, aspect, hasTools } = params
@@ -278,8 +283,16 @@ export function pickerGroups(params: PickerGroupsParams): PickerGroup[] {
 
   groups.push({ kind: 'openrouter', title: GROUP_TITLES.openrouter, rows: openrouter })
 
-  if (!isEmpty(custom)) {
-    groups.push({ kind: 'custom', title: GROUP_TITLES.custom, rows: custom })
+  const [mlx, comfy] = partition(custom, (row) => {
+    return endpointIdFromPresetId(row.id) === MLX_ENDPOINT_ID
+  })
+
+  if (!isEmpty(mlx)) {
+    groups.push({ kind: 'mlx', title: 'On this Mac', rows: mlx })
+  }
+
+  if (!isEmpty(comfy)) {
+    groups.push({ kind: 'custom', title: GROUP_TITLES.custom, rows: comfy })
   }
 
   return groups

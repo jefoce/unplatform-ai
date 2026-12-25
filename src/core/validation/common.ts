@@ -47,9 +47,17 @@ export interface RuleResult {
 
 export interface ValidationContext {
   activeCount?: number
+
+  /** Most active runs of this kind. Unset means the cloud limit. */
+  activeMax?: number
   remoteConfigured?: boolean
   modelStatus: ModelStatus
   modelReason: string | null
+
+  /**
+   * Why the model cannot edit right now. Read only for an edit.
+   */
+  editReason?: string | null
 }
 
 export interface ValidateFramesParams {

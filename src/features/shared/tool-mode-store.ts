@@ -3,13 +3,13 @@
 import { isNil } from 'lodash-es'
 import { create } from 'zustand'
 
+import { normalizeToolInputs } from '@/core/tools/normalize-tool-inputs'
 import type { ToolInputs } from '@/core/tools/tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import type { ToolOptionValue } from '@/core/tools/tool-option-spec-types'
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-
-import { defaultToolInputs, normalizeToolInputs } from './tool-bar-body'
 
 type OptionValueMap = Record<string, ToolOptionValue>
 
@@ -54,7 +54,7 @@ export function createToolModeStore() {
         // The picked input is per tab, so a tool switch keeps it.
         set((state) => {
           const source = state.sourceByTool[tool] ?? null
-          const baseInputs = defaultToolInputs(tool)
+          const baseInputs = toolDefaultInputs(tool)
           let inputs: ToolInputs | null = null
 
           if (!isNil(baseInputs)) {
@@ -118,4 +118,4 @@ export function createToolModeStore() {
   })
 }
 
-export const useToolModeStore = createToolModeStore()
+export type ToolModeStore = ReturnType<typeof createToolModeStore>

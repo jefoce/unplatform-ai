@@ -6,10 +6,11 @@ import type { UpaiCapabilities } from '../../protocol/upai'
 import type { PresetIcon } from '../common/icon'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
-import type { VideoPreset } from '../video/types'
-import { CUSTOM_ERROR_RULES } from './errors'
+import type { PresetFrames, VideoPreset } from '../video/types'
+import { endpointErrorRules } from './errors'
 import { presetIdFor } from './index'
 import {
+  localOptionsOf,
   mapDuration,
   mapOutputSizes,
   mapReferenceLabels,
@@ -120,6 +121,9 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     perRunUsd,
   } = params
 
+  // The protocol has no switch for it, so a model with sound always makes it.
+  const hasAudio = caps.audio_output === true
+
   return {
     id: presetIdFor(endpointId, modelId),
     title,
@@ -136,13 +140,8 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     defaultResolution: caps.default_resolution,
     qualities: null,
     defaultQuality: null,
-    audio: { supported: false, default: false, canDisable: false },
-    frames: {
-      start: caps.frames?.start ?? false,
-      end: caps.frames?.end ?? false,
-      startRequired: caps.frames?.start_required ?? false,
-      endRequired: caps.frames?.end_required ?? false,
-    },
+    audio: { supported: hasAudio, default: hasAudio, canDisable: false },
+    frames: framesOf(caps),
     references: {
       image: caps.references.image.max,
       video: caps.references.video.max,
@@ -158,6 +157,7 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
     refLabel,
     refLabels,
     outputSizes: sizes,
+    local: localOptionsOf(caps),
     bindings: [
       {
         provider: 'custom',
@@ -170,8 +170,29 @@ function buildVideoPreset(params: BuildVideoParams): VideoPreset {
         transport: { image: 'base64', video: 'upload', audio: 'upload' },
       },
     ],
-    errors: CUSTOM_ERROR_RULES,
+    errors: endpointErrorRules(endpointId),
   }
+}
+
+function framesOf(caps: UpaiCapabilities): PresetFrames {
+  const { frames } = caps
+
+  if (isNil(frames)) {
+    return { start: false, end: false, startRequired: false, endRequired: false }
+  }
+
+  const slots: PresetFrames = {
+    start: frames.start,
+    end: frames.end,
+    startRequired: frames.start_required,
+    endRequired: frames.end_required,
+  }
+
+  if (frames.audio === true) {
+    slots.audio = true
+  }
+
+  return slots
 }
 
 function referencesRequiredFor(caps: UpaiCapabilities): MediaKindCounts {

@@ -154,6 +154,24 @@ describe('video mapping', () => {
     expect(preset.duration.options?.length).toBeLessThanOrEqual(CUSTOM_DURATION_OPTIONS_MAX)
   })
 
+  it('keeps a model whose length cannot be changed, and says so', () => {
+    const base = modelAt(VIDEO_MODELS, 1)
+    const duration = { min: 1, max: 10, default: 5, step: 1 }
+
+    const fixed = (isAdjustable?: boolean) => {
+      const capabilities = {
+        ...base.capabilities,
+        duration: { ...duration, adjustable: isAdjustable },
+      }
+
+      return expectVideo(mapModel({ ...base, capabilities })).duration
+    }
+
+    expect(fixed(false)).toEqual({ min: 1, max: 10, default: 5, isFixed: true })
+    expect(fixed(true)).not.toHaveProperty('isFixed')
+    expect(fixed()).not.toHaveProperty('isFixed')
+  })
+
   it('aligns max and default to the step grid anchored at min', () => {
     const base = modelAt(VIDEO_MODELS, 1)
 

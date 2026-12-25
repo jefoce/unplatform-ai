@@ -1,34 +1,26 @@
 import { isNil } from 'lodash-es'
 
-import type { GridItemStatus } from '@/core/feed/grid-item'
-import { isNonEmptyString, isOneOf } from '@/core/guards'
 import { videoRecordAspect } from '@/core/media/aspect'
 import { type ProgressPhase, progressPhaseOfRun, progressView } from '@/core/progress'
-import { recordFriendlyError } from '@/core/provider-errors'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
-import { IMAGE_ACTIVE_STATUSES, type ImageRecord } from '@/core/schemas/image-record'
-import {
-  imageStatusHelp,
-  STATUS_HELP,
-  type StatusHelp,
-  statusHelpFor,
-  statusHelpKey,
-  type StatusKey,
-} from '@/core/status-help'
+import { STATUS_HELP, type StatusHelp, statusHelpFor } from '@/core/status-help'
+import { statusHelpKey } from '@/core/status-help-key'
+import { localStatusHelp } from '@/core/status-help-local'
 import { toolFriendlyError } from '@/core/tools/tool-errors'
 import { isGenerationActiveStatus } from '@/core/types'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
-import { type ImageGridItem } from '@/lib/feed/output-items'
 import { formatEtaShort } from '@/lib/format'
 
-import { reuseImagePrompt } from '../actions/image-actions'
 import { rerunRecord, retryDownload } from '../actions/record-actions'
 import { recordError } from '../actions/record-view'
 import {
+  isCustomActiveRecord,
   isDownloadRetryable,
   isGraceRecord,
+  isLocalRecord,
+  percentLabelOf,
   statusLabel,
   statusLine,
   statusTone,
@@ -38,6 +30,12 @@ import {
 /** Everything the shared status overlay renders for one tile. */
 export interface StatusView {
   label: string
+
+  /** Label without its percent, for cards that follow the live percent. */
+  percentLabel?: string
+
+  /** True for a run of the MLX engine on this Mac. */
+  isLocal?: boolean
   tone: Tone
   help: StatusHelp
   error: FriendlyError | null
@@ -45,6 +43,9 @@ export interface StatusView {
   /** Grace window start, present only while cancel is still possible. */
   graceNotBefore?: string
   onCancel?: () => void
+
+  /** True while `onCancel` ends a run on this Mac. */
+  canStop?: boolean
 
   /** Failed card body, empty when the status is not red. */
   line?: string | null
@@ -74,59 +75,18 @@ export interface StatusView {
   retryLabel?: string
 }
 
-const IMAGE_HELP_KEYS: Record<GridItemStatus, StatusKey> = {
-  pending: 'pending',
-  in_progress: 'generating',
-  completed: 'completed',
-  submitting: 'processing',
-  saving: 'generating',
-  partial: 'failed',
-  failed: 'failed',
-  cancelled: 'cancelled',
-  expired: 'expired',
-  unknown: 'unknown',
-}
-
-const IMAGE_RED_STATUSES: readonly GridItemStatus[] = ['partial', 'failed', 'cancelled', 'expired']
-const IMAGE_TONE_ACTIVE_STATUSES: readonly GridItemStatus[] = ['in_progress', 'saving']
-
-function imageTone(status: GridItemStatus): Tone {
-  if (isOneOf(IMAGE_RED_STATUSES, status)) {
-    return 'red'
-  }
-
-  if (isOneOf(IMAGE_TONE_ACTIVE_STATUSES, status)) {
-    return 'accent'
-  }
-
-  return 'gray'
-}
-
-function imageHelpKey(item: ImageGridItem): StatusKey {
-  const stage = item.source.submit?.stage
-
-  if (stage === 'uploading' || stage === 'sending') {
-    return stage
-  }
-
-  return IMAGE_HELP_KEYS[item.status]
-}
-
-function imageRawError(item: ImageGridItem): string | null {
-  if (item.output?.status === 'failed') {
-    return item.output.error
-  }
-
-  return item.source.error ?? null
-}
-
 /** Video record to a status view, including retry and reuse. */
 export function videoStatusView(record: GenerationRecord, onCancel?: () => void): StatusView {
-  const help = statusHelpFor({ key: statusHelpKey(record), provider: recordSource(record).kind })
+  const helpKey = statusHelpKey(record)
+  const baseHelp = statusHelpFor({ key: helpKey, provider: recordSource(record).kind })
+  const isLocal = isLocalRecord(record)
+  const help = localStatusHelp(baseHelp, { key: helpKey, isLocal })
   const friendly = recordError(record)
   const canRetry = isDownloadRetryable(record)
   const phase: ProgressPhase = record.status === 'pending' ? 'waiting' : 'running'
-  const progress = progressView({ phase, progress: record.progress?.percent ?? null })
+  const isActive = isGenerationActiveStatus(record.status)
+  const percent = isActive ? record.progress?.percent : null
+  const progress = progressView({ phase, progress: percent ?? null })
 
   let graceNotBefore: string | undefined
 
@@ -146,6 +106,9 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
 
   return {
     label: statusLabel(record),
+    percentLabel: percentLabelOf(record),
+    isLocal,
+    canStop: isLocal && isCustomActiveRecord(record),
     tone: statusTone(record),
     help,
     error: friendly,
@@ -155,103 +118,11 @@ export function videoStatusView(record: GenerationRecord, onCancel?: () => void)
     aspect: videoRecordAspect(record),
     progressPercent,
     progressPhase: phase,
-    isLive: isGenerationActiveStatus(record.status),
+    isLive: isActive,
     onRetry,
     onRerun: () => {
       void rerunRecord(record)
     },
-  }
-}
-
-interface ImageFriendlyErrorParams {
-  record: ImageRecord
-  raw: string
-  httpCode?: number
-}
-
-function imageFriendlyError(params: ImageFriendlyErrorParams): FriendlyError {
-  const { record, raw, httpCode } = params
-
-  return recordFriendlyError({
-    kind: 'image',
-    presetId: record.input.presetId,
-    provider: record.provider,
-    raw,
-    httpCode,
-  })
-}
-
-/**
- * Failed outputs carry their own provider status, a record error uses the record's.
- */
-function imageErrorStatus(item: ImageGridItem): number | undefined {
-  if (item.output?.status === 'failed') {
-    return item.output.errorStatus
-  }
-
-  return item.source.errorStatus
-}
-
-interface ImageProgress {
-  phase: ProgressPhase
-  percent: number | undefined
-}
-
-function imageProgressOf(item: ImageGridItem): ImageProgress {
-  const record = item.source
-  const phase: ProgressPhase = item.status === 'saving' ? 'saving' : 'running'
-  let percent: number | undefined
-
-  if (record.submit?.stage === 'uploading') {
-    percent = record.submit.progress
-  }
-
-  const progress = progressView({ phase, progress: percent ?? null })
-  const visiblePercent = progress.kind === 'ring' ? progress.value : undefined
-
-  return { phase, percent: visiblePercent }
-}
-
-function isImageLive(status: GridItemStatus): boolean {
-  return isOneOf(IMAGE_ACTIVE_STATUSES, status)
-}
-
-/**
- * Image item to a status view, with its record or output error translated.
- */
-export function imageStatusView(item: ImageGridItem, onCancel?: () => void): StatusView {
-  const record = item.source
-  const help = imageStatusHelp(imageHelpKey(item), record.provider)
-  const raw = imageRawError(item)
-  const isGrace = item.status === 'submitting' && record.submit?.stage === 'grace'
-  const progress = imageProgressOf(item)
-
-  let friendly: FriendlyError | null = null
-
-  if (isNonEmptyString(raw)) {
-    friendly = imageFriendlyError({ record, raw, httpCode: imageErrorStatus(item) })
-  }
-
-  let graceNotBefore: string | undefined
-
-  if (isGrace) {
-    graceNotBefore = record.submit?.notBefore
-  }
-
-  return {
-    label: help.label,
-    tone: imageTone(item.status),
-    help,
-    error: friendly,
-    line: friendly?.hint ?? null,
-    graceNotBefore,
-    onCancel,
-    onRerun: () => {
-      void reuseImagePrompt(item)
-    },
-    progressPercent: progress.percent,
-    progressPhase: progress.phase,
-    isLive: isImageLive(item.status),
   }
 }
 
@@ -314,10 +185,14 @@ export function toolPlaceholderStatusView(params: ToolPlaceholderViewParams): St
  * Replaces an active view with the offline label while the endpoint is down.
  */
 export function endpointOfflineView(view: StatusView): StatusView {
+  const key = 'endpoint_unreachable'
+  const help = localStatusHelp(STATUS_HELP[key], { key, isLocal: view.isLocal === true })
+
   return {
     ...view,
-    label: STATUS_HELP.endpoint_unreachable.label,
-    help: STATUS_HELP.endpoint_unreachable,
+    label: help.label,
+    percentLabel: undefined,
+    help,
     tone: 'gray',
     error: null,
     line: null,

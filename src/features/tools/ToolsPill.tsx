@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react'
 
 import type { RecordKind } from '@/core/feed/grid-item'
 import { STAGE_PILL_CLASSES } from '@/features/shared/stage-pill'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 
 import type { ToolPanelLayout } from './panels/types'

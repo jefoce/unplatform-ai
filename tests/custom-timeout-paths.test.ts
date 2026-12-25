@@ -38,6 +38,12 @@ vi.mock('@/server/secrets', () => {
 
 vi.mock('@/server/providers/custom/endpoint-source', () => {
   return {
+    endpointQueueKey: (endpoint: CustomEndpoint) => {
+      return endpoint.id
+    },
+    getEndpointsSync: () => {
+      return []
+    },
     getEndpointToken: () => {
       return null
     },
@@ -135,6 +141,7 @@ function uploadFileRef(): Promise<unknown> {
 
 function resultBuffer(): Promise<unknown> {
   return fetchCustomResultBuffer({
+    kind: 'video',
     endpoint: ENDPOINT,
     url: 'http://127.0.0.1:8188/upai/result.png',
   })

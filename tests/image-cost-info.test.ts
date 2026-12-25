@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { imageCostInfo } from '@/features/history/details/details-info'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { required } from './helpers/required'
 
 const RECORD_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3301'

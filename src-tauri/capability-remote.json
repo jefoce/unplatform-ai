@@ -29,10 +29,16 @@
       "allow": [
         { "url": "https://openrouter.ai/*" },
         { "url": "https://dash.cloudflare.com/*" },
+        { "url": "https://huggingface.co/*" },
+        { "url": "https://static.lightricks.com/*" },
+        { "url": "https://bfl.ai/*" },
+        { "url": "https://civitai.com/*" },
+        { "url": "https://auth.civitai.com/*" },
         { "url": "https://github.com/jefoce/unplatform-ai" },
         { "url": "https://github.com/jefoce/unplatform-ai/*" },
         { "url": "https://github.com/NVlabs/stylegan2/*" },
         { "url": "https://github.com/TencentARC/GFPGAN/*" },
+        { "url": "https://huggingface.co/Supertone/supertonic-3/*" },
         { "url": "https://spdx.org/*" },
         { "url": "https://unplatform.app/*" }
       ]

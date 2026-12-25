@@ -1,5 +1,5 @@
 import { isAttachedImage } from '@/core/schemas/image-record'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 /**
  * Viewer rows: a saved image output, a completed video, or a mask run card.

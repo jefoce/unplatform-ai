@@ -5,6 +5,19 @@ import type { Rule } from './types'
 export const INTERRUPT_SENDING_TEXT =
   'Interrupted while sending. Check OpenRouter activity before rerun, the job may exist.'
 
+export const JOB_LOST_TEXT = 'Job not found on OpenRouter'
+
+export const ENDPOINT_REMOVED_TEXT = 'upai:endpoint_removed: Endpoint removed'
+
+export const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in time'
+
+/** Local runs live in memory, so they end with the app. */
+export const MLX_INTERRUPTED_TEXT = 'MLX: The app closed during this run. Run it again.'
+
+/** On a clip that waits for an update of the engine that did not work. */
+export const MLX_UPDATE_FAILED_TEXT = 'The MLX engine was not updated'
+export const MLX_REMOVED_TEXT = 'MLX: The model or the engine was removed during this run.'
+
 export const COPY_EXPIRED_TEXT = 'OpenRouter copy expired before download'
 
 export const APP_RULES: readonly Rule[] = [
@@ -59,7 +72,7 @@ export const APP_RULES: readonly Rule[] = [
     kind: 'app',
   },
   {
-    match: 'Job not found on OpenRouter',
+    match: JOB_LOST_TEXT,
     title: 'OpenRouter no longer has this job.',
     hint: 'Check OpenRouter activity before trying again.',
     kind: 'app',

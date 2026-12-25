@@ -24,7 +24,8 @@ import type { ToolItemView } from '../src/core/feed/grid-item'
 import type { ToolItemMeta } from '../src/core/schemas/tool-item-meta'
 import type { ToolRecord } from '../src/core/schemas/tool-record'
 import { getEditStack } from '../src/lib/api/edits'
-import { isVideoItem, videoItem } from '../src/lib/feed/output-items'
+import { isVideoItem } from '../src/lib/feed/history-item'
+import { videoItem } from '../src/lib/feed/video-item'
 import {
   handleNoop,
   ids,

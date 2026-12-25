@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { isNil } from 'lodash-es'
+import { isNil, map, without } from 'lodash-es'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type ToolAvailability } from '@/core/edits/tool-availability'
@@ -28,6 +28,7 @@ function actions(): MenuActions {
     onCopySeed: vi.fn(),
     onExportVersions: vi.fn(),
     onTool: vi.fn(),
+    onTimeline: vi.fn(),
   }
 }
 
@@ -78,7 +79,10 @@ describe('tool registry surfaces', () => {
 
   for (const media of ['image', 'video'] as const) {
     it(`lists every ${media} tool in each menu that offers tools`, () => {
-      const expected = toolKindsForMedia(media)
+      const all = toolKindsForMedia(media)
+      // Adjust has a button and a menu row of its own beside Tools.
+      const expected = without(all, 'grade')
+
       const isVideo = media === 'video'
       const availability: ToolAvailability = { ...ALL_ENABLED_TOOLS }
 
@@ -94,7 +98,7 @@ describe('tool registry surfaces', () => {
           return row.toolKind
         }),
       ).toEqual(
-        expected.filter((kind) => {
+        all.filter((kind) => {
           return kind !== 'mask'
         }),
       )
@@ -114,6 +118,8 @@ describe('tool registry surfaces', () => {
         return entry.key === 'tools'
       })
 
+      expect(map(entries, 'key').join()).toContain('tools,grade')
+
       if (isNil(tools) || !('entries' in tools)) {
         throw new Error(`The ${media} Tools submenu is missing`)
       }
@@ -122,15 +128,15 @@ describe('tool registry surfaces', () => {
         tools.entries.map((entry) => {
           return entry.key
         }),
-      ).toEqual(expected)
+      ).toEqual([...expected, ...(isVideo ? ['sound'] : [])])
     })
   }
 })
 
 describe('tool panel registry', () => {
   it('registers a panel or an editor for every tool kind', () => {
-    // Mask and clean up open editors and have no panel entry.
-    const editorKinds: ToolKind[] = ['clean_up', 'mask']
+    // Mask, clean up and grade open editors and have no panel entry.
+    const editorKinds: ToolKind[] = ['clean_up', 'grade', 'mask']
 
     for (const kind of TOOL_KINDS) {
       const hasPanel = !isNil(TOOL_PANELS[kind])
@@ -142,7 +148,7 @@ describe('tool panel registry', () => {
 })
 
 describe('ToolsMenu', () => {
-  it('offers upscale, background removal, smooth motion and depth for video', () => {
+  it('offers upscale, background removal, smooth motion, depth and grade for video', () => {
     render(<ToolsMenu isVideo availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
@@ -152,7 +158,7 @@ describe('ToolsMenu', () => {
     expect(labels).toEqual(VIDEO_MENU_LABELS)
   })
 
-  it('lists the seven image tools', () => {
+  it('lists every image tool', () => {
     render(<ToolsMenu isVideo={false} availability={ALL_ENABLED_TOOLS} onSelect={vi.fn()} />)
 
     const labels = screen.getAllByRole('menuitem').map((item) => {
@@ -212,7 +218,7 @@ describe('menuEntries', () => {
       throw new Error('The Tools submenu is missing')
     }
 
-    expect(tools.entries).toHaveLength(7)
+    expect(tools.entries).toHaveLength(IMAGE_MENU_LABELS.length)
 
     expect(
       tools.entries.map((entry) => {
@@ -240,6 +246,7 @@ describe('video menuEntries', () => {
         blur_background: { enabled: false, reason: 'Blur is for images' },
         smooth_motion: { enabled: true, reason: null },
         depth_map: { enabled: true, reason: null },
+        grade: { enabled: true, reason: null },
         mask: { enabled: false, reason: 'Mask needs an image' },
       },
     })

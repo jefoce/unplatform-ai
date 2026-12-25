@@ -293,6 +293,27 @@ describe('desktop batch export', () => {
   })
 })
 
+describe('desktop timeline export', () => {
+  const target = { name: 'Trip: day 1/2', format: 'gif' } as const
+
+  it('asks for a place with a safe name', async () => {
+    mocks.invoke.mockResolvedValue('/tmp/trip.gif')
+
+    expect(await desktopPlatform.chooseTimelineTarget(target)).toEqual({ path: '/tmp/trip.gif' })
+
+    expect(mocks.invoke).toHaveBeenCalledWith('choose_export_path', {
+      defaultName: 'Trip day 1 2.gif',
+      extension: 'gif',
+    })
+  })
+
+  it('returns nothing when the dialog is canceled', async () => {
+    mocks.invoke.mockResolvedValue(null)
+
+    expect(await desktopPlatform.chooseTimelineTarget(target)).toBeNull()
+  })
+})
+
 describe('desktop batch duplicates', () => {
   it('sums the duplicates across chunks', async () => {
     const records = Array.from({ length: HISTORY_BATCH_MAX + 1 }, () => {

@@ -1,12 +1,12 @@
 import type { UploadsById } from '@/core/api/uploads'
 import { MEDIA_KINDS, type MediaKind, type MediaKindCounts } from '@/core/media/media-types'
 import type { VideoPreset } from '@/core/presets/video/types'
+import { REFERENCE_ALREADY_ATTACHED } from '@/features/shared/reference-outcome'
 import { referenceLimitText, referenceNoneText } from '@/features/shared/reference-text'
 
 import { slotCounts } from './store/store-helpers'
 
 export const REFERENCE_ONLY_IMAGES = 'Only images can be references'
-export const REFERENCE_ALREADY_ATTACHED = 'Already attached'
 export const REFERENCE_LIMIT_REACHED = 'Reference limit reached'
 
 interface ReferenceRoomParams {
@@ -77,28 +77,5 @@ export function addBlockReason(params: AddBlockReasonParams): string | null {
     kind,
     max: preset.references[kind],
     room: room[kind],
-  })
-}
-
-interface UploadBlockReasonParams {
-  kind: MediaKind
-  room: MediaKindCounts
-  preset: VideoPreset
-  isAttached: boolean
-}
-
-/** Why one upload cannot be added, null for unknown kinds or when it has room. */
-export function uploadBlockReason(params: UploadBlockReasonParams): string | null {
-  const { kind, room, preset, isAttached } = params
-
-  if (kind === 'unknown') {
-    return null
-  }
-
-  return referenceBlockReason({
-    kind,
-    max: preset.references[kind],
-    room: room[kind],
-    isAttached,
   })
 }

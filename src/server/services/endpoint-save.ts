@@ -14,11 +14,8 @@ import {
 import { clearModelCatalog } from '../catalog/model-catalog'
 import { HttpError } from '../errors'
 import { isUuid } from '../fs/media-ref'
-import {
-  forgetEndpointHealth,
-  probeEnabledEndpoints,
-  setEndpointHealth,
-} from '../health/endpoint-health'
+import { forgetEndpointHealth, setEndpointHealth } from '../health/endpoint-health'
+import { probeEnabledEndpoints } from '../health/endpoint-probe'
 import { resetCustomProviders } from '../providers/registry'
 import {
   applyEndpoints,
@@ -152,7 +149,10 @@ async function saveLocked(prepared: PreparedEndpoint[]): Promise<EndpointOvervie
 
   const overview = await getEndpointOverview()
 
-  void probeEnabledEndpoints()
+  // The save is done. A failed probe write must not become an unhandled rejection.
+  void probeEnabledEndpoints().catch((error: unknown) => {
+    console.error('[unplatform-ai] endpoint probe after save failed', error)
+  })
 
   return overview
 }

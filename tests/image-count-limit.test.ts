@@ -5,7 +5,7 @@ import { planImageCalls } from '../src/core/plan-image-calls'
 import { IMAGE_PRESETS } from '../src/core/presets/image'
 import { imageCountMax } from '../src/core/presets/image/limits'
 import { ImageInputSchema, StoredImageInputSchema } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { imagePreset } from './helpers/image-presets'
 import { imageRecord } from './helpers/image-record'
 

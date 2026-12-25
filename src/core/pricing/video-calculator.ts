@@ -13,7 +13,7 @@ import {
   type VideoBillingModel,
 } from './types'
 import type { VideoQuoteContext } from './video-context'
-import { hasReferenceImage, selectContextLine } from './video-match'
+import { hasReferenceImage, runMinimumOf, selectContextLine } from './video-match'
 
 export interface LineQuoteResult {
   quote: Quote | null
@@ -221,6 +221,8 @@ function perSecondTotal(params: PerSecondTotalParams): LineQuoteResult {
 
     total += charge.value
   }
+
+  total = Math.max(total, runMinimumOf(lines))
 
   return perSecondQuote({ total, outputRate, isApproximate: false })
 }

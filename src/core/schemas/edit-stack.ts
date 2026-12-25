@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { EDIT_VERSION_STATUSES } from '../edits/edit-stack-types'
+import { VersionSoundSchema } from '../sound-mix/mix'
 import { storedEnum } from './stored-enum'
 
 const EditVersionSchema = z.object({
@@ -24,6 +25,11 @@ const EditVersionSchema = z.object({
   status: storedEnum(EDIT_VERSION_STATUSES),
   error: z.string().optional(),
   hidden: z.boolean().optional(),
+
+  /**
+   * Set while `file` has a mixed sound.
+   */
+  sound: VersionSoundSchema.optional(),
 })
 
 export type EditVersion = z.infer<typeof EditVersionSchema>
@@ -40,6 +46,11 @@ export const EditsSummarySchema = z.object({
   count: z.number().int().min(0),
   coverId: z.string().min(1),
   hasAlpha: z.boolean().optional(),
+
+  /**
+   * File name of a cover with a mixed sound. Its address stays, so players need to see a change.
+   */
+  soundRev: z.string().optional(),
 
   /**
    * Creation time of the newest version, used as the History activity key.

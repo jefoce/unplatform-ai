@@ -2,6 +2,7 @@
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import type { UploadItem } from '@/core/schemas/upload-item'
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
@@ -166,5 +167,35 @@ describe('reuseImagePrompt normalization notes', () => {
     expect(message).toContain('Quality removed')
     expect(message).toContain('Background removed')
     expect(message).toContain('Removed 2 image references')
+  })
+})
+
+describe('reuseImagePrompt with two requests', () => {
+  it('keeps the newer one when the older loads last', async () => {
+    const slow = Promise.withResolvers<UploadItem[]>()
+    const first = upload('slow-ref', 'image')
+    const second = upload('fast-ref', 'image')
+
+    mocks.fetchUploadsByIds.mockReturnValueOnce(slow.promise).mockResolvedValueOnce([second])
+
+    const base = required(imageItemsOf(['reuse-output'])[0], 'image item')
+
+    const sourceFor = (prompt: string, reference: string) => {
+      return {
+        ...base.source,
+        input: { ...base.source.input, prompt, references: [reference] },
+      }
+    }
+
+    const older = reuseImagePrompt({ ...base, source: sourceFor('older', first.id) })
+
+    await reuseImagePrompt({ ...base, source: sourceFor('newer', second.id) })
+    slow.resolve([first])
+    await older
+
+    const state = useImageGeneratorStore.getState()
+
+    expect(state.prompt).toBe('newer')
+    expect(state.references).toEqual([second.id])
   })
 })

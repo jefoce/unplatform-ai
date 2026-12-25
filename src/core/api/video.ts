@@ -43,6 +43,9 @@ export interface GenerationListResult {
   nextCursor: string | null
   activeCount: number
 
+  /** How many of them run or wait on this Mac. */
+  localActiveCount?: number
+
   /**
    * Set when the cursor's seen records changed, so the feed reloads page 1.
    */
@@ -65,3 +68,12 @@ export interface GenerationEstimate {
    */
   reason?: string | null
 }
+
+/**
+ * Answer to a retry whose price is no longer the one the user agreed to.
+ */
+export const PRICE_CHANGED_STATUS = 412
+
+export const EditRetryBodySchema = z.object({ expectedUsd: z.number().min(0) })
+
+export type EditRetryBody = z.infer<typeof EditRetryBodySchema>

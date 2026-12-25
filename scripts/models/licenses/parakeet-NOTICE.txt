@@ -1,0 +1,7 @@
+Credits
+
+Parakeet TDT 0.6B v3 by NVIDIA, licensed under CC BY 4.0.
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
+Changed: converted to ONNX and stored in 8 bits by Ilya Stupakov.
+https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx

@@ -9,9 +9,9 @@ describe('assertRawFrameCounts', () => {
     }).not.toThrow()
   })
 
-  it('allows one frame of slack', () => {
+  it('allows one frame of slack against the container', () => {
     expect(() => {
-      assertRawFrameCounts({ decoded: 23, encoded: 25, totalFrames: 24 })
+      assertRawFrameCounts({ decoded: 23, encoded: 23, totalFrames: 24 })
     }).not.toThrow()
   })
 
@@ -27,9 +27,9 @@ describe('assertRawFrameCounts', () => {
     }).toThrow('Decoded 10 frames, expected 24')
   })
 
-  it('rejects an encoded count off by more than one', () => {
+  it('rejects a single frame that got lost on the way out', () => {
     expect(() => {
-      assertRawFrameCounts({ decoded: 24, encoded: 10, totalFrames: 24 })
-    }).toThrow('Encoded 10 frames, expected 24')
+      assertRawFrameCounts({ decoded: 24, encoded: 23, totalFrames: 24 })
+    }).toThrow('Encoded 23 frames, expected 24')
   })
 })

@@ -62,7 +62,7 @@ export async function exportDir(dir: string): Promise<string | null> {
 /**
  * Removes regular v4 temps a previous attempt left for this exact target.
  */
-async function removeTargetTemps(target: string): Promise<void> {
+export async function removeTargetTemps(target: string): Promise<void> {
   const dir = path.dirname(target)
   const ownTemp = new RegExp(`^${escapeRegExp(path.basename(target))}${TEMP_SUFFIX.source}`)
 

@@ -5,7 +5,7 @@ import { Sparkles } from 'lucide-react'
 
 import { UpscalePanel } from '@/features/tools/UpscalePanel'
 import { cn } from '@/lib/cn'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 import { Popover, PopoverContent, PopoverTrigger } from '@/ui/Popover'
 import { Tooltip } from '@/ui/Tooltip'
 

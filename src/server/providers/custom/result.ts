@@ -1,14 +1,24 @@
 import 'server-only'
 
-import { CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES, FETCH_TIMEOUTS } from '@/core/constants'
+import {
+  CUSTOM_TOOL_IMAGE_MAX_BYTES,
+  CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES,
+  FETCH_TIMEOUTS,
+} from '@/core/constants'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 
 import { readCappedBody } from '../../media/read-capped-body'
 import { customRequest, providerErrorFromResponse, requestHeaders } from './http'
 
+const MAX_BYTES = {
+  image: CUSTOM_TOOL_IMAGE_MAX_BYTES,
+  video: CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES,
+} as const
+
 export interface CustomResultParams {
   endpoint: CustomEndpoint
   url: string
+  kind: 'image' | 'video'
   signal?: AbortSignal
 }
 
@@ -16,7 +26,7 @@ export interface CustomResultParams {
  * Reads a job result from the endpoint origin. Any other host is rejected.
  */
 export async function fetchCustomResultBuffer(params: CustomResultParams): Promise<Buffer> {
-  const { endpoint, url, signal } = params
+  const { endpoint, url, kind, signal } = params
   const target = new URL(url)
   const base = new URL(endpoint.baseUrl)
 
@@ -44,5 +54,5 @@ export async function fetchCustomResultBuffer(params: CustomResultParams): Promi
     throw await providerErrorFromResponse(res)
   }
 
-  return readCappedBody(res, CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES)
+  return readCappedBody(res, MAX_BYTES[kind])
 }

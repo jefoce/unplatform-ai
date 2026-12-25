@@ -32,6 +32,7 @@ async function newestAfterPopoverClose(context) {
       balance: ${String(NEW_BALANCE)},
       keyLimitRemaining: 0,
       keyLimit: 0,
+      keyExpiresAt: null,
       usageDaily: 0,
       usageMonthly: 0,
       localSpent: 0,

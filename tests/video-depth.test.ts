@@ -9,6 +9,8 @@ import type * as DepthVideoModule from '@/server/tools/depth/video'
 import type * as FramesModule from '@/server/tools/video/frames'
 import type * as RawFramesModule from '@/server/tools/video/raw-frames'
 
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
+
 const ROOT = path.join(os.tmpdir(), `depth-video-${process.pid}-${Date.now()}`)
 const PREVIOUS_ROOT = process.env.STORAGE_ROOT
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
@@ -52,6 +54,7 @@ async function firstFrame(params: FirstFrameParams): Promise<Buffer> {
     sourcePath: file,
     width,
     height,
+    color: SMALL_CLIP_COLOR,
     signal: controller.signal,
   })) {
     return frame

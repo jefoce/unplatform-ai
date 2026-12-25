@@ -1,5 +1,6 @@
 import 'server-only'
 
+import type { PixelSize } from '@/core/media/geometry'
 import type { MediaKind } from '@/core/media/media-types'
 import type { ImagePreset } from '@/core/presets/image/types'
 import type { VideoPreset } from '@/core/presets/video/types'
@@ -27,6 +28,11 @@ export interface ProviderModel {
   frameImages: readonly string[] | null
   generatesAudio: boolean | null
   hasSeed: boolean | null
+
+  /**
+   * Tasks the provider lists, or null when it lists none.
+   */
+  tasks: readonly string[] | null
 }
 
 /** A provider model list and whether the fetch succeeded. */
@@ -96,11 +102,17 @@ export interface ProviderAccount {
   balance: number | null
   keyLimitRemaining: number | null
   keyLimit: number | null
+
+  /** When the key ends. Null when it has no end, or nobody said. */
+  keyExpiresAt: string | null
   usageDaily: number | null
   usageMonthly: number | null
   source: AccountSource
   fetchedAt: string
   isReachable: boolean
+
+  /** OpenRouter answered that the API key itself is not valid. */
+  isKeyRefused: boolean
   error: string | null
 }
 
@@ -164,8 +176,14 @@ export interface ImageGenerateParams {
   input: ImageGenerationInput
   references: readonly ImageReferencePayload[]
   masks?: readonly PreparedMask[]
+  // Size of the image the masks belong to. Every mask must match it.
+  maskSize?: PixelSize | null
+  // Stops work before the request leaves. A sent request ignores it.
+  stopSignal?: AbortSignal
   // Absolute output index of the first item in this call. Direct provider calls default to 0.
   start?: number
+  // History record of this call, so a local run can be stopped by it.
+  recordId?: string
 }
 
 interface ImageResultData {

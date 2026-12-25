@@ -35,11 +35,13 @@ export async function mockOpenRouterAccount(): Promise<ProviderAccount> {
       balance: null,
       keyLimitRemaining: null,
       keyLimit: null,
+      keyExpiresAt: null,
       usageDaily: null,
       usageMonthly: null,
       source: 'mock',
       fetchedAt,
       isReachable: false,
+      isKeyRefused: false,
       error: OPENROUTER_UNREACHABLE_REASON,
     }
   }
@@ -48,11 +50,13 @@ export async function mockOpenRouterAccount(): Promise<ProviderAccount> {
     balance: 0,
     keyLimitRemaining: 0,
     keyLimit: 0,
+    keyExpiresAt: null,
     usageDaily: 0,
     usageMonthly: 0,
     source: 'mock',
     fetchedAt,
     isReachable: true,
+    isKeyRefused: false,
     error: null,
   }
 }

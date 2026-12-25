@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ModelInstallView } from '@/core/models/model-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
+import { ToolBarOptions } from '@/features/image-generator/ToolBarOptions'
 import { restoreOptionSources, selectRestoreModel } from '@/features/tools/restore-options'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 

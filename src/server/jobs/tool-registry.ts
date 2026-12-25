@@ -6,6 +6,7 @@ import { type TOOL_ROLES, type ToolRole } from '@/core/tools/tool-types'
 import { runBlurBackgroundTool } from '../tools/blur-background/runner'
 import { runCleanUpTool } from '../tools/clean-up/run'
 import { runDepthMapTool } from '../tools/depth/runner'
+import { runGradeTool } from '../tools/grade/run'
 import { runMaskApplyTool } from '../tools/mask/apply'
 import { runRemoveBackgroundTool } from '../tools/matting/run'
 import { runRestoreTool } from '../tools/restore/run'
@@ -45,6 +46,8 @@ export const LOCAL_TOOL_RUNNERS = {
   depth_map: runDepthMapTool,
   depth_map_video: runDepthMapTool,
   restore_video: runRestoreTool,
+  grade: runGradeTool,
+  grade_video: runGradeTool,
 } satisfies Record<(typeof TOOL_ROLES)[number], LocalToolRunner>
 
 export function localRunnerFor(role: ToolRole): LocalToolRunner | null {

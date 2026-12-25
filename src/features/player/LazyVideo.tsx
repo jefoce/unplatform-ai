@@ -13,6 +13,7 @@ import { useHoverPlay } from './use-hover-play'
 import { type SeekKeys, usePlayerInput } from './use-player-input'
 import { usePlayerSlot } from './use-player-slot'
 import { useSlotLifecycle } from './use-slot-lifecycle'
+import { useStagePlayer } from './use-stage-player'
 import { useSuspendedVideo } from './use-suspended-video'
 import { useVideoState } from './use-video-state'
 
@@ -194,6 +195,8 @@ export function LazyVideo(props: LazyVideoProps) {
   useAutoLoad({ id, isEnabled: isAutoLoad, acquire })
 
   const handlePlay = usePlaybackIntent({ id, isSlotActive, videoRef, acquire })
+
+  useStagePlayer({ id, videoRef, acquire })
 
   const hoverHandlers = useHoverPlay({
     id,

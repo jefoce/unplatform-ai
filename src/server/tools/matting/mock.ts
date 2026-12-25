@@ -4,7 +4,7 @@ import { clamp } from 'lodash-es'
 
 import { MATTING_DYNAMIC_SIDE_PX } from '@/core/constants'
 import { DEFAULT_MATTING_FIT, DEFAULT_MATTING_KERNEL } from '@/core/models/model-constants'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import { isDemoMode } from '../../config/mock-mode'
 import type { MattingExecutor, MattingMask, MattingModelInfo } from './types'

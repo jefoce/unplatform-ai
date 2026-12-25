@@ -1,14 +1,16 @@
 import 'server-only'
 
-import { VIDEO_PRESETS } from '@/core/presets'
+import { EDIT_ONLY_VIDEO_PRESETS, VIDEO_PRESETS } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { VideoPreset } from '@/core/presets/video/types'
 
 import type { ProviderModel, ProviderModelList } from '../types'
 
-/** Static capabilities for the four presets, no provider call. */
+/** Static capabilities of every video preset, no provider call. */
 export async function listModels(): Promise<ProviderModelList> {
-  return { models: VIDEO_PRESETS.map(staticModel), isFresh: true }
+  const presets = [...VIDEO_PRESETS, ...EDIT_ONLY_VIDEO_PRESETS]
+
+  return { models: presets.map(staticModel), isFresh: true }
 }
 
 function staticModel(preset: VideoPreset): ProviderModel {
@@ -20,7 +22,19 @@ function staticModel(preset: VideoPreset): ProviderModel {
     frameImages: frameImages(preset),
     generatesAudio: preset.audio.supported,
     hasSeed: preset.seed,
+    tasks: tasksOf(preset),
   }
+}
+
+/**
+ * A model that edits without naming the task lists none, as in the real catalog.
+ */
+function tasksOf(preset: VideoPreset): string[] | null {
+  if (preset.edit?.task !== 'edit') {
+    return null
+  }
+
+  return ['generate', 'edit']
 }
 
 function allDurations(preset: VideoPreset): number[] {

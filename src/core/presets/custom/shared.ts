@@ -5,8 +5,15 @@ import { CUSTOM_DURATION_MAX_SEC, CUSTOM_DURATION_OPTIONS_MAX } from '../../cons
 import { isNonEmptyString } from '../../guards'
 import { MEDIA_KINDS, type MediaKind } from '../../media/media-types'
 import type { PricingConfig } from '../../pricing/types'
-import type { UpaiDuration, UpaiModel, UpaiReferenceLabels, UpaiSizeMap } from '../../protocol/upai'
+import type {
+  UpaiCapabilities,
+  UpaiDuration,
+  UpaiModel,
+  UpaiReferenceLabels,
+  UpaiSizeMap,
+} from '../../protocol/upai'
 import { CUSTOM_STALE_MESSAGE } from '../../providers/custom-messages'
+import type { LocalOptions } from '../common/local-options'
 import type { OutputSizes, SizeByAspect } from '../common/output-sizes'
 import type { DurationResult, MappedDuration, OutputSizesParams, OutputSizesResult } from './types'
 
@@ -104,6 +111,17 @@ function mapReferenceLabel(params: MapReferenceLabelParams): MappedReferenceLabe
 
 function ignoredReferenceLabel(raw: string, fallback: string): MappedReferenceLabel {
   return { refLabel: fallback, warning: `Ignored reference label template ${raw}` }
+}
+
+/** Undefined for a server without LoRAs or presets, so the tab shows no picker for it. */
+export function localOptionsOf(caps: UpaiCapabilities): LocalOptions | undefined {
+  const { loras, presets } = caps
+
+  if (isNil(loras) && isNil(presets)) {
+    return undefined
+  }
+
+  return { hasLoras: !isNil(loras), loras: loras ?? [], presets: presets ?? [] }
 }
 
 /** Overrides win per resolution and aspect, base entries survive. */
@@ -257,6 +275,10 @@ function buildDuration(params: BuildDurationParams): DurationResult {
     duration.step = step
 
     duration.options = options
+  }
+
+  if (raw.adjustable === false) {
+    duration.isFixed = true
   }
 
   return { duration, warnings }

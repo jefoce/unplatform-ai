@@ -3,7 +3,9 @@ import { isNil } from 'lodash-es'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 
-import { type ImageGridItem, imageItems, type VideoGridItem, videoItem } from './output-items'
+import { type ImageGridItem, type VideoGridItem } from './history-item'
+import { imageItems } from './image-items'
+import { videoItem } from './video-item'
 
 /** Video records to tiles, optionally only the liked ones. */
 export function videoItems(records: GenerationRecord[], isFavoriteOnly = false): VideoGridItem[] {

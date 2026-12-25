@@ -78,16 +78,27 @@ function thumbItem(params: ThumbItemParams): ThumbItem {
   }
 }
 
+function clipThumbs(record: GenerationRecord): ThumbItem[] {
+  const { tab, editSource } = record.input
+
+  if (tab !== 'edit' || !isFilled(editSource)) {
+    return []
+  }
+
+  return [thumbItem({ snapshot: record.inputsSnapshot, id: editSource, label: 'Edited video' })]
+}
+
 /** Start/end frame and reference thumbs for a record input, in display order. */
 export function thumbItems(record: GenerationRecord): ThumbItem[] {
   const { tab, frames, references } = record.input
   const snapshot = record.inputsSnapshot
-  const items: ThumbItem[] = []
+  const items = clipThumbs(record)
 
   if (tab === 'frames') {
     for (const [label, id] of [
       ['Start frame', frames.start],
       ['End frame', frames.end],
+      ['Audio track', frames.audio],
     ] as const) {
       if (isFilled(id)) {
         items.push(thumbItem({ snapshot, id, label }))
@@ -95,7 +106,9 @@ export function thumbItems(record: GenerationRecord): ThumbItem[] {
     }
   }
 
-  if (tab === 'references') {
+  const hasReferences = tab === 'references' || tab === 'edit'
+
+  if (hasReferences) {
     const { slots } = referenceSlots(references, (id) => {
       return snapshot[id]?.kind
     })

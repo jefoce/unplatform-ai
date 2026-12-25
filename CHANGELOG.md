@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.7.0 - unreleased
+
+### Added
+
+- **Models on your Mac.** Settings > Engine offers an MLX engine for Macs with Apple Silicon and macOS 15 or newer (about 343 MB). It runs image and video models on your computer, with no cost per run.
+  - Pick a recommended model, such as FLUX.2 klein, Qwen-Image 2.1, Krea 2 Turbo, Z-Image or LTX-2.5, or paste a link from Hugging Face. The app checks size, license and memory before the download.
+  - Images go up to 4K, and LTX-2.5 clips up to 20 seconds with sound. LTX-2.5 and MiniMax-H3 also take reference pictures, videos and sounds.
+  - Each model has its own steps, guidance and other settings, and the app warns before a run needs more memory than your Mac has free.
+  - Macs with little memory: most models that do not fit can be read from the SSD while they run. Settings > Engine has a memory limit, as a target to keep room for other apps.
+- **LoRAs** for these models from Hugging Face and Civitai, with a list of popular ones and a strength for each.
+- **Connect OpenRouter** from Settings. Sign in, approve a key with a spend limit and an end date, and the app saves it. No key to copy.
+- **Connect Cloudflare R2** by pasting one token. The app makes its own bucket, adds the cleanup rule and tests it.
+- **Hugging Face and Civitai.** Connect your account in Settings for models that need one. Model terms show in the app, and nothing downloads until you agree.
+- **Local runs and downloads** show their progress and Cancel in Jobs.
+- **Adjust.** Change the light and color of a picture or video with the Adjust button next to Tools, with a live preview on the item itself. It runs on your computer and needs no download.
+  - Start from a look, such as Film 65mm, 35mm, 16mm, 8mm or Vintage lens, or move the sliders. Colors and effects each have their own strength.
+  - Film effects: grain, halation, bloom, dust, film shake and flicker. Lens effects: vignette, blur, distortion and chromatic aberration.
+  - Match copies the color mood of another picture. Save your own looks, or copy the settings to another picture or video.
+  - Every result is a new version of the same item. Open Adjust on it again to change its settings.
+- **3D.** A new tab builds scenes to guide a video or an image, with nothing to download.
+  - Pose people, move their joints and faces, and add basic shapes and 62 ready objects. Set the camera, the light and the length of the clip.
+  - A few keys are enough. People walk, run, jump, get up and sit down by themselves between them, with planted feet, and things fly, fall and bounce with gravity.
+  - Hands, arms and legs stop at each other and at the body instead of passing through.
+  - People can look at the camera, at each other or at an object. Choose a body build, or change fat and muscle of single parts.
+  - People speak a typed text or a sound file, and their lips follow. Both run on your computer after a model download.
+  - Use the clip, its depth or its skeleton as a reference in Video, or one picture of it in Image. **Make in 3D** opens a scene from there, and a finished clip can go to the Timeline.
+  - Every scene is kept with its settings, and a video or image made with one can open it again.
+- **Timeline.** A new tab puts videos, pictures and sounds on tracks and exports one video.
+  - Trim, split, move and layer clips, change their speed, and add transitions, looks, effects, titles and points that change a setting over time. Movements start and stop softly, with motion blur. Projects save themselves.
+  - With the magnet on, clips, titles and masks align to the canvas and to each other while you drag them on the player.
+  - Cut a clip with a simple mask: rectangle, circle, split or band, with a soft edge.
+  - Adjust a clip with the same looks and sliders as History. An adjusted version comes with its settings, ready to change. You can also pick another version of a History item, or put a blurred copy of the content behind it. Copy and paste a filter with its effects, or the adjustments, also between the Timeline and History.
+  - Mix the sound with a volume line on every clip, a fader per track, fades and a master limiter.
+  - Auto captions, and a split of the sound into voice, music and effects or into six song parts, run on your computer after a model download.
+  - Export as MP4, MOV, GIF or WAV after you pick where the file goes. It saves itself when it is done, and Jobs next to the export button shows how far it is. **Add to Timeline** in the History menu sends an item there.
+- **Voice, music and effects.** Set the volume of each in a video from the Tools menu, and listen before you save. It changes the same version, keeps the original sound for a reset, and needs a small model download.
+- **Reset to original** in the card and viewer menu shows the first version again. Edited versions stay in the list.
+- **ComfyUI node pack.** When ComfyUI runs without the Unplatform AI pack, Settings offers to install it through ComfyUI Manager. If Manager refuses, the app shows the command to run.
+
+### Fixed
+
+- Switching key storage could lose a saved key when the old storage failed halfway through. Every key now stays in the new storage, and Settings shows when old copies are left to remove.
+- ComfyUI images: with result cleanup on, a run where one image failed to download deleted the whole job in ComfyUI. The job now stays until all of its images are saved, and every job of a multi-image run is cleaned up.
+- A failed save in a multi-image run could mark images as lost while the others were still arriving.
+- Cancelling a ComfyUI tool that was still waiting for its turn could send the job anyway. Now nothing is sent, and it no longer shows as an unconfirmed cancel.
+- ComfyUI limits: videos, images and tools now share the job limit of one ComfyUI install, also when it is added twice, and a limit lowered in ComfyUI applies before new work is sent.
+- **References.**
+  - Previewing a generation in the media picker could add it to the video draft or the start frame instead of the place that opened the picker.
+  - Replace in the reference preview changed the reference you opened, not the one shown after you moved to the next.
+  - Picking several generations quickly could mix them up, so a later click removed the wrong one.
+  - A selected generation can be deselected when all slots are taken, stays marked after the picker closes, and its versions no longer count as the same item.
+  - Adding or replacing with an item that is already attached now names its slot. Before, it could report "Added as reference" or put one image into two slots.
+  - Reference for several selected items counts what was really added, skips attached items without using a slot, and keeps the rest selected.
+  - Closing the picker or changing tabs while a file loads no longer changes another draft or closes another window. The file stays in Uploads.
+- Undo after Clear works as long as its message is visible, and an old Undo no longer brings back a draft over a newer Clear.
+- A slow Reuse could replace the one you clicked after it. The last click wins now.
+- Deleting the last image of an item left its mask runs and linked uploads on disk.
+- Upscale, Remove background and other video tools could shift the colors of a clip slightly.
+- Phone videos stored on their side came out scrambled from Upscale, Remove background and other video tools. Depth map, Restore and similar tools also failed on videos with an odd width or height.
+- When the disk failed to read a file for a moment, the app could delete new images, an input another item still uses, or the edited versions of an item. It now keeps every file it cannot check.
+- A tool result could be added twice after a restart or a failed read.
+- Editing a file you pasted from Copy in another app could change the original in your library.
+- The outline around Generate in the image bar follows the button evenly in its corners, in prompt, mask and tool mode.
+- The light on Generate and other main buttons is a thin rim again, not a wedge across the label. It turns while you hover and rests otherwise.
+
 ## 0.6.1 - 2026-12-23
 
 New models, options and prices that follow the provider catalog, softer mask edges, control over where keys are stored, an optional NVIDIA pack for Linux, HEIC photos and Copy.

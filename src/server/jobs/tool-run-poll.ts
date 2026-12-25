@@ -2,50 +2,20 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { FETCH_TIMEOUTS } from '@/core/constants'
 import { isOneOf } from '@/core/guards'
-import { type UpaiJob, UpaiJobSchema } from '@/core/protocol/upai'
-import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import { toolMaxWaitMs, type ToolRole } from '@/core/tools/tool-types'
+import type { UpaiJob } from '@/core/protocol/upai'
+import { toolMaxWaitMs } from '@/core/tools/tool-types'
 import { TERMINAL_STATUSES } from '@/core/types'
 
 import { recordHealthFromError, recordHealthOk } from '../health/endpoint-health'
 import { protocolError } from '../providers/custom/errors'
-import { requestHeaders, requestJson } from '../providers/custom/http'
-import { cancelRemoteJobQuietly, pollRemoteJob } from '../providers/custom/job-client'
-import type { ToolJobPaths } from './tool-job-payload'
+import { pollRemoteJob } from '../providers/custom/job-client'
+import { cancelToolJob, readToolJob, type ToolJobRef } from '../providers/custom/tool-jobs'
 
 const TOOL_POLL_INTERVAL_MS = 2_000
 
-interface PollParams {
-  endpoint: CustomEndpoint
-  jobId: string
-  paths: ToolJobPaths
+interface WaitForToolJobParams extends ToolJobRef {
   signal: AbortSignal
-}
-
-async function readJob(params: PollParams): Promise<UpaiJob> {
-  const { endpoint, jobId, paths, signal } = params
-
-  const payload = await requestJson({
-    endpoint,
-    path: paths.read(jobId),
-    init: { headers: requestHeaders(false), signal },
-    timeoutMs: FETCH_TIMEOUTS.poll,
-    phase: 'after_submit',
-  })
-
-  const parsed = UpaiJobSchema.safeParse(payload)
-
-  if (!parsed.success) {
-    throw protocolError('Invalid tool job response')
-  }
-
-  return parsed.data
-}
-
-interface WaitForToolJobParams extends PollParams {
-  role: ToolRole
   onPoll?: (job: UpaiJob) => void
 }
 
@@ -53,11 +23,11 @@ interface WaitForToolJobParams extends PollParams {
  * Reads one remote tool job until it finishes or reaches its role deadline.
  */
 export async function waitForToolJob(params: WaitForToolJobParams): Promise<UpaiJob> {
-  const { endpoint, jobId, paths, role, signal, onPoll } = params
+  const { endpoint, jobId, role, signal, onPoll } = params
 
   return pollRemoteJob({
     read: () => {
-      return readJob(params)
+      return readToolJob(params, signal)
     },
     isDone: (job) => {
       return isOneOf(TERMINAL_STATUSES, job.status)
@@ -78,7 +48,7 @@ export async function waitForToolJob(params: WaitForToolJobParams): Promise<Upai
       })
     },
     onTimeout: async (lastRetryable) => {
-      await cancelRemoteJobQuietly({ endpoint, path: paths.cancel(jobId) })
+      await cancelToolJob({ endpoint, role, jobId })
 
       if (!isNil(lastRetryable)) {
         throw lastRetryable

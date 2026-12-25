@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
 import { isPriceVisibleFor } from '@/core/pricing/visibility'
+import { isLocalPreset } from '@/core/submit-state'
 import { validateImageDraftDetails } from '@/core/validation/image'
 import { resolveSubmitError } from '@/core/validation/submit-error'
 import { useProviderReady } from '@/features/generator/use-provider-ready'
@@ -113,7 +114,7 @@ export function GenerateImagePromptBar(props: GenerateImagePromptBarProps) {
 
   const provider = useProviderReady(draft.presetId, 'image')
   const entry = useModelEntry(draft.presetId)
-  const isAtLimit = activeCount >= IMAGE_MAX_ACTIVE
+  const isAtLimit = activeCount >= IMAGE_MAX_ACTIVE && !isLocalPreset(draft.presetId)
 
   const countBlock = maskCountBlock({
     preset,

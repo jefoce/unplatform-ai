@@ -1356,7 +1356,7 @@ export const widths = [1440, 2560]
 
 export const globs = [
   'src/server/repos/images.ts',
-  'src/lib/feed/output-items.ts',
+  'src/lib/feed/*',
   'src/features/history/list/*',
   'src/features/history/status/*',
   'src/features/studio/JobWatcher.tsx',

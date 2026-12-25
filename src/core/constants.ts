@@ -504,6 +504,12 @@ export const VIDEO_RAW_BATCH_FRAMES = 4
 export const VIDEO_FRAME_WINDOW = 8
 
 /**
+ * Grade workers per video. Film looks take a while per frame, and a third worker saves a third
+ * of the time. More would take the computer away from everything else.
+ */
+export const GRADE_VIDEO_WORKERS = 3
+
+/**
  * Most bytes one tool step may hold in memory before it spills to disk.
  * A run uses the lower of this cap and a quarter of its free RAM.
  */
@@ -578,6 +584,15 @@ export const CUSTOM_DURATION_OPTIONS_MAX = 64
 /** Largest video download accepted from a custom endpoint. */
 export const CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES = 512 * 1024 * 1024
 
+/**
+ * Largest image a custom tool may return. Above the generation limit,
+ * because a lossless 4x upscale is far larger than any generated image.
+ */
+export const CUSTOM_TOOL_IMAGE_MAX_BYTES = 256 * 1024 * 1024
+
+/** Filter sets the sorted History keeps between writes. Every typed search text is one. */
+export const HISTORY_SORT_CACHE_MAX = 16
+
 /** Largest video download accepted from OpenRouter. */
 export const OPENROUTER_VIDEO_MAX_BYTES = 2 * 1024 ** 3
 
@@ -587,8 +602,39 @@ export const CUSTOM_CHECK_TIMEOUT_MS = 3_000
 /** Days a missing custom model stays in the cache before it is dropped. */
 export const CUSTOM_MISSING_KEEP_DAYS = 30
 
+/** One request to ComfyUI Manager while the node pack installs. */
+export const PACK_REQUEST_TIMEOUT_MS = 10_000
+
+/** Pause between two questions about a running install or restart. */
+export const PACK_POLL_MS = 1_000
+
+/** How long one click waits for ComfyUI Manager. The install itself goes on after that. */
+export const PACK_INSTALL_WAIT_MS = 120_000
+
+/** How long one click waits for ComfyUI to come back after the install. */
+export const PACK_RESTART_WAIT_MS = 90_000
+
+/** Largest ComfyUI workflow file that can be converted. The largest known community file is 1.8 MB. */
+export const COMFY_WORKFLOW_MAX_BYTES = 20_000_000
+
+/**
+ * Nodes, and inputs, outputs and links together, with every placed subgraph counted on its own.
+ * The largest of 1,300 real files has 1,100 nodes and 8,600 inputs, outputs and links.
+ */
+export const COMFY_WORKFLOW_MAX_NODES = 50_000
+export const COMFY_WORKFLOW_MAX_WIRING = 100_000
+
+/** Subgraphs inside subgraphs. */
+export const COMFY_WORKFLOW_MAX_DEPTH = 32
+
 /** A health state older than this is refreshed on the next use. */
 export const ENDPOINT_HEALTH_MAX_AGE_MS = 30_000
+
+/**
+ * A reported `max_running` older than this no longer counts, and the endpoint gets one slot.
+ * Longer than the health age, because job polls keep the health fresh but never repeat the limit.
+ */
+export const ENDPOINT_CAPACITY_MAX_AGE_MS = 10 * 60_000
 
 /** Consecutive failures before an idle endpoint is reported offline. */
 export const ENDPOINT_FAILURE_THRESHOLD = 2

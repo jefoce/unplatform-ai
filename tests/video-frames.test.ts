@@ -8,6 +8,7 @@ import { VIDEO_FRAME_WINDOW } from '../src/core/constants'
 import { removeTempDir } from '../src/server/fs/temp-dir'
 import { assertFrameLimit, probeVideo, videoContainerFor } from '../src/server/tools/video/frames'
 import { readRawFrames } from '../src/server/tools/video/raw-frames'
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
 
 const FIXTURE = path.join(process.cwd(), 'tests/fixtures/media/sample.mp4')
 
@@ -41,6 +42,7 @@ describe('video frames', () => {
       sourcePath: FIXTURE,
       width: info.width,
       height: info.height,
+      color: SMALL_CLIP_COLOR,
       signal: AbortSignal.timeout(60_000),
     })) {
       frames.push(frame)
@@ -59,6 +61,7 @@ describe('video frames', () => {
       sourcePath: FIXTURE,
       width: info.width,
       height: info.height,
+      color: SMALL_CLIP_COLOR,
       signal: AbortSignal.timeout(60_000),
     })) {
       buffers.add(frame.buffer)

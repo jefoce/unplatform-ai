@@ -2,12 +2,15 @@ import { isNil, isString } from 'lodash-es'
 
 import type { UploadsById } from '@/core/api/uploads'
 import { folderFileUpload } from '@/core/folder-match'
+import { attachedOutputId } from '@/core/media/attached-output'
 import type { MediaKindCounts } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import type { VideoPreset } from '@/core/presets/video/types'
 import { referenceSlots, type RefSlot, slotToken } from '@/core/prompt-tokens'
 import type { GenerationRecord, GeneratorTab } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { presetForTab } from '@/core/video-edit/edit-preset'
+import { attachedText } from '@/features/shared/reference-outcome'
 
 import { referenceBlockReason, referenceRoom } from './reference-rules'
 
@@ -27,6 +30,7 @@ export type MediaTarget = UploadMediaTarget | RecordMediaTarget
 interface MediaFrames {
   start: string | null
   end: string | null
+  audio?: string | null
 }
 
 export interface MediaUseState {
@@ -34,6 +38,7 @@ export interface MediaUseState {
   presetId: string
   references: string[]
   frames: MediaFrames
+  editSource?: string | null
   uploadsById: UploadsById
 }
 
@@ -59,8 +64,34 @@ function disabled(label: string, reason: string): MediaUse {
   return { label, isDisabled: true, reason }
 }
 
-function referenceRecordUse(context: UseContext): MediaUse {
-  const { label, preset, room } = context
+interface AttachedRecordParams {
+  record: GenerationRecord
+  versionId?: string
+  state: Pick<MediaUseState, 'references' | 'uploadsById'>
+}
+
+/** Attached upload of one video version, null when that version is not attached. */
+export function attachedRecordId(params: AttachedRecordParams): string | null {
+  const { record, versionId, state } = params
+
+  return attachedOutputId({
+    output: {
+      recordId: record.id,
+      outputId: null,
+      versionId: versionId ?? record.edits?.coverId ?? null,
+    },
+    attachedIds: state.references,
+    uploadsById: state.uploadsById,
+  })
+}
+
+function referenceRecordUse(context: UseContext, target: RecordMediaTarget): MediaUse {
+  const { label, preset, room, state } = context
+  const attachedId = attachedRecordId({ ...target, state })
+
+  if (!isNil(attachedId)) {
+    return disabled(label, attachedText({ id: attachedId, ...state }))
+  }
 
   const reason = referenceBlockReason({
     kind: 'video',
@@ -117,6 +148,14 @@ function frameRecordUse(context: UseContext): MediaUse {
 function frameUploadUse(context: UseContext, upload: UploadItem): MediaUse {
   const { label, preset, state } = context
 
+  if (upload.kind === 'audio' && preset.frames.audio === true) {
+    if (state.frames.audio === upload.id) {
+      return disabled('Audio track', 'Already the audio track')
+    }
+
+    return enabled('Audio track')
+  }
+
   if (upload.kind !== 'image') {
     return disabled(label, 'Start frame takes an image')
   }
@@ -132,13 +171,38 @@ function frameUploadUse(context: UseContext, upload: UploadItem): MediaUse {
   return enabled(label)
 }
 
+const USE_LABELS = {
+  frames: 'Start frame',
+  references: 'Reference',
+  edit: 'Edit video',
+  unknown: 'Reference',
+} satisfies Record<GeneratorTab, string>
+
+function editUploadUse(context: UseContext, upload: UploadItem): MediaUse {
+  const { label, state } = context
+
+  if (upload.kind === 'image') {
+    return referenceUploadUse({ ...context, label: USE_LABELS.references }, upload)
+  }
+
+  if (upload.kind !== 'video') {
+    return disabled(label, 'Only a video can be edited here')
+  }
+
+  if (state.editSource === upload.id) {
+    return disabled(label, 'Already the video to edit')
+  }
+
+  return enabled(label)
+}
+
 /**
  * Use-button state for a media target in the active generator mode.
  * Pure: the same target and state always give the same label and reason.
  */
 export function mediaUse(target: MediaTarget, state: MediaUseState): MediaUse {
-  const label = state.tab === 'frames' ? 'Start frame' : 'Reference'
-  const preset = getPreset(state.presetId)
+  const label = USE_LABELS[state.tab]
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
 
   const room = referenceRoom({
     preset,
@@ -153,14 +217,22 @@ export function mediaUse(target: MediaTarget, state: MediaUseState): MediaUse {
   const context: UseContext = { label, preset, room, slots, state }
 
   if (target.kind === 'record') {
+    if (state.tab === 'edit') {
+      return enabled(label)
+    }
+
     if (state.tab === 'references') {
-      return referenceRecordUse(context)
+      return referenceRecordUse(context, target)
     }
 
     return frameRecordUse(context)
   }
 
   const upload = attachedFolderUpload(target.upload, state) ?? target.upload
+
+  if (state.tab === 'edit') {
+    return editUploadUse(context, upload)
+  }
 
   if (state.tab === 'references') {
     return referenceUploadUse(context, upload)

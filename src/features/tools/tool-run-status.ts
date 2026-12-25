@@ -265,6 +265,21 @@ export async function cancelToolRun(id: string): Promise<void> {
   dismissToolRun(id)
 }
 
+/** Tells everybody who waits for a run that it ends here. Without it they would wait for good. */
+function settleAsCancelled(id: string): void {
+  const entry = runEntries.get(id)
+
+  if (isNil(entry) || isNil(entry.record) || entry.isDone) {
+    return
+  }
+
+  useToolRunStore.getState().update(id, {
+    record: { ...entry.record, status: 'cancelled' },
+    error: null,
+    isDone: true,
+  })
+}
+
 /**
  * Forgets a finished run so the panel and the strip stop showing it.
  */
@@ -278,6 +293,8 @@ export function dismissToolRun(id: string): void {
   if (!isNil(entry) && entry.isDone) {
     void removeTool(id).catch(toastError)
   }
+
+  settleAsCancelled(id)
 
   runEntries.delete(id)
   runMeta.delete(id)

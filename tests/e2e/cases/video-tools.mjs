@@ -8,6 +8,7 @@ const WAIT_MS = 60_000
 // The real upscale engine reached 77 percent after 58 s under shard load.
 const TOOL_WAIT_MS = 120_000
 const TERMINAL = new Set(['completed', 'failed', 'cancelled'])
+const VIDEO_MENU = 'Upscale,Remove background,Restore,Smooth motion,Depth map,Voice, music, effects'
 
 const sleep = (ms) => {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -202,7 +203,7 @@ async function videoToolsCase(context) {
       return entry.label
     })
 
-    if (names.join(',') !== 'Upscale,Remove background,Restore,Smooth motion,Depth map') {
+    if (names.join(',') !== VIDEO_MENU) {
       throw new Error(`Video Tools menu is ${names.join(',')}`)
     }
 

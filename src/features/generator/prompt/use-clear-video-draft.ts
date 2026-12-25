@@ -1,82 +1,87 @@
 'use client'
 
 import { useCallback } from 'react'
-import { isEmpty, isNil } from 'lodash-es'
+import { compact, isEmpty, isNil, noop, pick } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
-import type { ClearDraftUndo } from '@/features/shared/clear-draft'
+import type { GeneratorTab } from '@/core/schemas/generation-record'
+import type { ClearedDraft } from '@/features/shared/clear-draft'
 import { usePromptTouchStore } from '@/features/shared/prompt-touch-store'
 
 import { useGeneratorStore } from '../store/store'
+import type { GeneratorDraft } from '../store/store-draft'
 
 interface ClearVideoDraft {
-  clear: () => ClearDraftUndo
+  clear: () => ClearedDraft
   isDisabled: boolean
 }
 
+/** Draft fields one mode clears. The prompt is handled on its own. */
+const CLEARED_KEYS = {
+  frames: ['frames'],
+  references: ['references'],
+  edit: ['editSource', 'references'],
+  unknown: ['references'],
+} as const satisfies Record<GeneratorTab, ReadonlyArray<keyof GeneratorDraft>>
+
+const EMPTY_INPUTS = {
+  frames: { start: null, end: null },
+  references: [],
+  editSource: null,
+} satisfies Partial<GeneratorDraft>
+
 /** Clears the active video prompt and its inputs, keeping every setting. */
 export function useClearVideoDraft(): ClearVideoDraft {
-  const { tab, prompt, frames, references } = useGeneratorStore(
+  const { tab, prompt, frames, references, editSource } = useGeneratorStore(
     useShallow((state) => {
       return {
         tab: state.tab,
         prompt: state.prompts[state.tab],
         frames: state.frames,
         references: state.references,
+        editSource: state.editSource,
       }
     }),
   )
 
-  const isFrames = tab === 'frames'
-  let isDisabled = prompt === '' && isEmpty(references)
+  let isInputEmpty = isEmpty(references)
 
-  if (isFrames) {
-    isDisabled = prompt === '' && isNil(frames.start) && isNil(frames.end)
+  if (tab === 'frames') {
+    isInputEmpty = isEmpty(compact(Object.values(frames)))
   }
 
-  const clear = useCallback((): ClearDraftUndo => {
+  if (tab === 'edit') {
+    isInputEmpty = isEmpty(references) && isNil(editSource)
+  }
+
+  const clear = useCallback((): ClearedDraft => {
     const state = useGeneratorStore.getState()
-    const isFramesTab = state.tab === 'frames'
-    const previousPrompt = state.prompts[state.tab]
-    const previousFrames = { ...state.frames }
-    const previousReferences = [...state.references]
+    const clearedTab = state.tab
+    const keys = CLEARED_KEYS[clearedTab]
+    const previousPrompt = state.prompts[clearedTab]
+    const previousInputs = pick(state, keys)
     const previousUploads = state.uploadsById
 
-    if (isFramesTab) {
-      useGeneratorStore.setState({
-        prompts: { ...state.prompts, frames: '' },
-        frames: { start: null, end: null },
-      })
-    } else {
-      useGeneratorStore.setState({
-        prompts: { ...state.prompts, references: '' },
-        references: [],
-      })
-    }
+    useGeneratorStore.setState({
+      ...pick(EMPTY_INPUTS, keys),
+      prompts: { ...state.prompts, [clearedTab]: '' },
+    })
 
-    usePromptTouchStore.getState().reset(state.tab)
+    usePromptTouchStore.getState().reset(clearedTab)
 
-    return () => {
+    const undo = (): void => {
       const current = useGeneratorStore.getState()
-      const uploadsById = { ...current.uploadsById, ...previousUploads }
-
-      if (isFramesTab) {
-        useGeneratorStore.setState({
-          prompts: { ...current.prompts, frames: previousPrompt },
-          frames: previousFrames,
-          uploadsById,
-        })
-
-        return
-      }
 
       useGeneratorStore.setState({
-        prompts: { ...current.prompts, references: previousPrompt },
-        references: previousReferences,
-        uploadsById,
+        ...previousInputs,
+        prompts: { ...current.prompts, [clearedTab]: previousPrompt },
+        uploadsById: { ...current.uploadsById, ...previousUploads },
       })
     }
+
+    // The video draft keeps no files of its own, so there is nothing to clean up.
+    return { undo, finalize: noop }
   }, [])
 
-  return { clear, isDisabled }
+  return { clear, isDisabled: prompt === '' && isInputEmpty }
 }

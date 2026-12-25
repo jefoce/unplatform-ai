@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const ROOTS = ['src', 'tests', 'scripts', 'eslint-rules']
 const CODE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'])
-const BUDGET = 94
+const BUDGET = 86
 // Built in parts so this file does not count itself.
 const DIRECTIVE_PATTERN = new RegExp('\\beslint' + '-disable(?:-next-line|-line)?\\b', 'gu')
 

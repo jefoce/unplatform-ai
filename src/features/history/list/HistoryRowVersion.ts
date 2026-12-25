@@ -1,6 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
+import { soundRevOf } from '@/core/edits/stack-summary'
 import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 import { mediaUrl, thumbUrl } from '@/lib/api/media-urls'
@@ -34,7 +35,8 @@ interface RowVersionMediaParams {
  */
 function versionMediaSrc(params: VersionRefParams): string {
   const { recordId, version } = params
-  const ref = editCoverRef({ recordId, versionId: version.id })
+  const soundRev = soundRevOf(version)
+  const ref = editCoverRef({ recordId, versionId: version.id, soundRev })
   const mime = mimeFromExt(extWithDot(version.file))
 
   return mediaUrl(ref, mime ?? undefined)

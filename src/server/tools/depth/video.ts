@@ -3,24 +3,19 @@ import 'server-only'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 
-import { isNil } from 'lodash-es'
-
 import type { PixelSize } from '@/core/media/geometry'
 import { etaSecondsOf } from '@/core/progress'
 import type { DepthMapToolInputs } from '@/core/tools/depth-map'
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
-import { removeTempDir } from '../../fs/temp-dir'
 import { createDepthSetup } from '../blur-background/depth'
 import type { DepthRange } from '../blur-background/engine'
 import { setProgress } from '../common'
-import { runScratchDirPath } from '../tool-run-outputs'
-import { assertFrameLimit, expectedFrameCount, probeVideo, type VideoInfo } from '../video/frames'
-import { isVideoToolMockMode, mockDepthClip } from '../video/mock'
-import { copyOutput } from '../video/output'
+import { type VideoInfo } from '../video/frames'
+import { mockDepthClip } from '../video/mock'
 import { openRawEncoder, readRawFrames } from '../video/raw-frames'
-import { emitMockClipProgress } from '../video/raw-upscale'
+import { runScratchVideo } from '../video/scratch-run'
 import { depthBytesOf } from './map'
 import { grayFrame } from './rgb'
 
@@ -80,6 +75,8 @@ async function writeDepthScratch(params: DepthScratchParams): Promise<DepthScrat
     sourcePath,
     width: meta.width,
     height: meta.height,
+    color: meta.color,
+    fps: meta.fps,
     signal,
   })) {
     signal.throwIfAborted()
@@ -159,6 +156,7 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
     height: scratch.height,
     fps: meta.fps,
     audioCodec: meta.audioCodec,
+    color: meta.color,
     shouldKeepAudio: false,
     scaleTo,
     signal,
@@ -219,75 +217,26 @@ async function encodeDepthClip(params: EncodeDepthParams): Promise<void> {
  */
 export async function runDepthVideo(params: RunDepthVideoParams): Promise<ToolOutput> {
   const { id, runId, sourcePath, inputs, signal, tempRoot } = params
-  const meta = await probeVideo(sourcePath)
-  const totalFrames = expectedFrameCount(meta)
 
-  assertFrameLimit(totalFrames)
+  return runScratchVideo({
+    id,
+    runId,
+    sourcePath,
+    outName: 'depth.mp4',
+    label: TOOL_CATALOG.depth_map.label,
+    signal,
+    tempRoot,
+    mockClip: (meta) => {
+      const { width, height, durationSec, fps } = meta
 
-  let tempDir = runScratchDirPath(id)
+      return mockDepthClip({ width, height, durationSec, fps, container: 'mp4' })
+    },
+    process: async ({ meta, totalFrames, tempDir, outPath }) => {
+      const depthPath = path.join(tempDir, 'depth.f32')
+      const base = { id, sourcePath, meta, inputs, depthPath, signal }
+      const scratch = await writeDepthScratch({ ...base, totalFrames })
 
-  if (!isNil(tempRoot)) {
-    tempDir = path.join(tempRoot, `run-${id}`)
-  }
-
-  const tempOut = path.join(tempDir, 'depth.mp4')
-  const depthPath = path.join(tempDir, 'depth.f32')
-
-  await fs.mkdir(tempDir, { recursive: true })
-
-  try {
-    if (isVideoToolMockMode()) {
-      const clip = await mockDepthClip({
-        width: meta.width,
-        height: meta.height,
-        durationSec: meta.durationSec,
-        fps: meta.fps,
-        container: 'mp4',
-      })
-
-      await fs.copyFile(clip, tempOut)
-
-      await emitMockClipProgress({
-        totalFrames,
-        signal,
-        onProgress: (progress, etaSeconds) => {
-          return setProgress({ id, progress, etaSeconds })
-        },
-      })
-    } else {
-      const scratch = await writeDepthScratch({
-        id,
-        sourcePath,
-        meta,
-        inputs,
-        totalFrames,
-        depthPath,
-        signal,
-      })
-
-      await encodeDepthClip({
-        id,
-        outPath: tempOut,
-        sourcePath,
-        meta,
-        inputs,
-        scratch,
-        depthPath,
-        signal,
-      })
-    }
-
-    const file = await copyOutput({ source: tempOut, runId, tempRoot })
-
-    return {
-      file,
-      kind: 'video',
-      width: meta.width,
-      height: meta.height,
-      durationSec: meta.durationSec,
-      label: TOOL_CATALOG.depth_map.label,
-    }
-  } finally {
-    await removeTempDir(tempDir)
-  }
+      await encodeDepthClip({ ...base, outPath, scratch })
+    },
+  })
 }

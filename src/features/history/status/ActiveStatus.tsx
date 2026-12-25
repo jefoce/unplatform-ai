@@ -6,6 +6,7 @@ import { isNil } from 'lodash-es'
 import { GraceCancelSlot } from './GraceCancelSlot'
 import type { StatusView } from './status-view'
 import { StatusPill } from './StatusPill'
+import { StopRun } from './StopRun'
 import { usePillFit } from './use-pill-fit'
 
 interface ActiveStatusProps {
@@ -39,8 +40,12 @@ export function ActiveStatus(props: ActiveStatusProps) {
             notBefore={view.graceNotBefore}
             isLive={isLive}
             onCancel={view.onCancel}
+            isLocal={view.isLocal}
             isLabelVisible={fit === 'full'}
           />
+        )}
+        {view.canStop === true && !isNil(view.onCancel) && (
+          <StopRun onCancel={view.onCancel} isLabelVisible={fit === 'full'} />
         )}
       </div>
     </div>

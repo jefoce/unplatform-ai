@@ -5,7 +5,7 @@ import { create } from 'zustand'
 
 import { rootVersion } from '@/core/edits/version-tree'
 import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
-import { type HistoryItem, recordCoverVersion } from '@/lib/feed/output-items'
+import { type HistoryItem, recordCoverVersion } from '@/lib/feed/history-item'
 
 export interface ViewedVersion {
   recordId: string

@@ -2,7 +2,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { KEYCHAIN_MOVED_TOAST } from '@/core/keychain-copy'
+import {
+  KEYCHAIN_LEFTOVER_BUTTON_LABEL,
+  KEYCHAIN_LEFTOVER_TOAST,
+  KEYCHAIN_MOVED_TOAST,
+} from '@/core/keychain-copy'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
 import type { SecretStatus } from '@/core/types'
 import { KeysStorageSection } from '@/features/settings/KeysStorageSection'
@@ -73,6 +77,7 @@ function statusWith(overrides: Partial<SecretStatus> = {}): SecretStatus {
     storageChoice: 'system',
     os: 'darwin',
     fileWarning: null,
+    leftover: null,
     ...overrides,
   }
 }
@@ -176,5 +181,28 @@ describe('key storage switch', () => {
     expect(mocks.toastSuccess).not.toHaveBeenCalled()
     expect(screen.queryByText(/Moving keys/)).toBeNull()
     expect(radioWithName(/System keychain/).getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+describe('old key copies', () => {
+  it('names the old storage and removes the copies there', async () => {
+    mocks.switchSecretStorage.mockResolvedValue(statusWith({ loaded: true }))
+
+    render(
+      <KeysStorageSection
+        status={statusWith({ loaded: true, leftover: 'file' })}
+        isRetrying={false}
+        onRetry={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByText(/may still be in the local file/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: KEYCHAIN_LEFTOVER_BUTTON_LABEL }))
+
+    await waitFor(() => {
+      expect(mocks.toastSuccess).toHaveBeenCalledWith(KEYCHAIN_LEFTOVER_TOAST)
+    })
+
+    expect(mocks.switchSecretStorage).toHaveBeenCalledWith('system')
   })
 })

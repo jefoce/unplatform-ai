@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
+
 let dir = ''
 
 beforeEach(async () => {
@@ -46,6 +48,7 @@ describe('raw encoder failure', () => {
         height: 2,
         fps: 24,
         audioCodec: null,
+        color: SMALL_CLIP_COLOR,
         signal: new AbortController().signal,
       })
 

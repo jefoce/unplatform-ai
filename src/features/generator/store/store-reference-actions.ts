@@ -1,8 +1,7 @@
 'use client'
 
-import { uniq } from 'lodash-es'
-
 import { getPreset } from '@/core/presets'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 
 import { inputFromState } from './store-draft'
 import { clampReferenceDuration, kindCounts } from './store-helpers'
@@ -18,7 +17,7 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
   return {
     addReferences: (items) => {
       set((state) => {
-        const preset = getPreset(state.presetId)
+        const preset = presetForTab(getPreset(state.presetId), state.tab)
         const uploadsById = { ...state.uploadsById }
         const references = [...state.references]
         const counts = kindCounts(references, uploadsById)
@@ -52,23 +51,23 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
     },
     replaceReference: (id, upload) => {
       set((state) => {
-        const uploadsById = { ...state.uploadsById, [upload.id]: upload }
-        const index = state.references.indexOf(id)
+        // The slot is gone, or the upload already has its own slot.
+        const hasSlot = state.references.includes(id)
+        const isTaken = upload.id !== id && state.references.includes(upload.id)
 
-        const swapped = state.references.map((ref) => {
+        if (!hasSlot || isTaken) {
+          return state
+        }
+
+        const uploadsById = { ...state.uploadsById, [upload.id]: upload }
+
+        const references = state.references.map((ref) => {
           const nextRef = ref === id ? upload.id : ref
 
           return nextRef
         })
 
-        let candidates = swapped
-
-        if (index < 0) {
-          candidates = [...swapped, upload.id]
-        }
-
-        const references = uniq(candidates)
-        const preset = getPreset(state.presetId)
+        const preset = presetForTab(getPreset(state.presetId), state.tab)
 
         const duration = clampReferenceDuration({
           input: inputFromState({ ...state, references }),
@@ -85,7 +84,7 @@ export function createReferenceActions(set: GeneratorSetState): ReferenceActions
           return ref !== id
         })
 
-        const preset = getPreset(state.presetId)
+        const preset = presetForTab(getPreset(state.presetId), state.tab)
 
         const duration = clampReferenceDuration({
           input: inputFromState({ ...state, references }),

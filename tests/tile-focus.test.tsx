@@ -7,7 +7,7 @@ import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
-import type { HistoryItem } from '../src/lib/feed/output-items'
+import type { HistoryItem } from '../src/lib/feed/history-item'
 import { item, Observer } from './helpers/history'
 import { imageItemsOf, mixedImageItems } from './helpers/image-history'
 import { required } from './helpers/required'

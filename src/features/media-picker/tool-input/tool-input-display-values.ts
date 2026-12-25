@@ -1,7 +1,8 @@
 import { isNil } from 'lodash-es'
 
 import { editCoverRef } from '@/core/edits/edit-stack-types'
-import { editStackSummary, versionNumberFor } from '@/core/edits/version-tree'
+import { editStackSummary } from '@/core/edits/stack-summary'
+import { versionNumberFor } from '@/core/edits/version-tree'
 import { canCarryAlpha } from '@/core/media/media-kinds'
 import type { EditStack } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -10,7 +11,9 @@ import { type ToolRecordSource, type ToolUploadSource } from '@/core/schemas/too
 import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { mediaUrl, thumbUrl, uploadThumbUrl } from '@/lib/api/media-urls'
-import { type ImageGridItem, imageItems, videoItem } from '@/lib/feed/output-items'
+import { type ImageGridItem } from '@/lib/feed/history-item'
+import { imageItems } from '@/lib/feed/image-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 import type { ToolInputDisplay, ToolInputUpload } from './tool-input-display-types'
 

@@ -4,9 +4,10 @@ import { type ReactNode } from 'react'
 
 import { ReferenceButton } from '@/features/history/actions/ReferenceButton'
 import { FeedSection } from '@/features/history/list/FeedSection'
+import { GradePill } from '@/features/tools/GradePill'
 import { ToolsPill } from '@/features/tools/ToolsPill'
 import { imagePageKey } from '@/lib/api/images'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 
 import { useImageViewStore } from './image-view-store'
 import { WorkspaceIsland } from './WorkspaceIsland'
@@ -22,6 +23,7 @@ export function renderImageToolbar(item: HistoryItem): ReactNode {
   return (
     <div className="flex items-center gap-2">
       <ToolsPill item={item} kind="image" />
+      <GradePill item={item} />
       <ReferenceButton item={item} />
     </div>
   )

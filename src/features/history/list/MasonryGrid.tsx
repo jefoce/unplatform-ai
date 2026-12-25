@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { isEmpty, isNil, keyBy } from 'lodash-es'
 
-import { type HistoryItem, itemAspect } from '@/lib/feed/output-items'
+import { type HistoryItem, itemAspect } from '@/lib/feed/history-item'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 

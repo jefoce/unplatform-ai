@@ -3,15 +3,17 @@ import 'server-only'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { CatalogEntry, CatalogEntrySource } from '@/core/catalog'
-import { VIDEO_PRESETS } from '@/core/presets'
+import { EDIT_ONLY_VIDEO_PRESETS, VIDEO_PRESETS } from '@/core/presets'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { IMAGE_PRESETS } from '@/core/presets/image'
 import type { ImagePreset } from '@/core/presets/image/types'
+import { type VideoEditSupport, videoEditSupport } from '@/core/presets/video/edit'
 import type { VideoPreset } from '@/core/presets/video/types'
 import type { PricingInfo } from '@/core/pricing/types'
 import { providerDescriptor } from '@/core/providers/registry'
 
+import { allowsUncheckedEdit } from '../config/mock-mode'
 import { globalState } from '../global-state'
 import { loadLivePricing } from '../pricing/live'
 import { getImageProvider, getVideoProvider } from '../providers/registry'
@@ -47,7 +49,7 @@ export async function loadStaticEntries(): Promise<TtlLoadResult<CatalogEntry[]>
   await secretsReadyForRead()
 
   const [videoEntries, imageEntries] = await Promise.all([
-    Promise.all(VIDEO_PRESETS.map(buildEntry)),
+    Promise.all([...VIDEO_PRESETS, ...EDIT_ONLY_VIDEO_PRESETS].map(buildEntry)),
     Promise.all(IMAGE_PRESETS.map(buildImageEntry)),
   ])
 
@@ -81,12 +83,19 @@ async function buildEntry(preset: VideoPreset): Promise<CatalogEntry> {
     logDrift(preset, status.model)
   }
 
+  let edit: VideoEditSupport | undefined
+
+  if (!isNil(preset.edit) && (preset.edit.isChecked || allowsUncheckedEdit())) {
+    edit = videoEditSupport(preset, status.model)
+  }
+
   return {
     ...base,
     provider: binding.provider,
     status: status.status,
     reason: status.reason,
     source: STATIC_CATALOG_SOURCE,
+    edit,
   }
 }
 
@@ -116,7 +125,16 @@ function driftList(preset: VideoPreset, model: ProviderModel): string[] {
     ...missing({ label: 'frame', values: framesOf(preset), live: model.frameImages }),
     ...mismatch({ label: 'audio', isValue: preset.audio.supported, isLive: model.generatesAudio }),
     ...mismatch({ label: 'seed', isValue: preset.seed, isLive: model.hasSeed }),
+    ...mismatch({ label: 'edit', isValue: !isNil(preset.edit), isLive: canEditLive(model) }),
   ]
+}
+
+function canEditLive(model: ProviderModel): boolean | null {
+  if (isNil(model.tasks)) {
+    return null
+  }
+
+  return model.tasks.includes('edit')
 }
 
 interface MissingParams {

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { groupBy, isNil } from 'lodash-es'
 
 import { isNonEmptyString, isOneOf } from '@/core/guards'
 import type { RecordJob } from '@/core/schemas/generation-record'
@@ -28,7 +28,7 @@ import {
   recordErrorStatus,
   warnOverEstimate,
 } from './image-output-helpers'
-import { updateImage } from './image-record'
+import { updateImageStrict } from './image-record'
 
 interface SaveItemParams {
   record: ImageRecord
@@ -182,12 +182,16 @@ function recordJobOf(job: JobRef | undefined): RecordJob | undefined {
   return { id: job.jobId, submittedAt: job.submittedAt }
 }
 
-/** Writes one call's files, then merges its outputs into the record under the lock. */
+/**
+ * Writes one call's files, then merges its outputs into the record under the lock.
+ * The files go away only with a deleted record. Any other failure leaves them on disk, where
+ * the recovery picks them up.
+ */
 export async function saveOutcome(params: SaveOutcomeParams): Promise<void> {
   const { record, outcome, resolved } = params
   const written = await outcomesFor(record, outcome)
 
-  const saved = await updateImage(record.id, (current) => {
+  const saved = await updateImageStrict(record.id, (current) => {
     const job = current.job ?? recordJobOf(outcome.job)
     let merged = current
 
@@ -224,7 +228,7 @@ interface FinishImageParams {
 export async function finishImage(params: FinishImageParams): Promise<void> {
   const { id, resolved } = params
 
-  const saved = await updateImage(id, (current) => {
+  const saved = await updateImageStrict(id, (current) => {
     if (current.status !== 'saving') {
       return null
     }
@@ -248,23 +252,48 @@ export async function finishImage(params: FinishImageParams): Promise<void> {
 
   if (!isNil(saved)) {
     warnOverEstimate(saved)
-    releaseFinishedResult(saved)
+    releaseFinishedJobs(saved, resolved)
   }
 }
 
-/** Only a fully written completed or partial record loses its ComfyUI files. */
-function releaseFinishedResult(record: ImageRecord): void {
-  if (record.status !== 'completed' && record.status !== 'partial') {
-    return
+/** Every image this call was planned to return has its file on disk. */
+function isCallWritten(record: ImageRecord, call: CallOutcome): boolean {
+  if (!isNil(call.error)) {
+    return false
   }
 
-  const isWritten = record.outputs.every((output) => {
-    return output.status !== 'saved' || isNonEmptyString(output.file)
+  const written = record.outputs.filter((output) => {
+    return (
+      output.status === 'saved' &&
+      isNonEmptyString(output.file) &&
+      output.index >= call.start &&
+      output.index < call.start + call.count
+    )
   })
 
-  if (!isWritten) {
-    return
-  }
+  return written.length === call.count
+}
 
-  deleteFinishedResult({ record, kind: 'image' })
+/**
+ * Deletes a remote job only when all of its images are saved.
+ * A failed or missing image keeps the job, since the provider holds the only copy.
+ */
+function releaseFinishedJobs(record: ImageRecord, resolved: readonly CallOutcome[]): void {
+  const callsByJob = groupBy(resolved, (call) => {
+    return call.job?.jobId ?? ''
+  })
+
+  for (const calls of Object.values(callsByJob)) {
+    const job = recordJobOf(calls[0]?.job)
+
+    const isWritten = calls.every((call) => {
+      return isCallWritten(record, call)
+    })
+
+    if (isNil(job) || !isWritten) {
+      continue
+    }
+
+    deleteFinishedResult({ record: { ...record, job }, kind: 'image' })
+  }
 }

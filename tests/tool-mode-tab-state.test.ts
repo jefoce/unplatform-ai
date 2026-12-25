@@ -3,9 +3,9 @@ import { isNil } from 'lodash-es'
 import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
+import { toolDefaultInputs } from '@/core/tools/tool-option-specs'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { defaultToolInputs } from '@/features/shared/tool-bar-body'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { setWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
 const INPUT: ToolModeInput = {
@@ -17,7 +17,7 @@ const INPUT: ToolModeInput = {
 }
 
 function upscaleInputs() {
-  const inputs = defaultToolInputs('upscale')
+  const inputs = toolDefaultInputs('upscale')
 
   if (isNil(inputs)) {
     throw new Error('upscale has no default inputs')
@@ -27,20 +27,20 @@ function upscaleInputs() {
 }
 
 beforeEach(() => {
-  useToolModeStore.getState().exit()
+  useImageToolModeStore.getState().exit()
   useVideoToolModeStore.getState().exit()
 })
 
 describe('tool mode across tab switches', () => {
   it('keeps the image tool chip and options', () => {
-    useToolModeStore.getState().enter('upscale')
-    useToolModeStore.getState().setInput(INPUT)
-    useToolModeStore.getState().setInputs(upscaleInputs())
+    useImageToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().setInput(INPUT)
+    useImageToolModeStore.getState().setInputs(upscaleInputs())
 
     setWorkspaceTab('video')
     setWorkspaceTab('image')
 
-    const state = useToolModeStore.getState()
+    const state = useImageToolModeStore.getState()
 
     expect(state.toolKind).toBe('upscale')
     expect(state.input).toEqual(INPUT)

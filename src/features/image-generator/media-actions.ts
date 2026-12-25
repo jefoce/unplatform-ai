@@ -10,6 +10,7 @@ import {
   type ImageOutputParams,
   imageOutputUpload,
 } from '@/features/generator/media-actions'
+import { attachedText, type ReferenceOutcome } from '@/features/shared/reference-outcome'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
 import { imageCanAdd } from './image-picker'
@@ -78,20 +79,37 @@ function restoreMaskSnapshot(snapshot: MaskSnapshot): void {
 /**
  * Adds a copied output to the image draft, reporting the rule that blocked it.
  */
-async function applyImageDraftReference(upload: UploadItem, isQuiet = false): Promise<boolean> {
+export async function applyImageDraftReference(
+  upload: UploadItem,
+  isQuiet = false,
+): Promise<ReferenceOutcome> {
   const store = useImageGeneratorStore.getState()
+  const { references, uploadsById } = store
+
+  if (references.includes(upload.id)) {
+    store.upsertUploads([upload])
+
+    if (!isQuiet) {
+      toast.error(attachedText({ id: upload.id, references, uploadsById }))
+    }
+
+    return 'already-attached'
+  }
+
   const blocked = imageCanAdd(upload)
 
   if (!isNil(blocked)) {
-    toast.error(blocked)
+    if (!isQuiet) {
+      toast.error(blocked)
+    }
 
-    return false
+    return 'blocked'
   }
 
   const snapshot = maskSnapshotOf()
 
   if (!(await confirmMaskReplacedByReference())) {
-    return false
+    return 'cancelled'
   }
 
   store.addReferences([upload])
@@ -101,7 +119,7 @@ async function applyImageDraftReference(upload: UploadItem, isQuiet = false): Pr
       toast.success('Added as reference')
     }
 
-    return true
+    return 'added'
   }
 
   // A replaced mask keeps its undo toast even in a quiet batch.
@@ -114,25 +132,27 @@ async function applyImageDraftReference(upload: UploadItem, isQuiet = false): Pr
     },
   })
 
-  return true
+  return 'added'
 }
 
 /**
- * Copies an image output into uploads and adds it to the active workspace draft.
+ * Copies an image output into uploads and adds it to the draft of the workspace
+ * that was open at the call, also when the user moved on meanwhile.
  */
 export async function applyImageOutputReference(
   params: ImageOutputParams,
   isQuiet = false,
-): Promise<boolean> {
+): Promise<ReferenceOutcome> {
+  const tab = currentWorkspaceTab()
   const upload = await imageOutputUpload(params)
 
   if (isNil(upload)) {
-    return false
+    return 'failed'
   }
 
-  if (currentWorkspaceTab() === 'image') {
+  if (tab === 'image') {
     return applyImageDraftReference(upload, isQuiet)
   }
 
-  return applyUploadReference(upload, isQuiet)
+  return applyUploadReference(upload, { isQuiet })
 }

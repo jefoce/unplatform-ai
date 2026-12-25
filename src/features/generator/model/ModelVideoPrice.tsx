@@ -14,6 +14,11 @@ const PRICE_CLASSES = 'ml-auto shrink-0 text-xs whitespace-nowrap tabular-nums'
 interface ModelVideoPriceProps {
   preset: VideoPreset
   entry: CatalogEntry | null
+
+  /**
+   * True for an edit that bills the clip at the same rate on top of the result.
+   */
+  billsClip?: boolean
 }
 
 function videoRowPrice(params: ModelVideoPriceProps) {
@@ -59,7 +64,8 @@ export function ModelVideoPrice(props: ModelVideoPriceProps) {
   }
 
   const unit = price.isPerSecond ? 'second' : 'image'
-  const params = { usd: price.usd, isApproximate: price.isApproximate, unit } as const
+  const usd = props.billsClip === true ? price.usd * 2 : price.usd
+  const params = { usd, isApproximate: price.isApproximate, unit } as const
   const label = formatStartPriceLabel(params)
   const tone = price.discount > 0 ? 'text-accent' : 'text-fg-2'
 

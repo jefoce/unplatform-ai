@@ -7,10 +7,14 @@ import { useSWRConfig } from 'swr'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
 import { type UploadQueue, useUploadQueue } from '../uploads/use-upload-queue'
-import { closeMediaPicker, type PickerRequest, useMediaPickerStore } from './store'
+import { pickUpload } from './picker-run'
+import { type PickerRequest, useMediaPickerStore } from './store'
 
 interface UsePickerUploadParams {
   request: PickerRequest
+
+  /** An embedded picker is not in the store. It lives as long as its editor. */
+  isEmbedded: boolean
 }
 
 export interface PickerUpload {
@@ -42,13 +46,12 @@ function applyUploaded(request: PickerRequest, items: UploadItem[]): void {
     return
   }
 
-  request.mode.onPick(item)
-  closeMediaPicker()
+  pickUpload(request.mode, item)
 }
 
 /** Upload queue for the picker upload tile. */
 export function usePickerUpload(params: UsePickerUploadParams): PickerUpload {
-  const { request } = params
+  const { request, isEmbedded } = params
   const { mutate } = useSWRConfig()
 
   const refreshUploads = useCallback(() => {
@@ -65,16 +68,16 @@ export function usePickerUpload(params: UsePickerUploadParams): PickerUpload {
 
   const handleUploaded = useCallback(
     (items: UploadItem[]) => {
-      const stored = useMediaPickerStore.getState().request
+      refreshUploads()
 
-      if (!isNil(stored) && request !== stored) {
+      // Escape or another picker cancels the attach. The files stay in Uploads.
+      if (!isEmbedded && useMediaPickerStore.getState().request !== request) {
         return
       }
 
-      refreshUploads()
       applyUploaded(request, items)
     },
-    [refreshUploads, request],
+    [isEmbedded, refreshUploads, request],
   )
 
   const queue = useUploadQueue(handleUploaded)

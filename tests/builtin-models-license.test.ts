@@ -24,6 +24,9 @@ interface SourceNotice {
 interface SourceLicense {
   id: string
   url: string
+
+  /** Exact text of a license outside the SPDX list. */
+  file?: string
   notices?: SourceNotice[]
 }
 
@@ -33,6 +36,19 @@ interface SourceModel {
 }
 
 const SOURCES: readonly SourceModel[] = sources.models
+
+/** Reviewed licenses outside the SPDX list. A new one needs a line here. */
+const OWN_TEXT_IDS = ['supertonic-3']
+
+const OWN_LICENSE_IDS = SOURCES.filter((model) => {
+  return OWN_TEXT_IDS.includes(model.id)
+}).map((model) => {
+  return model.license.id
+})
+
+const SPDX_SOURCES = SOURCES.filter((model) => {
+  return !OWN_TEXT_IDS.includes(model.id)
+})
 
 function spdxUrlOf(id: string): string {
   return `https://spdx.org/licenses/${id}.html`
@@ -50,10 +66,29 @@ function sourceOf(id: string): SourceModel {
   return source
 }
 
+describe('license outside the SPDX list', () => {
+  it('pins its text and its link', () => {
+    for (const id of OWN_TEXT_IDS) {
+      const { license } = sourceOf(id)
+
+      expect(license.id).toMatch(/^LicenseRef-/u)
+      expect(license.file).toBe(`${id}-LICENSE.txt`)
+      expect(license.url).toMatch(/\/blob\/[0-9a-f]{40}\/LICENSE$/u)
+
+      const model = BUILTIN_MODELS.find((entry) => {
+        return entry.id === id
+      })
+
+      expect(model?.licenseUrl).toBe(license.url)
+      expect(model?.licenseNotice?.links).toContain(license.url)
+    }
+  })
+})
+
 describe('built-in model licenses', () => {
   it('uses an exact SPDX id in every source and builtin row', () => {
     const offenders = [
-      ...SOURCES.map((model) => {
+      ...SPDX_SOURCES.map((model) => {
         return `${model.id}: ${model.license.id}`
       }),
       ...BUILTIN_MODELS.map((model) => {
@@ -62,14 +97,14 @@ describe('built-in model licenses', () => {
     ].filter((line) => {
       const id = line.slice(line.indexOf(': ') + 2)
 
-      return !SPDX_KEYS.includes(id)
+      return !SPDX_KEYS.includes(id) && !OWN_LICENSE_IDS.includes(id)
     })
 
     expect(offenders).toEqual([])
   })
 
   it('links each source license to its SPDX page', () => {
-    const offenders = SOURCES.flatMap((model) => {
+    const offenders = SPDX_SOURCES.flatMap((model) => {
       if (model.license.url === spdxUrlOf(model.license.id)) {
         return []
       }
@@ -111,14 +146,14 @@ describe('built-in model licenses', () => {
     expect(modelLicense('BSD-3-Clause').id).toBe('BSD-3-Clause')
   })
 
-  it('shows the non-commercial notice on the GFPGAN pack only', () => {
+  it('shows a notice on the packs with extra terms only', () => {
     const withNotice = BUILTIN_MODELS.filter((model) => {
       return model.licenseNotice !== undefined
     }).map((model) => {
       return model.id
     })
 
-    expect(withNotice).toEqual(['gfpgan-1-4'])
+    expect(withNotice).toEqual(['gfpgan-1-4', 'supertonic-3'])
   })
 
   it('states the GFPGAN terms in the dialog and in sources.json', () => {

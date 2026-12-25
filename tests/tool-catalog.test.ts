@@ -18,6 +18,7 @@ describe('tool catalog', () => {
       'restore',
       'blur_background',
       'depth_map',
+      'grade',
       'mask',
     ])
 
@@ -27,6 +28,7 @@ describe('tool catalog', () => {
       'restore',
       'smooth_motion',
       'depth_map',
+      'grade',
     ])
   })
 

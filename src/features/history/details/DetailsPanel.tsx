@@ -8,13 +8,9 @@ import type { EditVersion } from '@/core/schemas/edit-stack'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus } from '@/core/types'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
-import {
-  type HistoryItem,
-  type ImageGridItem,
-  imageRecordSlots,
-  isVideoItem,
-  recordSlots,
-} from '@/lib/feed/output-items'
+import { type HistoryItem, type ImageGridItem, isVideoItem } from '@/lib/feed/history-item'
+import { imageRecordSlots, recordSlots } from '@/lib/feed/record-selectors'
+import { videoItem } from '@/lib/feed/video-item'
 
 import { DetailsActions } from './DetailsActions'
 import { DetailsPanelHeader } from './DetailsPanelHeader'
@@ -25,9 +21,11 @@ import { ImageActions } from './ImageActions'
 import { ImageSettings } from './ImageSettings'
 import { InputThumbs } from './InputThumbs'
 import { MaskCompositeDetail } from './MaskCompositeDetail'
+import { SceneRefButtons } from './SceneRefButtons'
 import { imageReferenceThumbItems, thumbItems } from './thumb-item'
 import { ToolDetails } from './ToolDetails'
 import { useEditStack } from './use-edit-stack'
+import { useEditVersionRecord } from './use-edit-version-record'
 import {
   maskDisplayItemOf,
   shownImageItem,
@@ -63,6 +61,16 @@ function panelClasses(isCompact: boolean): string {
 
 interface VideoBodyParams {
   record: GenerationRecord
+
+  /**
+   * Run whose prompt and settings show: the edit behind the viewed version, or the record.
+   */
+  shown: GenerationRecord
+
+  /**
+   * True while the run behind an edited version is not known.
+   */
+  isUnknown: boolean
   version: EditVersion | null
   isActive: boolean
   tool: ToolItemView | undefined
@@ -75,24 +83,28 @@ interface VideoBodyParams {
  * Prompt, inputs, settings and actions for one video record.
  */
 function videoBody(params: VideoBodyParams) {
-  const { record, version, isActive, isCompact, tool, isPlaceholder } = params
-  const { counts, slots } = recordSlots(record)
-  const plain = canonicalizePrompt(record.input.prompt, counts)
+  const { record, shown, isUnknown, version, isActive, isCompact, tool, isPlaceholder } = params
+  const hasInput = isNil(tool) && !isUnknown
+  const { counts, slots } = recordSlots(shown)
+  const plain = canonicalizePrompt(shown.input.prompt, counts)
 
   return (
     <>
       <div className="flex shrink-0 flex-col gap-3">
-        {isNil(tool) && (
+        {hasInput && (
           <DetailsPrompt
             plain={plain}
             counts={counts}
             slots={slots}
-            snapshot={record.inputsSnapshot}
+            snapshot={shown.inputsSnapshot}
           />
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
-        {isNil(tool) && <InputThumbs items={thumbItems(record)} />}
-        {isNil(tool) && <DetailsSettings record={record} />}
+        {hasInput && <InputThumbs items={thumbItems(shown)} />}
+        {hasInput && (
+          <SceneRefButtons recordId={shown.id} recordKind="video" snapshot={shown.inputsSnapshot} />
+        )}
+        {hasInput && <DetailsSettings record={shown} />}
       </div>
       <VersionList
         recordId={record.id}
@@ -104,6 +116,8 @@ function videoBody(params: VideoBodyParams) {
         <div data-details-footer="" className="mt-auto shrink-0">
           <DetailsActions
             record={record}
+            shown={shown}
+            isInputUnknown={isUnknown}
             version={version}
             isActive={isActive}
             onDeleted={params.onDeleted}
@@ -137,6 +151,11 @@ function imageBody(params: ImageBodyParams) {
         )}
         {!isNil(tool) && <ToolDetails tool={tool} />}
         {isNil(tool) && <InputThumbs items={imageReferenceThumbItems(shown.source)} />}
+        <SceneRefButtons
+          recordId={shown.recordId}
+          recordKind="image"
+          snapshot={shown.source.inputsSnapshot ?? {}}
+        />
         {isNil(tool) && <ImageSettings item={shown} />}
         {!isNil(shown.source.maskComposite) && (
           <MaskCompositeDetail report={shown.source.maskComposite} />
@@ -168,19 +187,37 @@ interface ImageBodyParams {
 interface BodyParams {
   item: HistoryItem
   version: EditVersion | null
+  editRecord: GenerationRecord | null
+  isUnknown: boolean
   isActive: boolean
   displayItem?: ImageGridItem | null
   onDeleted?: () => void
   isCompact?: boolean
 }
 
+/**
+ * Tool of a saved tool result, unless an edit made the version on show.
+ */
+function videoToolOf(
+  item: HistoryItem,
+  editRecord: GenerationRecord | null,
+): ToolItemView | undefined {
+  if (isNil(editRecord)) {
+    return item.tool
+  }
+
+  return undefined
+}
+
 function body(params: BodyParams) {
   if (isVideoItem(params.item)) {
     return videoBody({
       record: params.item.source,
+      shown: params.editRecord ?? params.item.source,
+      isUnknown: params.isUnknown,
       version: params.version,
       isActive: params.isActive,
-      tool: params.item.tool,
+      tool: videoToolOf(params.item, params.editRecord),
       isPlaceholder: !isNil(params.item.toolRunId),
       onDeleted: params.onDeleted,
       isCompact: params.isCompact,
@@ -228,6 +265,7 @@ export function DetailsPanel(props: DetailsPanelProps) {
   const isActive = isVideoItem(item) && isGenerationActiveStatus(item.source.status)
   const { tool } = item
   const viewedVersion = useViewedVersion(item)
+  const { record: editRecord, isUnknown } = useEditVersionRecord(viewedVersion)
 
   const maskView = useMaskVersionGeneration(
     item.recordId,
@@ -235,12 +273,17 @@ export function DetailsPanel(props: DetailsPanelProps) {
   )
 
   const displayItem = maskDisplayItemOf(maskView)
+  let headerItem: HistoryItem | null = displayItem
+
+  if (!isNil(editRecord)) {
+    headerItem = videoItem(editRecord)
+  }
 
   return (
     <div data-details-panel="" className={panelClasses(isCompact)}>
       <DetailsPanelHeader
         item={item}
-        displayItem={displayItem}
+        displayItem={headerItem}
         hasTopRightInset={hasTopRightInset}
       />
 
@@ -249,6 +292,8 @@ export function DetailsPanel(props: DetailsPanelProps) {
       {body({
         item,
         version: viewedVersion,
+        editRecord,
+        isUnknown,
         isActive,
         displayItem,
         onDeleted: props.onDeleted,

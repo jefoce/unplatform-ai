@@ -1,10 +1,7 @@
+import { readBlurPreviewRenders, resetBlurPreviewRenders } from '@/server/blur-preview-renders'
 import { isCustomEndpointMockMode } from '@/server/config/mock-mode'
 import { errorResponse, jsonError, jsonResponse } from '@/server/http'
 import { assertLocalRequest } from '@/server/request-guard'
-import {
-  readBlurPreviewRenders,
-  resetBlurPreviewRenders,
-} from '@/server/services/blur-preview-renders'
 
 export const dynamic = 'force-dynamic'
 

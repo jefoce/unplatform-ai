@@ -4,6 +4,7 @@ import type { MaskCapabilityTool } from '../../protocol/upai-masks'
 import type { Rule } from '../../provider-errors/types'
 import type { BindingBase } from '../common/binding'
 import type { PresetIcon } from '../common/icon'
+import type { LocalOptions } from '../common/local-options'
 import type { OutputSizes } from '../common/output-sizes'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 
@@ -120,6 +121,11 @@ export interface ImagePreset {
   aspectRatios: readonly string[]
   defaultAspectRatio: string
   outputSizes?: OutputSizes
+
+  /**
+   * LoRAs and saved mixes of a model on this Mac.
+   */
+  local?: LocalOptions
 
   /**
    * Real output when the provider default is `auto`. Square for GPT Image.

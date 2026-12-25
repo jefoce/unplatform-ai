@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { mapBackend } from './helpers/secrets-access'
 
-describe('moveStoredSecrets', () => {
-  it('moves every key and clears the old store', async () => {
-    const { moveStoredSecrets } = await import('@/server/secrets/move')
+describe('copyStoredSecrets', () => {
+  it('copies every key and leaves the old store alone', async () => {
+    const { copyStoredSecrets } = await import('@/server/secrets/move')
 
     const source = mapBackend({
       values: {
@@ -15,9 +15,12 @@ describe('moveStoredSecrets', () => {
 
     const target = mapBackend()
 
-    await moveStoredSecrets(source.backend, target.backend)
+    await copyStoredSecrets(source.backend, target.backend)
 
-    expect(Object.fromEntries(source.store)).toEqual({})
+    expect(Object.fromEntries(source.store)).toEqual({
+      OPENROUTER_API_KEY: 'key-one',
+      OPENROUTER_MANAGEMENT_KEY: 'key-two',
+    })
 
     expect(Object.fromEntries(target.store)).toEqual({
       OPENROUTER_API_KEY: 'key-one',
@@ -26,7 +29,7 @@ describe('moveStoredSecrets', () => {
   })
 
   it('keeps the old store when a target write fails', async () => {
-    const { moveStoredSecrets } = await import('@/server/secrets/move')
+    const { copyStoredSecrets } = await import('@/server/secrets/move')
 
     const source = mapBackend({
       values: {
@@ -46,7 +49,7 @@ describe('moveStoredSecrets', () => {
       await originalSet(name, value)
     }
 
-    await expect(moveStoredSecrets(source.backend, target.backend)).rejects.toThrow()
+    await expect(copyStoredSecrets(source.backend, target.backend)).rejects.toThrow()
 
     expect(Object.fromEntries(source.store)).toEqual({
       OPENROUTER_API_KEY: 'key-one',
@@ -57,9 +60,9 @@ describe('moveStoredSecrets', () => {
   })
 })
 
-describe('moveStoredSecrets verification and delete failures', () => {
+describe('copyStoredSecrets verification', () => {
   it('keeps the old store when target verification fails', async () => {
-    const { moveStoredSecrets } = await import('@/server/secrets/move')
+    const { copyStoredSecrets } = await import('@/server/secrets/move')
     const source = mapBackend({ values: { OPENROUTER_API_KEY: 'key-one' } })
     const target = mapBackend()
     let readCount = 0
@@ -76,14 +79,34 @@ describe('moveStoredSecrets verification and delete failures', () => {
       return values
     }
 
-    await expect(moveStoredSecrets(source.backend, target.backend)).rejects.toThrow()
+    await expect(copyStoredSecrets(source.backend, target.backend)).rejects.toThrow()
 
     expect(Object.fromEntries(source.store)).toEqual({ OPENROUTER_API_KEY: 'key-one' })
     expect(Object.fromEntries(target.store)).toEqual({})
   })
 
-  it('restores old entries when deleting from the old store fails', async () => {
-    const { moveStoredSecrets } = await import('@/server/secrets/move')
+  it('puts the target back on undo', async () => {
+    const { copyStoredSecrets } = await import('@/server/secrets/move')
+    const source = mapBackend({ values: { OPENROUTER_API_KEY: 'key-one' } })
+
+    const target = mapBackend({
+      values: { OPENROUTER_API_KEY: 'older-key', R2_BUCKET: 'old-bucket' },
+    })
+
+    const copy = await copyStoredSecrets(source.backend, target.backend)
+
+    await copy.undo()
+
+    expect(Object.fromEntries(target.store)).toEqual({
+      OPENROUTER_API_KEY: 'older-key',
+      R2_BUCKET: 'old-bucket',
+    })
+  })
+})
+
+describe('clearStoredSecrets', () => {
+  it('keeps deleting after one key fails and reports what is left', async () => {
+    const { clearStoredSecrets } = await import('@/server/secrets/move')
 
     const source = mapBackend({
       values: {
@@ -92,24 +115,42 @@ describe('moveStoredSecrets verification and delete failures', () => {
       },
     })
 
-    const target = mapBackend()
     const originalRemove = source.backend.remove
 
     source.backend.remove = async (name) => {
-      if (name === 'OPENROUTER_MANAGEMENT_KEY') {
+      if (name === 'OPENROUTER_API_KEY') {
         throw new Error('delete failed')
       }
 
       await originalRemove(name)
     }
 
-    await expect(moveStoredSecrets(source.backend, target.backend)).rejects.toThrow()
+    expect(await clearStoredSecrets(source.backend)).toBe(false)
+    expect(Object.fromEntries(source.store)).toEqual({ OPENROUTER_API_KEY: 'key-one' })
+  })
 
-    expect(Object.fromEntries(source.store)).toEqual({
-      OPENROUTER_API_KEY: 'key-one',
-      OPENROUTER_MANAGEMENT_KEY: 'key-two',
-    })
+  it('trusts the read back when a delete works but reports an error', async () => {
+    const { clearStoredSecrets } = await import('@/server/secrets/move')
+    const source = mapBackend({ values: { OPENROUTER_API_KEY: 'key-one' } })
+    const originalRemove = source.backend.remove
 
-    expect(Object.fromEntries(target.store)).toEqual({})
+    source.backend.remove = async (name) => {
+      await originalRemove(name)
+
+      throw new Error('timed out')
+    }
+
+    expect(await clearStoredSecrets(source.backend)).toBe(true)
+  })
+
+  it('reports leftovers when the read back fails', async () => {
+    const { clearStoredSecrets } = await import('@/server/secrets/move')
+    const source = mapBackend({ values: { OPENROUTER_API_KEY: 'key-one' } })
+
+    source.backend.getAll = async () => {
+      throw new Error('read failed')
+    }
+
+    expect(await clearStoredSecrets(source.backend)).toBe(false)
   })
 })

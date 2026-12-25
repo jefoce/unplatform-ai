@@ -1,10 +1,10 @@
 import { isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
 
+import type { PanelKind } from './panel-kind'
 import { useToolPanelRequestStore } from './tool-panel-request'
 
 interface OpenToolPanelParams {
@@ -12,7 +12,7 @@ interface OpenToolPanelParams {
   kind: RecordKind
   recordId: string
   versionId: string | null
-  tool: ToolKind
+  tool: PanelKind
 }
 
 /**

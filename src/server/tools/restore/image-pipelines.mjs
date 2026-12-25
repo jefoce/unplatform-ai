@@ -5,14 +5,8 @@ import { rgbBuffer, rgbBytes } from '../onnx/image-bytes.mjs'
 import { resizeRaw } from '../onnx/image-decode.mjs'
 import { axisWeights, blendTiles, planTiles } from '../onnx/tiling.mjs'
 import { colorizeRgba } from './color-lab.mjs'
-import {
-  detectionInput,
-  detectFaces,
-  faceBounds,
-  faceMask,
-  isLargeEnough,
-  scaleFace,
-} from './face-detect.mjs'
+import { faceBounds, isLargeEnough, scaleFace } from './face-box.mjs'
+import { detectionInput, detectFaces, faceMask } from './face-detect.mjs'
 import {
   FFHQ_TEMPLATE,
   invertSimilarity,

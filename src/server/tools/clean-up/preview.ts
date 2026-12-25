@@ -9,7 +9,6 @@ import { cleanUpSizeLimitMessage, isCleanUpSizeAllowed } from '@/core/edits/tool
 import { isOneOf } from '@/core/guards'
 import { CLEAN_UP_ENGINES, type CleanUpEngine, type CleanUpEngineId } from '@/core/tools/clean-up'
 import {
-  type CleanUpApplyRequest,
   type CleanUpApplyResponse,
   CleanUpApplyResponseSchema,
   type CleanUpCancelRequest,
@@ -24,7 +23,6 @@ import { readMaskPng } from '../../mask-files'
 import { readMaskRaw } from '../mask/pixels'
 import { resolveSource } from '../source'
 import { runLocalToolPreview } from '../tool-local-task'
-import { applyUploadPreview } from './apply-upload'
 import { appendCleanUpVersion, builtinResult } from './run'
 import {
   type CleanUpSession,
@@ -163,8 +161,8 @@ export async function runCleanUpPreview(params: RunPreviewParams): Promise<Clean
   })
 }
 
-interface ApplyPreviewParams {
-  request: CleanUpApplyRequest
+interface ApplyWorkingParams {
+  working: CleanUpWorking
   signal?: AbortSignal
 }
 
@@ -188,29 +186,12 @@ async function holdApplyForE2e(): Promise<void> {
 }
 
 /**
- * Stores the visible preview result as one version, then drops its
- * working folder.
+ * Stores a preview result as one version of its record, then drops the working folder.
  */
-export async function applyCleanUpPreview(
-  params: ApplyPreviewParams,
+export async function applyCleanUpWorking(
+  params: ApplyWorkingParams,
 ): Promise<CleanUpApplyResponse> {
-  const { request, signal } = params
-
-  signal?.throwIfAborted()
-
-  const working = await readCleanUpWorking(request.workingToken)
-
-  if (isNil(working)) {
-    throw new HttpError(404, 'Preview not found')
-  }
-
-  if (working.session.recordId === '') {
-    const response = await applyUploadPreview({ working, engine: request.engine ?? 'fast' })
-
-    await removeCleanUpSession(working.sessionId)
-
-    return response
-  }
+  const { working, signal } = params
 
   const source = cleanUpSourceOfSession(working.session)
   const data = await fs.readFile(working.file)

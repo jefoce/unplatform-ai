@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 /**
  * One history image and the version the picker selected.

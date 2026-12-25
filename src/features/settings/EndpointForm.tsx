@@ -20,6 +20,7 @@ import {
 import { EndpointIdentityFields } from './EndpointIdentityFields'
 import { EndpointPriceField } from './EndpointPriceField'
 import { EndpointTestResult } from './EndpointTestResult'
+import { PackInstallPanel } from './PackInstallPanel'
 
 interface EndpointFormProps {
   row: EndpointRowDraft
@@ -56,6 +57,7 @@ export function EndpointForm(props: EndpointFormProps) {
   const urlMessage = urlError(row.baseUrl)
   const sameBadge = sameInstanceBadge(row, rows)
   const token = tokenHint(row)
+  const isPackNeeded = row.test?.isPackMissing === true
 
   const handleUrlChange = (event: ChangeEvent<HTMLInputElement>) => {
     props.onChange(row.key, { baseUrl: event.target.value })
@@ -121,6 +123,7 @@ export function EndpointForm(props: EndpointFormProps) {
           <EndpointTestResult test={row.test} />
         </div>
       </div>
+      {isPackNeeded && <PackInstallPanel baseUrl={row.baseUrl} onInstalled={handleTest} />}
     </div>
   )
 }

@@ -21,6 +21,7 @@ const KeyDataSchema = z
   .object({
     limit: z.number().nullish(),
     limit_remaining: z.number().nullish(),
+    expires_at: z.string().nullish(),
     usage_daily: z.number().nullish(),
     usage_monthly: z.number().nullish(),
   })
@@ -69,13 +70,21 @@ async function loadAccount(
       message = OPENROUTER_UNREACHABLE_REASON
     }
 
-    const account = withError({ previous, message, isReachable: !isUnreachable })
+    const account = withError({
+      previous,
+      message,
+      isReachable: !isUnreachable,
+      isKeyRefused: error instanceof KeyRefusedError,
+    })
 
     logAccount(account)
 
     return { value: account, isOk: false }
   }
 }
+
+/** The key that was sent is not valid. Reaches `loadAccount` only from the API key. */
+class KeyRefusedError extends Error {}
 
 interface LoadedAccount {
   account: ProviderAccount
@@ -91,19 +100,7 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
     throw new Error('OpenRouter key is not set. Open Settings.')
   }
 
-  const keyInfo = await fetchKey(key)
-
-  const info: ProviderAccount = {
-    balance: null,
-    keyLimitRemaining: keyInfo.limit_remaining ?? null,
-    keyLimit: keyInfo.limit ?? null,
-    usageDaily: keyInfo.usage_daily ?? null,
-    usageMonthly: keyInfo.usage_monthly ?? null,
-    source: 'key',
-    fetchedAt,
-    isReachable: true,
-    error: null,
-  }
+  const info = accountOf(await fetchKey(key), fetchedAt)
 
   const managementKey = getSecret('OPENROUTER_MANAGEMENT_KEY')
 
@@ -135,6 +132,22 @@ async function loadCredits(previous: ProviderAccount | undefined): Promise<Loade
   }
 }
 
+function accountOf(key: KeyData, fetchedAt: string): ProviderAccount {
+  return {
+    balance: null,
+    keyLimitRemaining: key.limit_remaining ?? null,
+    keyLimit: key.limit ?? null,
+    keyExpiresAt: key.expires_at ?? null,
+    usageDaily: key.usage_daily ?? null,
+    usageMonthly: key.usage_monthly ?? null,
+    source: 'key',
+    fetchedAt,
+    isReachable: true,
+    isKeyRefused: false,
+    error: null,
+  }
+}
+
 async function fetchKey(key: string): Promise<KeyData> {
   const parsed = KeySchema.safeParse(await getJson(`${BASE_URL}/api/v1/key`, key))
 
@@ -162,6 +175,10 @@ async function getJson(url: string, key: string): Promise<unknown> {
     signal: AbortSignal.timeout(FETCH_TIMEOUTS.meta),
   })
 
+  if (res.status === 401) {
+    throw new KeyRefusedError(`OpenRouter 401 ${res.statusText}`)
+  }
+
   if (!res.ok) {
     throw new Error(`OpenRouter ${res.status} ${res.statusText}`)
   }
@@ -182,13 +199,14 @@ interface WithErrorParams {
   previous: ProviderAccount | undefined
   message: string
   isReachable: boolean
+  isKeyRefused: boolean
 }
 
 function withError(params: WithErrorParams): ProviderAccount {
-  const { previous: last, message, isReachable } = params
+  const { previous: last, message, isReachable, isKeyRefused } = params
 
   if (!isNil(last)) {
-    return { ...last, error: message, isReachable }
+    return { ...last, error: message, isReachable, isKeyRefused }
   }
 
   const fetchedAt = new Date().toISOString()
@@ -197,11 +215,13 @@ function withError(params: WithErrorParams): ProviderAccount {
     balance: null,
     keyLimitRemaining: null,
     keyLimit: null,
+    keyExpiresAt: null,
     usageDaily: null,
     usageMonthly: null,
     source: 'none',
     fetchedAt,
     isReachable,
+    isKeyRefused,
     error: message,
   }
 }

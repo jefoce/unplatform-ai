@@ -14,4 +14,5 @@ export const VIDEO_MENU_LABELS = [
   'Restore',
   'Smooth motion',
   'Depth map',
+  'Voice, music, effects',
 ]

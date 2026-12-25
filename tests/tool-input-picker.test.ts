@@ -9,8 +9,10 @@ import {
 } from '@/features/media-picker/tool-input/tool-input-picker'
 import { getEditStack } from '@/lib/api/edits'
 
-vi.mock('@/features/media-picker/picker/store', () => {
-  return { openMediaPicker: vi.fn() }
+vi.mock('@/features/media-picker/picker/store', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+
+  return { ...actual, openMediaPicker: vi.fn() }
 })
 
 vi.mock('@/features/media-picker/picker/anchors', () => {

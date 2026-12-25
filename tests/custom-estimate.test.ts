@@ -136,8 +136,8 @@ vi.mock('@/server/uploads/uploads', () => {
 
 vi.mock('@/server/repos/generations', () => {
   return {
-    getActiveCount: async () => {
-      return 0
+    listActiveGenerations: () => {
+      return Promise.resolve([])
     },
     listGenerations: async () => {
       return []

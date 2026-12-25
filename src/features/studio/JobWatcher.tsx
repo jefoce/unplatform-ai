@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from 'react'
 import { uniqBy } from 'lodash-es'
 
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
+import { useEditRunWatch } from '@/features/history/edit-runs/use-edit-run-watch'
 import { HistoryContext, useHistory } from '@/features/history/list/use-history'
 import { JobsImageRecordsContext } from '@/features/history/list/use-jobs'
 import { useJobNotifications } from '@/features/history/status/use-job-notifications'
@@ -29,6 +30,7 @@ export function JobWatcher(props: JobWatcherProps) {
   useMaskVersionEditRequest()
   useUseMaskRequest()
   useMaskRunWatch()
+  useEditRunWatch(history.activeCount)
 
   const watchedImages = useMemo(() => {
     return uniqBy([...watch.records, ...imageRecords], 'id')

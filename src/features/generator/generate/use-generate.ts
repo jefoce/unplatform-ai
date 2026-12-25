@@ -4,13 +4,16 @@ import { useCallback, useRef, useState } from 'react'
 import { isEmpty, isNil, omit } from 'lodash-es'
 import { toast } from 'sonner'
 
-import { CATALOG_MISSING_REASON } from '@/core/catalog'
-import { inputForSubmit, normalizeForPreset } from '@/core/normalize-input'
+import { missingModelReason } from '@/core/catalog'
+import { inputForSubmit } from '@/core/input-for-submit'
+import { normalizeForPreset } from '@/core/normalize-input'
 import { findPreset, getPreset } from '@/core/presets'
 import { primaryBinding } from '@/core/presets/common/bindings'
+import { errorRulesOf } from '@/core/presets/custom/errors'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { ProviderKindId } from '@/core/providers/types'
 import { openSettings } from '@/features/settings/settings-store'
+import { confirmMlxMemory, isMlxPreset } from '@/features/shared/confirm-mlx-memory'
 import { requestNotifications } from '@/features/shared/request-notifications'
 import { refreshCredits } from '@/lib/api/credits'
 import { freshPresetReason } from '@/lib/api/endpoints-status'
@@ -74,7 +77,7 @@ function recordErrorEntry(params: RecordErrorParams): FriendlyError {
 
   return submitErrorEntry({
     error: new Error(error ?? 'Submit failed'),
-    rules: preset?.errors ?? [],
+    rules: errorRulesOf({ provider, presetId, own: preset?.errors }),
     provider,
     fallback: 'Submit failed',
   })
@@ -108,6 +111,13 @@ function notifyStarted(recordId: string): void {
   })
 }
 
+/** Shows why the draft cannot start and returns the error to keep with it. */
+function refusedDraft(reason: string): StoredError {
+  toast.error(reason)
+
+  return { draftKey: currentDraftKey(), error: plainError(reason) }
+}
+
 /**
  * Submits the draft, refreshes generation lists and credits. Returns the
  * record id.
@@ -136,8 +146,7 @@ export function useGenerate(options: GenerateOptions = {}) {
       const fresh = await freshPresetReason(state.presetId)
 
       if (!isNil(fresh)) {
-        setStoredError({ draftKey: currentDraftKey(), error: plainError(fresh) })
-        toast.error(fresh)
+        setStoredError(refusedDraft(fresh))
 
         return
       }
@@ -145,12 +154,7 @@ export function useGenerate(options: GenerateOptions = {}) {
       const preset = findPreset(state.presetId)
 
       if (isNil(preset)) {
-        setStoredError({
-          draftKey: currentDraftKey(),
-          error: plainError(CATALOG_MISSING_REASON),
-        })
-
-        toast.error(CATALOG_MISSING_REASON)
+        setStoredError(refusedDraft(missingModelReason(state.presetId)))
 
         return
       }
@@ -169,6 +173,11 @@ export function useGenerate(options: GenerateOptions = {}) {
       requestNotifications()
 
       const input = inputForSubmit(normalized.input)
+
+      if (isMlxPreset(input.presetId) && !(await confirmMlxMemory(input))) {
+        return
+      }
+
       const record = await createGeneration(input, newIdempotencyKey())
 
       resultId.current = record.id
@@ -195,10 +204,12 @@ export function useGenerate(options: GenerateOptions = {}) {
     } catch (caught) {
       const preset = getPreset(useGeneratorStore.getState().presetId)
 
+      const { provider } = primaryBinding(preset)
+
       const entry = submitErrorEntry({
         error: caught,
-        rules: preset.errors,
-        provider: primaryBinding(preset).provider,
+        rules: errorRulesOf({ provider, presetId: preset.id, own: preset.errors }),
+        provider,
         fallback: 'Request failed',
       })
 

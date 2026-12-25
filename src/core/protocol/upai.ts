@@ -5,6 +5,7 @@ import { z } from 'zod'
 
 import { SEED_MAX } from '../constants'
 import { isOneOf, isRecord } from '../guards'
+import { LocalLoraSchema } from '../schemas/local-run'
 import { UpaiCountSchema } from './upai-count'
 import { UpaiMasksSchema } from './upai-masks'
 import { UpaiJobOutputSchema, UpaiRestoreLabelSchema, UpaiToolOptionSchema } from './upai-tools'
@@ -129,6 +130,9 @@ export const UpaiFramesSchema = z
     end: z.boolean(),
     start_required: z.boolean(),
     end_required: z.boolean(),
+
+    /** One audio file the clip is made to, sent as an `audio_url` reference beside the frames. */
+    audio: z.boolean().optional(),
   })
   .loose()
 
@@ -140,6 +144,9 @@ export const UpaiDurationSchema = z
     max: z.number(),
     default: z.number(),
     step: z.number(),
+
+    /** False when the workflow never uses the length. Packs before 0.2.1 leave it out. */
+    adjustable: z.boolean().optional(),
   })
   .loose()
 
@@ -154,6 +161,21 @@ export type UpaiFrameRule = z.infer<typeof UpaiFrameRuleSchema>
 export const UpaiSizeMapSchema = z.record(z.string(), z.record(z.string(), z.string()))
 
 export type UpaiSizeMap = z.infer<typeof UpaiSizeMapSchema>
+
+/** A LoRA the server can apply to this model. */
+const UpaiLoraSchema = z
+  .object({ id: z.string(), name: z.string(), trigger: z.string().nullable().default(null) })
+  .loose()
+
+/** A saved mix the client can offer in one click. The server applies its other settings. */
+const UpaiPresetSchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    resolution: z.string().nullable(),
+    loras: z.array(LocalLoraSchema),
+  })
+  .loose()
 
 export const UpaiCapabilitiesSchema = z
   .object({
@@ -177,6 +199,8 @@ export const UpaiCapabilitiesSchema = z
     masks: UpaiMasksSchema.optional(),
     tool_options: z.array(UpaiToolOptionSchema).optional(),
     restore: UpaiRestoreLabelSchema.optional(),
+    loras: z.array(UpaiLoraSchema).optional(),
+    presets: z.array(UpaiPresetSchema).optional(),
   })
   .loose()
 
@@ -203,6 +227,7 @@ export const UpaiModelSchema = z
     pricing: UpaiPricingSchema,
     capabilities: UpaiCapabilitiesSchema,
     workflow: UpaiWorkflowSchema.nullish(),
+    icon: z.string().optional(), // Brand icon key. Only the MLX engine sends one.
     role: z.string().optional(), // Present only on tool models.
     input_kind: z.string().optional(), // Present only on tool models.
     output_kind: z.string().optional(), // Present only on tool models.

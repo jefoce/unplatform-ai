@@ -1,5 +1,7 @@
 'use client'
 
+import { useRef } from 'react'
+import { isNil } from 'lodash-es'
 import { Eraser } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -9,13 +11,15 @@ import { confirmAction } from '@/ui/confirm'
 import { CONTROL_SQUARE_CLASSES } from '@/ui/control-size'
 import { Tooltip } from '@/ui/Tooltip'
 
-import { CLEAR_UNDO_MS, type ClearDraftUndo } from './clear-draft'
+import { CLEAR_UNDO_MS, type ClearedDraft } from './clear-draft'
+
+type ToastId = ReturnType<typeof toast>
 
 type ClearDraftVariant = 'ghost' | 'bar'
 
 interface ClearDraftButtonProps {
   isDisabled: boolean
-  onClear: () => ClearDraftUndo
+  onClear: () => ClearedDraft
   variant?: ClearDraftVariant
 }
 
@@ -28,12 +32,22 @@ const VARIANTS = {
 export function ClearDraftButton(props: ClearDraftButtonProps) {
   const { isDisabled, variant = 'ghost' } = props
 
-  const clearWithUndo = (): void => {
-    const undo = props.onClear()
+  const toastRef = useRef<ToastId | null>(null)
 
-    toast('Cleared', {
+  const clearWithUndo = (): void => {
+    const { undo, finalize } = props.onClear()
+
+    // Only the last clear can be undone, so its offer replaces the one before.
+    if (!isNil(toastRef.current)) {
+      toast.dismiss(toastRef.current)
+    }
+
+    // The toast stays longer while hovered, so its end and not a timer closes the offer.
+    toastRef.current = toast('Cleared', {
       duration: CLEAR_UNDO_MS,
       action: { label: 'Undo', onClick: undo },
+      onAutoClose: finalize,
+      onDismiss: finalize,
     })
   }
 

@@ -1,0 +1,65 @@
+{
+  "source": "https://openrouter.ai/api/v1/videos/models",
+  "readAt": "2026-12-23",
+  "data": [
+    {
+      "id": "meta/muse-video-2",
+      "supported_tasks": [
+        "generate",
+        "edit",
+        "extend"
+      ],
+      "pricing_skus": {
+        "video_input_seconds": "0.08",
+        "video_output_seconds_720p": "0.08"
+      }
+    },
+    {
+      "id": "alibaba/happywan",
+      "supported_tasks": [
+        "generate",
+        "edit",
+        "extend"
+      ],
+      "pricing_skus": {
+        "duration_seconds_480p": "0.05",
+        "duration_seconds_720p": "0.1",
+        "duration_seconds_1080p": "0.2",
+        "input_video_seconds_480p": "0.05",
+        "input_video_seconds_720p": "0.1",
+        "input_video_seconds_1080p": "0.2"
+      }
+    },
+    {
+      "id": "google/gemini-omni-1.2-flash",
+      "supported_tasks": [
+        "generate",
+        "edit",
+        "extend"
+      ],
+      "pricing_skus": {
+        "duration_seconds_with_audio": "0.104256",
+        "duration_seconds_with_audio_4k": "0.208512",
+        "duration_seconds_with_audio_360p": "0.023172",
+        "duration_seconds_with_audio_720p": "0.069504"
+      }
+    },
+    {
+      "id": "black-forest-labs/flux-video-edit",
+      "supported_tasks": [
+        "edit"
+      ],
+      "pricing_skus": {
+        "cents_per_second_output": "3"
+      }
+    },
+    {
+      "id": "runway/aleph-2",
+      "supported_tasks": null,
+      "pricing_skus": {
+        "cents_per_second_output": "28",
+        "minimum_cents_per_generation": "56"
+      }
+    }
+  ]
+}

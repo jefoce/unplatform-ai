@@ -32,6 +32,19 @@ export function r2Config(): S3StoreConfig | null {
     return null
   }
 
+  return r2StoreConfig({ accountId, bucket, accessKeyId, secretAccessKey })
+}
+
+export interface R2Credentials {
+  accountId: string
+  bucket: string
+  accessKeyId: string
+  secretAccessKey: string
+}
+
+export function r2StoreConfig(credentials: R2Credentials): S3StoreConfig {
+  const { accountId, bucket, accessKeyId, secretAccessKey } = credentials
+
   return {
     endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
     region: 'auto',

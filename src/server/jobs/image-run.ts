@@ -11,7 +11,7 @@ import { graceDelayMs } from '@/core/submit-state'
 import type { Dict } from '@/core/utility-types'
 
 import { findImagePresetAny } from '../catalog/model-catalog'
-import { instanceLimiter } from '../health/instance-limiter'
+import { instanceImageLimiter } from '../health/instance-limiter'
 import type { EncodedImage } from '../media/image-cache'
 import { encodeImages } from '../media/image-data-url'
 import { missingPresetError, submitQueueKeyOf } from '../providers/custom/record-instance'
@@ -25,14 +25,14 @@ import { type CallOutcome, plannedCalls, type PreparedImage, submitCall } from '
 import { finishImage, saveOutcome } from './image-outputs'
 import { recoverFailedSaving } from './image-reconcile'
 import { failImage, updateImage } from './image-record'
-import { isImageSubmitStopped, setImageSubmitStage } from './image-submit-queue'
+import { imageStopSignal, isImageSubmitStopped, setImageSubmitStage } from './image-submit-queue'
 import type { SubmitOutcome } from './submit-queue-factory'
 
 const LIMIT_BYTES = MAX_REQUEST_MB * 1024 * 1024 - REQUEST_RESERVE_MB * 1024 * 1024
 
 const openrouterLimiter = createLimiter('imageSubmitCalls', IMAGE_SUBMIT_PARALLEL)
 
-/** Custom calls share one limiter per pack instance. */
+/** Custom runs share one limiter per pack instance. The adapter limits the submit itself. */
 function limiterFor(record: ImageRecord): Limiter {
   const key = submitQueueKeyOf(record)
 
@@ -42,7 +42,7 @@ function limiterFor(record: ImageRecord): Limiter {
 
   const instanceKey = key.slice('custom:'.length)
 
-  return instanceLimiter(instanceKey)
+  return instanceImageLimiter(instanceKey)
 }
 
 /** Encodes references, then runs every planned call. Partial results are kept. */
@@ -152,7 +152,7 @@ async function beginSending(id: string): Promise<PreparedImage | null> {
       })
     }
 
-    return { record: saved, preset, references, masks: prepared.masks, prompt: prepared.prompt }
+    return { record: saved, preset, references, ...prepared, stopSignal: imageStopSignal() }
   })
 }
 
@@ -205,12 +205,15 @@ async function sendAll(prepared: PreparedImage, signal?: AbortSignal): Promise<v
   }
 }
 
-/** Persists each call as soon as it resolves, so a crash keeps paid outputs. */
+/**
+ * Persists each call as soon as it resolves, so a crash keeps paid outputs.
+ * A failed save waits for the other calls first, so recovery never races a paid image.
+ */
 async function runCalls(prepared: PreparedImage): Promise<CallOutcome[]> {
   const calls = plannedCalls(prepared.record, prepared.preset)
   const resolved: CallOutcome[] = []
 
-  await Promise.all(
+  const settled = await Promise.allSettled(
     calls.map((call) => {
       return limiterFor(prepared.record).run(async () => {
         const outcome = await submitCall({ prepared, call })
@@ -221,6 +224,14 @@ async function runCalls(prepared: PreparedImage): Promise<CallOutcome[]> {
       })
     }),
   )
+
+  const failed = settled.find((result) => {
+    return result.status === 'rejected'
+  })
+
+  if (!isNil(failed)) {
+    throw failed.reason
+  }
 
   return resolved
 }

@@ -13,6 +13,7 @@ import { IMAGE_BACKGROUNDS, IMAGE_COMPLEXITIES, IMAGE_QUALITIES } from '../prese
 import { PRICE_UNITS } from '../pricing/types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { ToolOriginSchema } from '../tools/tool-origin'
+import { AttachedToSchema } from './attached-to'
 import { EditsSummarySchema } from './edit-stack'
 import {
   InputSnapshotSchema,
@@ -21,6 +22,7 @@ import {
   RecordPresetSchema,
   RecordSubmitSchema,
 } from './generation-record'
+import { LocalRunSchema } from './local-run'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
 import { storedEnum } from './stored-enum'
@@ -107,6 +109,7 @@ export const ImageInputSchema = z.object({
   maskDoc: MaskDocValueSchema.nullable().optional(),
   maskFrame: MaskFrameSchema.optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
+  local: LocalRunSchema.nullish(),
 })
 
 const StoredImageMaskModeSchema = z.object({
@@ -152,6 +155,7 @@ export const StoredImageInputSchema = z.object({
   maskDoc: MaskDocValueSchema.nullable().optional(),
   maskFrame: StoredMaskFrameSchema.optional(),
   seed: z.number().int().min(0).max(SEED_MAX).nullable(),
+  local: LocalRunSchema.nullish(),
 })
 
 export type ImageInput = z.infer<typeof ImageInputSchema>
@@ -251,17 +255,6 @@ const MaskDebugSchema = z.object({
 export type MaskDebug = z.infer<typeof MaskDebugSchema>
 
 /**
- * Source record and version a mask run wrote its result into.
- * The record stays for billing but never becomes a History card.
- */
-const AttachedToSchema = z.object({
-  recordId: z.string().min(1),
-  versionId: z.string().min(1),
-})
-
-export type AttachedTo = z.infer<typeof AttachedToSchema>
-
-/**
  * One image generation stored in `images/<uuid>.json`.
  */
 export const ImageRecordSchema = z.object({
@@ -284,6 +277,16 @@ export const ImageRecordSchema = z.object({
   job: RecordJobSchema.optional(),
   outputs: z.array(ImageOutputSchema),
   seedUsed: z.number().nullable(),
+
+  /**
+   * Live percent of a run on this Mac. Added to responses, never stored.
+   */
+  runPercent: z.number().min(0).max(100).optional(),
+
+  /**
+   * Runs on this Mac that go first while this one waits. Added to responses, never stored.
+   */
+  queueAhead: z.number().int().min(0).optional(),
 
   /**
    * True when the requested seed is kept on regenerate.

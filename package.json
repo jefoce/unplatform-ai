@@ -1,6 +1,6 @@
 {
   "name": "unplatform-ai",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
@@ -69,6 +69,7 @@
     "sonner": "^2.0.8",
     "swr": "^2.5.1",
     "tailwind-merge": "^3.7.0",
+    "three": "^0.188.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.15"
   },
@@ -82,6 +83,7 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.187.0",
     "ajv": "^8.20.0",
     "dependency-cruiser": "^18.7.0",
     "eslint": "^9",

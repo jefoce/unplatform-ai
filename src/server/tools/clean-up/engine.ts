@@ -3,7 +3,7 @@ import 'server-only'
 import { isNil } from 'lodash-es'
 
 import { MAX_IMAGE_PIXELS } from '@/core/constants'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../../media/sharp'
 import { dilateMask } from '../mask/dilate'

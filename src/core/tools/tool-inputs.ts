@@ -138,6 +138,16 @@ export const BlurBackgroundToolInputSchema = z
   })
   .strict()
 
+/**
+ * Grade keeps only its strength here. The other settings sit in the `grade` field beside
+ * the inputs, because 0.6.1 refuses a record whose inputs it does not know.
+ */
+const GradeToolInputSchema = z
+  .object({
+    strength: z.number().min(0).max(100),
+  })
+  .strict()
+
 export const SmoothMotionToolInputSchema = z
   .object({
     mode: SmoothMotionModeSchema,
@@ -195,4 +205,6 @@ export const ToolInputSchemaByRole = {
   smooth_motion: SmoothMotionToolInputSchema,
   depth_map: DepthMapToolInputSchema,
   depth_map_video: DepthMapToolInputSchema,
+  grade: GradeToolInputSchema,
+  grade_video: GradeToolInputSchema,
 } satisfies Record<(typeof TOOL_ROLES)[number], z.ZodType>

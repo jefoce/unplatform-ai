@@ -13,7 +13,7 @@ import {
   toolErrorText,
   type ToolRole,
 } from '@/core/tools/tool-types'
-import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem, recordSource } from '@/lib/feed/history-item'
 
 import { startToolRun } from './tool-run'
 import { toolParentVersion } from './version-rule'

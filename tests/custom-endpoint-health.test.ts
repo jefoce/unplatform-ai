@@ -1,6 +1,7 @@
 /* eslint-disable max-lines -- health cases share one fixture setup */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { ENDPOINT_CAPACITY_MAX_AGE_MS } from '@/core/constants'
 import { UpaiJobSchema } from '@/core/protocol/upai'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type { ProviderError as ProviderErrorType } from '@/server/providers/provider-error'
@@ -48,20 +49,21 @@ vi.mock('@/server/providers/custom/endpoint-source', () => {
   }
 })
 
+const { getMaxRunning } = await import('@/server/health/endpoint-capacity')
+
 const {
   __resetEndpointHealthForTests: resetHealth,
-  checkEndpoint,
   forgetEndpointHealth,
-  getHealth,
-  getMaxRunning,
   isEndpointVerified,
-  isHealthFresh,
   recordHealthFailure,
   recordHealthFromError,
   recordHealthOk,
   registerEndpointHealthListener,
   setEndpointHealth,
 } = await import('@/server/health/endpoint-health')
+
+const { checkEndpoint } = await import('@/server/health/endpoint-probe')
+const { getHealth, isHealthFresh } = await import('@/server/health/health-store')
 
 const { emitCustomHealth } = await import('@/server/providers/custom/health-events')
 const { jobFailureError, timeoutError } = await import('@/server/providers/custom/errors')
@@ -331,6 +333,26 @@ describe('endpoint health reports', () => {
 
     expect(getMaxRunning('pack-1')).toBe(2)
     expect(getMaxRunning('pack-2')).toBe(1)
+  })
+})
+
+describe('endpoint limit age', () => {
+  it('drops an old limit even while job polls keep the endpoint healthy', () => {
+    vi.useFakeTimers()
+
+    try {
+      recordHealthOk('ep1', { maxRunning: 4 })
+      vi.advanceTimersByTime(ENDPOINT_CAPACITY_MAX_AGE_MS + 1)
+      recordHealthOk('ep1')
+
+      expect(getHealth('ep1')?.state).toBe('ok')
+      expect(getMaxRunning('pack-1')).toBe(1)
+
+      recordHealthOk('ep1', { maxRunning: 2 })
+      expect(getMaxRunning('pack-1')).toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { Brush, Layers2, Lock, Monitor, Sparkles } from 'lucide-react'
 
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 import { SETTING_BADGE_CLASSES } from '@/ui/Chip'
 import { RatioIcon } from '@/ui/RatioIcon'
 

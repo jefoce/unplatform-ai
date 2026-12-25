@@ -1,8 +1,11 @@
 import { isNil } from 'lodash-es'
 
-import type { ToolKind } from '@/core/tools/tool-kind'
+import type { GenerationRecord } from '@/core/schemas/generation-record'
+import { sendToTimeline } from '@/features/shared/timeline-handoff'
+import type { PanelKind } from '@/features/tools/panel-kind'
+import { closeViewers } from '@/features/viewers/close-viewers'
 import { copyMediaToClipboard } from '@/lib/clipboard'
-import type { ImageGridItem, VideoGridItem } from '@/lib/feed/output-items'
+import type { HistoryItem, ImageGridItem, VideoGridItem } from '@/lib/feed/history-item'
 
 import { exportEditVersions } from './edit-version-actions'
 import { deleteImageItem, reuseImagePrompt, revealImageItem, saveImageItem } from './image-actions'
@@ -30,9 +33,10 @@ export async function deleteMenuItem(item: MenuItem): Promise<void> {
 }
 
 interface MoreMenuActionsParams extends MenuItem {
+  inputRecord: GenerationRecord | null
   onRegenerate: () => void
   onRemove: () => void
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
 }
 
 interface CopyMenuParams {
@@ -67,11 +71,19 @@ function copyMenuClipboard(params: CopyMenuParams): void {
   }
 }
 
+/** Opens the timeline and puts the item there. */
+function addToTimeline(item: HistoryItem | null): void {
+  if (!isNil(item)) {
+    closeViewers()
+    sendToTimeline(item)
+  }
+}
+
 /**
  * Handlers shared by the image and video menu entries.
  */
 export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
-  const { video, image, onRegenerate, onRemove, onTool } = params
+  const { video, image, inputRecord, onRegenerate, onRemove, onTool } = params
 
   const handleReveal = () => {
     if (video) {
@@ -103,7 +115,7 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
 
   const handleReuse = () => {
     if (video) {
-      void rerunRecord(video.source)
+      void rerunRecord(inputRecord ?? video.source)
 
       return
     }
@@ -137,6 +149,10 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     }
   }
 
+  const handleTimeline = () => {
+    addToTimeline(video ?? image)
+  }
+
   const recordId = video?.recordId ?? image?.recordId
 
   const handleExportVersions = () => {
@@ -160,5 +176,6 @@ export function useMoreMenuActions(params: MoreMenuActionsParams): MenuActions {
     onCopySeed: handleCopySeed,
     onExportVersions: handleExportVersions,
     onTool,
+    onTimeline: handleTimeline,
   }
 }

@@ -172,6 +172,7 @@ export function lastImageCalibrationActual(params: ImageCalibrationParams): numb
 }
 
 interface VideoPriceSignature {
+  isEdit: boolean
   presetId: string
   resolution: string
   aspectRatio: string
@@ -209,6 +210,7 @@ function videoPriceSignature(params: VideoPriceSignatureParams): VideoPriceSigna
   const { preset, input, references, frameImages, referenceSeconds } = params
 
   return {
+    isEdit: input.tab === 'edit',
     presetId: preset.id,
     resolution: input.resolution,
     aspectRatio: input.aspectRatio,

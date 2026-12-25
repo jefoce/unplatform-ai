@@ -2,11 +2,12 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
+import { activeLimitFor } from '@/core/active-runs'
 import type { UploadsById } from '@/core/api/uploads'
 import type { GenerationEstimate } from '@/core/api/video'
-import type { CatalogEntry } from '@/core/catalog'
-import { referenceVideoSeconds } from '@/core/duration-limits'
-import { inputForSubmit } from '@/core/normalize-input'
+import { type CatalogEntry, editReasonOf } from '@/core/catalog'
+import { MAX_ACTIVE_JOBS } from '@/core/constants'
+import { inputForSubmit } from '@/core/input-for-submit'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId, isCustomPresetId } from '@/core/presets/custom'
@@ -15,18 +16,20 @@ import { lastVideoCalibrationActual, learnedQuoteUsd } from '@/core/pricing/cali
 import { quoteWithFallback } from '@/core/pricing/quote'
 import { quoteVideoWithFallback } from '@/core/pricing/quote-fallback'
 import type { Quote } from '@/core/pricing/types'
-import { type VideoPriceInput, videoQuoteContext } from '@/core/pricing/video-context'
+import { videoQuoteContext } from '@/core/pricing/video-context'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import { type PriceInput, validateInput, validateSettings } from '@/core/validation/video'
+import { editInputFor, editPricing } from '@/core/video-edit/edit-input'
 
 import { findVideoPresetAny, getModelCatalog } from '../catalog/model-catalog'
 import { ValidationError } from '../errors'
 import { type LivePricing, loadLivePricing } from '../pricing/live'
 import { getVideoProvider } from '../providers/registry'
-import { getActiveCount, listGenerations } from '../repos/generations'
+import { listActiveGenerations, listGenerations } from '../repos/generations'
 import { getObjectStore } from '../storage/registry'
 import { loadUploads } from '../uploads/uploads'
+import { draftPriceData } from './draft-price'
 import { liveQuoteLines, videoRateStamp } from './estimate-price-lines'
 import { videoEstimateResult } from './estimate-result'
 import { resolveRunPricing } from './run-pricing'
@@ -35,57 +38,6 @@ export interface GenerationDraft {
   preset: VideoPreset
   input: GenerationInput
   uploads: UploadsById
-}
-
-interface DraftPriceDataParams {
-  input: GenerationInput
-  uploads: UploadsById
-}
-
-interface DraftPriceData {
-  price: VideoPriceInput
-  referenceSeconds: number
-}
-
-function draftPriceData(params: DraftPriceDataParams): DraftPriceData {
-  const { input, uploads } = params
-  let references: readonly string[] = []
-
-  if (input.tab === 'references') {
-    references = input.references
-  }
-
-  const { counts } = referenceSlots(references, (id) => {
-    return uploads[id]?.kind
-  })
-
-  const referenceSeconds = referenceVideoSeconds({ references, uploads })
-  let frameImages = 0
-
-  if (input.tab === 'frames') {
-    if (!isNil(input.frames.start)) {
-      frameImages += 1
-    }
-
-    if (!isNil(input.frames.end)) {
-      frameImages += 1
-    }
-  }
-
-  return {
-    referenceSeconds,
-    price: {
-      resolution: input.resolution,
-      aspect: input.aspectRatio,
-      quality: input.quality,
-      audio: input.audio,
-      duration: input.duration,
-      promptChars: input.prompt.length,
-      references: counts,
-      frameImages,
-      referenceSeconds,
-    },
-  }
 }
 
 interface EstimateSource {
@@ -106,15 +58,23 @@ export async function loadDraft(raw: GenerationInput): Promise<GenerationDraft> 
   const uploads = await loadUploads(base)
   const input = withCanonicalPrompt(base, uploads)
 
+  const { count, max } = activeLimitFor({
+    presetId: preset.id,
+    active: await listActiveGenerations(),
+    cloudMax: MAX_ACTIVE_JOBS,
+  })
+
   const validation = validateInput({
     input,
     uploads,
     preset,
     ctx: {
-      activeCount: await getActiveCount(),
+      activeCount: count,
+      activeMax: max,
       remoteConfigured: !isNil(getObjectStore()),
       modelStatus: entry?.status ?? 'unverified',
       modelReason: entry?.reason ?? null,
+      editReason: editReasonOf(entry),
     },
   })
 
@@ -122,7 +82,7 @@ export async function loadDraft(raw: GenerationInput): Promise<GenerationDraft> 
     throw new ValidationError(validation.errors)
   }
 
-  return { preset, input, uploads }
+  return { preset, input: editInputFor({ input, uploads, preset }), uploads }
 }
 
 /**
@@ -150,7 +110,7 @@ export async function loadPriceDraft(raw: PriceInput): Promise<GenerationDraft> 
     throw new ValidationError(validation.errors)
   }
 
-  return { preset, input, uploads }
+  return { preset, input: editInputFor({ input, uploads, preset }), uploads }
 }
 
 /** Missing and unconfigured models fail loudly. Unverified ones proceed. */
@@ -193,8 +153,14 @@ export async function estimateGeneration(
     seconds: input.duration,
   })
 
-  const resolved = { ...binding, pricing }
-  const { price, referenceSeconds } = draftPriceData({ input, uploads })
+  let runPricing = pricing
+
+  if (input.tab === 'edit' && !isNil(preset.edit)) {
+    runPricing = editPricing(pricing, preset.edit)
+  }
+
+  const resolved = { ...binding, pricing: runPricing }
+  const { price, referenceSeconds } = draftPriceData({ preset, input, uploads })
   const ctx = videoQuoteContext({ preset, input: price })
 
   const result = quoteVideoWithFallback({

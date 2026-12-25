@@ -21,6 +21,10 @@ vi.mock('@/lib/api/uploads', () => {
   return { deleteUpload: mocks.deleteUpload }
 })
 
+vi.mock('@/lib/api/editor', () => {
+  return { fetchTimelineUses: vi.fn().mockResolvedValue({ projects: [], isComplete: true }) }
+})
+
 vi.mock('sonner', () => {
   return { toast: { success: mocks.toastSuccess, error: mocks.toastError } }
 })

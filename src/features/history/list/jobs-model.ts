@@ -4,11 +4,15 @@ import type { ModelInstallView } from '@/core/models/model-types'
 import { type ProgressPhase, progressPhaseOfRun } from '@/core/progress'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
+import { isLocalPreset } from '@/core/submit-state'
 import { isRunActive } from '@/core/tools/tool-types'
-import { imageItems, videoItem } from '@/lib/feed/output-items'
+import type { Transfer } from '@/features/models/transfers'
+import { imageItems } from '@/lib/feed/image-items'
+import { videoItem } from '@/lib/feed/video-item'
 
 import { isCustomActiveRecord, isGraceRecord } from '../status/status-tone'
 import { imageEntry } from './image-job-entry'
+import { jobLineOf } from './job-line'
 import { toolGroup, toolStatusText, videoGroup, videoStatusText } from './job-status'
 import type {
   HistoryJobTarget,
@@ -19,6 +23,7 @@ import type {
   ToolJobSource,
   ToolJobTarget,
 } from './job-types'
+import { timelineEntry } from './timeline-job-entry'
 
 interface BuildJobEntriesParams {
   sources: JobSources
@@ -57,7 +62,7 @@ function videoCancel(record: GenerationRecord): JobCancel | null {
 }
 
 function videoEntry(record: GenerationRecord): JobEntry | null {
-  const group = videoGroup(record.status)
+  const group = videoGroup(record.status, isLocalPreset(record.input.presetId))
 
   if (isNil(group)) {
     return null
@@ -85,6 +90,7 @@ function videoEntry(record: GenerationRecord): JobEntry | null {
   return {
     id: `video:${record.id}`,
     category: 'video',
+    line: jobLineOf(record.input.presetId, 'video'),
     group,
     title: record.preset.title,
     statusText: videoStatusText(record),
@@ -136,6 +142,7 @@ function toolEntry(source: ToolJobSource, thumbSrc: string | null): JobEntry | n
   return {
     id: `tool:${view.id}`,
     category: 'tools',
+    line: 'tools',
     group,
     title: view.label,
     statusText: toolStatusText(view),
@@ -167,6 +174,7 @@ function downloadEntry(model: ModelInstallView): JobEntry {
   return {
     id: `download:${model.id}`,
     category: 'downloads',
+    line: 'downloads',
     group: 'running',
     title: model.title,
     statusText,
@@ -179,6 +187,37 @@ function downloadEntry(model: ModelInstallView): JobEntry {
     finishedAt: null,
     target: null,
     cancel: { kind: 'download', modelId: model.id },
+    retry: null,
+  }
+}
+
+function transferEntry(transfer: Transfer): JobEntry {
+  const { id, title, statusText, progress, isWaiting, stop } = transfer
+  const group = isWaiting ? 'waiting' : 'running'
+  const phase = isWaiting ? 'waiting' : 'running'
+  let cancel: JobCancel | null = null
+
+  if (!isNil(stop)) {
+    cancel = { kind: 'transfer', stop }
+  }
+
+  return {
+    id: `transfer:${id}`,
+    category: 'downloads',
+    // The Mac downloads its models one after the other.
+    line: 'mlx-downloads',
+    group,
+    title,
+    statusText,
+    thumbSrc: null,
+    progress,
+    phase,
+    isActive: true,
+    queuePosition: null,
+    createdAt: '',
+    finishedAt: null,
+    target: null,
+    cancel,
     retry: null,
   }
 }
@@ -223,7 +262,7 @@ function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
 
   const positions = new Map<string, number>()
 
-  for (const list of Object.values(groupBy(waiting, 'category'))) {
+  for (const list of Object.values(groupBy(waiting, 'line'))) {
     const ordered = orderBy(list, ['createdAt'], ['asc'])
 
     for (const [index, entry] of ordered.entries()) {
@@ -244,9 +283,18 @@ function assignQueuePositions(entries: JobEntry[]): JobEntry[] {
  */
 export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
   const { sources } = params
-  const { videoRecords, imageRecords, toolRuns, downloads } = sources
+
+  const {
+    videoRecords,
+    imageRecords,
+    toolRuns,
+    downloads,
+    transfers = [],
+    timelineExport,
+  } = sources
 
   const entries = compact([
+    !isNil(timelineExport) && timelineEntry(timelineExport),
     ...videoRecords.map(videoEntry),
     ...imageRecords.map(imageEntry),
     ...toolRuns.map((source) => {
@@ -255,6 +303,7 @@ export function buildJobEntries(params: BuildJobEntriesParams): JobEntry[] {
       return toolEntry(source, thumbSrc)
     }),
     ...downloads.filter(isActiveDownload).map(downloadEntry),
+    ...transfers.map(transferEntry),
   ])
 
   return assignQueuePositions(entries)

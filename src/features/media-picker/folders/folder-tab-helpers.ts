@@ -10,7 +10,8 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import type { ActionKey, PreviewActions, PreviewItem } from '@/features/preview/preview-store'
 import type { LatestRef } from '@/lib/use-latest'
 
-import { closeMediaPicker, type PickerMode } from '../picker/store'
+import { pickUpload } from '../picker/picker-run'
+import type { PickerMode } from '../picker/store'
 
 interface FolderPreviewItemParams {
   folderId: string
@@ -57,8 +58,7 @@ export function applyPicked(mode: PickerMode, upload: UploadItem): void {
     return
   }
 
-  mode.onPick(upload)
-  closeMediaPicker()
+  pickUpload(mode, upload)
 }
 
 interface FolderFileReasonParams {

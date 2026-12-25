@@ -8,6 +8,10 @@ export const SECRET_NAMES = [
   'R2_SECRET_ACCESS_KEY',
   'R2_BUCKET',
   'CUSTOM_ENDPOINT_TOKENS',
+  'HUGGINGFACE_TOKEN',
+  'CIVITAI_TOKEN',
+  'HUGGINGFACE_SIGN_IN',
+  'CIVITAI_SIGN_IN',
 ] as const
 
 export type SecretName = (typeof SECRET_NAMES)[number]
@@ -41,6 +45,11 @@ export const SECRET_SCHEMAS: Record<SecretName, z.ZodString> = {
     '3-63 lowercase letters, digits or hyphens',
   ),
   CUSTOM_ENDPOINT_TOKENS: SecretValueSchema,
+  HUGGINGFACE_TOKEN: SecretValueSchema.regex(/^hf_[A-Za-z0-9]+$/, 'Tokens start with hf_'),
+  // Written by the app after a sign-in, see model-sites.ts.
+  HUGGINGFACE_SIGN_IN: SecretValueSchema,
+  CIVITAI_SIGN_IN: SecretValueSchema,
+  CIVITAI_TOKEN: SecretValueSchema.regex(/^[A-Za-z0-9_-]{16,}$/, 'Letters and digits only'),
 }
 
 /** First schema error for a value, or null when valid. */

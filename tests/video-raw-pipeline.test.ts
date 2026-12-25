@@ -10,6 +10,7 @@ import { probeVideo } from '../src/server/tools/video/frames'
 import type { FrameMode } from '../src/server/tools/video/pipeline'
 import { readRawFrames } from '../src/server/tools/video/raw-frames'
 import { runRawMattingVideo, runRawUpscaleVideo } from '../src/server/tools/video/raw-video'
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-raw-pipeline-'))
 
@@ -82,6 +83,7 @@ async function countFrames(params: {
     sourcePath: file,
     width,
     height,
+    color: SMALL_CLIP_COLOR,
     signal: AbortSignal.timeout(60_000),
   })) {
     expect(frame.length).toBe(width * height * 3)
@@ -109,6 +111,7 @@ describe('raw video pipeline frame files', () => {
       totalFrames: 24,
       budgetBytes: BUDGET_BYTES,
       spillDir,
+      color: SMALL_CLIP_COLOR,
       signal: AbortSignal.timeout(60_000),
       onProgress: async () => {
         // Progress is covered by the frame progress test.
@@ -136,6 +139,7 @@ describe('raw video pipeline frame files', () => {
       audioCodec: 'aac',
       mode: MOCK_MATTING,
       totalFrames: 24,
+      color: SMALL_CLIP_COLOR,
       signal: AbortSignal.timeout(60_000),
       onProgress: async () => {
         // Progress is covered by the frame progress test.
@@ -161,6 +165,7 @@ describe('raw video pipeline frame files', () => {
       width: 320,
       height: 240,
       fps: 48,
+      sourceFps: 24,
       audioCodec: 'aac',
       shouldKeepAudio: true,
       mode: '2x',
@@ -168,6 +173,7 @@ describe('raw video pipeline frame files', () => {
       totalFrames: 24,
       budgetBytes: BUDGET_BYTES,
       spillDir,
+      color: SMALL_CLIP_COLOR,
       signal: AbortSignal.timeout(60_000),
     })
 

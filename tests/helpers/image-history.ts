@@ -3,7 +3,8 @@ import type {
   ImageRecord,
   ImageRecordStatus,
 } from '../../src/core/schemas/image-record'
-import { type ImageGridItem, imageItems } from '../../src/lib/feed/output-items'
+import { type ImageGridItem } from '../../src/lib/feed/history-item'
+import { imageItems } from '../../src/lib/feed/image-items'
 
 export const IMAGE_RECORD_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3400'
 export const PLACEHOLDER_RECORD_ID = '3f2504e0-4f89-41d3-9a0c-0305e82c3401'

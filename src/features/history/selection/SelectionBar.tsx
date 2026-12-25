@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { RecordKind } from '@/core/feed/grid-item'
-import { type HistoryItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem } from '@/lib/feed/history-item'
 import { toastError } from '@/lib/notify'
 
 import {

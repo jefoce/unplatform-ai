@@ -5,6 +5,8 @@ import { isEmpty } from 'lodash-es'
 import { toolEngineLine, toolModelIdOf, toolSettingChips } from '@/core/tools/tool-settings'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
+import { isVideoEditRun } from '../edit-runs/edit-run-view'
+
 interface EditStripRunSettingsProps {
   run: ToolRunView
 }
@@ -36,7 +38,8 @@ export function EditStripRunSettings(props: EditStripRunSettingsProps) {
     return chip.label
   })
 
-  if (isEmpty(labels)) {
+  // An edit has no tool settings. Its prompt and model show once it is a version.
+  if (isEmpty(labels) || isVideoEditRun(run)) {
     return null
   }
 

@@ -93,7 +93,10 @@ beforeEach(() => {
   mocks.createGeneration.mockResolvedValue(record('generated'))
   mocks.createImage.mockResolvedValue({})
   useGeneratorStore.getState().reset()
-  useGeneratorStore.setState({ prompts: { frames: 'a cat', references: '', unknown: '' } })
+
+  useGeneratorStore.setState({
+    prompts: { frames: 'a cat', references: '', edit: '', unknown: '' },
+  })
 
   useImageGeneratorStore.setState({
     presetId: 'gemini-3.1-flash-image',

@@ -14,7 +14,7 @@ import { writeFileAtomic } from '../../fs/atomic-file'
 import { editMaskFileName, editRecordDir, editVersionRef } from '../../fs/edit-files'
 import { removeOwnedFile } from '../../fs/json-file'
 import { readMaskPng } from '../../media/mask-png'
-import { readEditStack, saveEditStack } from '../../repos/edit-stacks'
+import { readEditStackStrict, saveEditStack } from '../../repos/edit-stacks'
 import { withLock } from '../../sync/lock'
 import { resolveSource, rootVersion, type SourceImage } from '../source'
 import { encodeMaskPng } from './image'
@@ -158,7 +158,7 @@ interface StoreMasksParams {
 
 async function storeMasks(params: StoreMasksParams): Promise<string[]> {
   const { recordId, versionId, source, masks } = params
-  const stack = await readEditStack(recordId)
+  const stack = await readEditStackStrict(recordId)
 
   if (isNil(stack)) {
     const root = rootVersion(source)

@@ -5,7 +5,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import { upscaleImage } from '@/server/tools/upscale/engine'
 
 import { resizeAlpha } from '../src/server/tools/upscale/preprocess.mjs'

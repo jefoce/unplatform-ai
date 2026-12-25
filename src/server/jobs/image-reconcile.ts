@@ -1,59 +1,23 @@
 import 'server-only'
 
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import type { ImageCost, ImageOutput, ImageRecord } from '@/core/schemas/image-record'
+import { isLocalPreset, isStaleGrace } from '@/core/submit-state'
 
-import { isNil } from 'lodash-es'
-
-import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
-import type {
-  ImageCost,
-  ImageOutput,
-  ImageOutputMediaType,
-  ImageRecord,
-} from '@/core/schemas/image-record'
-import { isStaleGrace } from '@/core/submit-state'
-
-import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
-import { IMAGES_DIR } from '../paths'
 import { getImage, listImages } from '../repos/images'
-import { seedForImage } from './image-calls'
-import { imageStatusFor } from './image-output-helpers'
-import { updateImage } from './image-record'
+import { interruptText, savingTextOf } from './image-interrupt'
+import { imageStatusFor, mergeRecovered } from './image-output-helpers'
+import { updateImage, updateImageStrict } from './image-record'
+import { recoverSaving } from './image-recover-output'
 import { isImageSubmitOwned, resumeImageSubmits } from './image-submit-queue'
 import { GRACE_EXPIRED_TEXT } from './reconcile'
 
-const INTERRUPT_TEXT = {
-  uploading: 'Interrupted while preparing images',
-  saving: 'Interrupted while saving images',
-} as const
-
 const SAVE_FAILED_TEXT = 'Could not save the images. The saved files may still be on disk.'
-
-const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp'] as const
-
-type ImageExtension = (typeof IMAGE_EXTENSIONS)[number]
-
-const MEDIA_TYPE_BY_EXTENSION: Record<ImageExtension, ImageOutputMediaType> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-}
 
 function needsInterrupt(record: ImageRecord): boolean {
   const stage = record.submit?.stage
   const isSending = stage === 'uploading' || stage === 'sending'
 
   return record.status === 'submitting' && isSending && !isImageSubmitOwned(record.id)
-}
-
-function interruptText(record: ImageRecord): string {
-  if (record.submit?.stage === 'sending') {
-    return INTERRUPT_SENDING_TEXT
-  }
-
-  return INTERRUPT_TEXT.uploading
 }
 
 /** A send cut off by a crash may have reached the provider. */
@@ -65,71 +29,6 @@ function interruptCost(record: ImageRecord): ImageCost {
   return { ...record.cost, mayHaveBeenCharged: true }
 }
 
-interface RecoverOutputParams {
-  record: ImageRecord
-  output: ImageOutput
-}
-
-/** A pending output whose file survived the crash becomes saved with its planned id. */
-async function recoverOutput(params: RecoverOutputParams): Promise<ImageOutput> {
-  const { record, output } = params
-
-  for (const extension of IMAGE_EXTENSIONS) {
-    const name = `${record.id}-${output.index}${extension}`
-    const file = path.join(IMAGES_DIR, name)
-
-    const stats = await fs.stat(file).catch(() => {
-      return null
-    })
-
-    if (stats?.isFile() !== true) {
-      continue
-    }
-
-    const meta = await sharpQueue
-      .run(() => {
-        return sharp(file, SHARP_INPUT_OPTIONS).metadata()
-      })
-      .catch(() => {
-        return null
-      })
-
-    if (isNil(meta?.width) || isNil(meta.height)) {
-      continue
-    }
-
-    return {
-      id: output.id,
-      index: output.index,
-      status: 'saved',
-      file: name,
-      mediaType: MEDIA_TYPE_BY_EXTENSION[extension],
-      width: meta.width,
-      height: meta.height,
-      bytes: stats.size,
-      favorite: false,
-      seed: seedForImage(record.seedUsed, output.index),
-    }
-  }
-
-  return { id: output.id, index: output.index, status: 'failed', error: INTERRUPT_TEXT.saving }
-}
-
-async function recoverSaving(record: ImageRecord): Promise<ImageOutput[]> {
-  const outputs: ImageOutput[] = []
-
-  for (const output of record.outputs) {
-    if (output.status !== 'pending') {
-      outputs.push(output)
-      continue
-    }
-
-    outputs.push(await recoverOutput({ record, output }))
-  }
-
-  return outputs
-}
-
 interface SaveRecoveredParams {
   record: ImageRecord
   recovered: ImageOutput[]
@@ -139,13 +38,7 @@ interface SaveRecoveredParams {
 async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
   const { record, recovered, isUnownedOnly } = params
 
-  const byId = new Map(
-    recovered.map((output) => {
-      return [output.id, output]
-    }),
-  )
-
-  await updateImage(record.id, (current) => {
+  await updateImageStrict(record.id, (current) => {
     if (current.status !== 'saving') {
       return null
     }
@@ -154,12 +47,10 @@ async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
       return null
     }
 
-    const outputs = current.outputs.map((output) => {
-      return byId.get(output.id) ?? output
-    })
-
+    const outputs = mergeRecovered(current.outputs, recovered)
     const status = imageStatusFor(outputs)
-    const error = status === 'completed' ? undefined : INTERRUPT_TEXT.saving
+    const text = savingTextOf(record)
+    const error = status === 'completed' ? undefined : text
 
     return {
       ...current,
@@ -168,7 +59,7 @@ async function saveRecovered(params: SaveRecoveredParams): Promise<void> {
       error,
       errorStatus: undefined,
       submit: undefined,
-      cost: { ...current.cost, mayHaveBeenCharged: true },
+      cost: { ...current.cost, mayHaveBeenCharged: !isLocalPreset(current.input.presetId) },
     }
   })
 }
@@ -192,17 +83,17 @@ interface ForceSavingFailedParams {
 async function forceSavingFailed(params: ForceSavingFailedParams): Promise<void> {
   const { record, recovered } = params
 
-  await updateImage(record.id, (current) => {
+  await updateImageStrict(record.id, (current) => {
     if (current.status !== 'saving') {
       return null
     }
 
-    const outputs = current.outputs.map((output) => {
-      const recoveredOutput = recovered.find((item) => {
-        return item.id === output.id
-      })
+    const outputs = mergeRecovered(current.outputs, recovered).map((output) => {
+      if (output.status === 'pending') {
+        return failedOutput(output)
+      }
 
-      return recoveredOutput ?? failedOutput(output)
+      return output
     })
 
     return {
@@ -293,7 +184,9 @@ export async function reconcileImages(): Promise<void> {
   for (const record of await listImages()) {
     if (record.status === 'saving') {
       if (!isImageSubmitOwned(record.id)) {
-        await reconcileSaving(record)
+        await reconcileSaving(record).catch((error: unknown) => {
+          console.error(`[unplatform-ai] image ${record.id} waits for the next start`, error)
+        })
       }
 
       continue

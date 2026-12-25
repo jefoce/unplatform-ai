@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import { isAttachedImage, isImageActive } from '@/core/schemas/image-record'
-import { type HistoryItem, type ImageGridItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, type ImageGridItem, isVideoItem } from '@/lib/feed/history-item'
 
 /**
  * Videos open at any status, images once the output is saved.

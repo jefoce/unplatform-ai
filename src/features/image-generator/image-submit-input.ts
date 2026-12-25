@@ -108,6 +108,10 @@ export function imageInputFromState(state: MaskInputState): ImageSubmitBody {
     seed: state.seed,
   }
 
+  if (!isNil(state.local)) {
+    body.local = state.local
+  }
+
   if (hasMask) {
     body.maskPrimaryImageId = state.maskPrimaryImageId ?? null
     body.maskRefIds = maskRefIdsOf(state.maskDoc ?? null)

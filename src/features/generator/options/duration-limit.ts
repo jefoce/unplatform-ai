@@ -7,7 +7,7 @@ import { formatSecondsExact } from '@/lib/format'
 import { type GeneratorDraft, inputFromState } from '../store/store-draft'
 
 interface DurationLimitParams {
-  draft: GeneratorDraft
+  draft: Omit<GeneratorDraft, 'parked'>
   uploadsById: UploadsById
   preset: VideoPreset
 }

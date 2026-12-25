@@ -4,7 +4,10 @@ import { isDownloadFailure } from '@/core/download-failure'
 import { isNonEmptyString } from '@/core/guards'
 import type { FriendlyError } from '@/core/provider-errors/types'
 import type { GenerationRecord, JobStatus } from '@/core/schemas/generation-record'
-import { STATUS_HELP, statusHelpKey, type StatusKey } from '@/core/status-help'
+import { STATUS_HELP, type StatusKey } from '@/core/status-help'
+import { statusHelpKey } from '@/core/status-help-key'
+import { localStatusHelp } from '@/core/status-help-local'
+import { isLocalPreset } from '@/core/submit-state'
 import { isGenerationActiveStatus } from '@/core/types'
 
 export const TONE_NAMES = ['accent', 'gray', 'red'] as const
@@ -39,39 +42,75 @@ export const PILL_LABEL_SHOWN_CLASSES = 'not-sr-only min-w-0 truncate'
 
 const CANCELLED_TEXT = 'Not sent, not charged.'
 
+/** True for a run of the MLX engine on this Mac. */
+export function isLocalRecord(record: GenerationRecord): boolean {
+  return isLocalPreset(record.input.presetId)
+}
+
+export function queueLabel(ahead: number | null | undefined): string {
+  if (isNil(ahead)) {
+    return 'In queue'
+  }
+
+  return `In queue, ${ahead} ahead`
+}
+
 function baseLabel(record: GenerationRecord, key: StatusKey): string {
   const queuePosition = record.progress?.queuePosition
 
   if (key === 'queued_n') {
-    if (isNil(queuePosition)) {
-      return 'In queue'
-    }
-
-    return `In queue, ${queuePosition} ahead`
+    return queueLabel(queuePosition)
   }
 
   if (key === 'unknown') {
     return 'Unknown'
   }
 
-  return STATUS_HELP[key].label
+  return localStatusHelp(STATUS_HELP[key], { key, isLocal: isLocalRecord(record) }).label
 }
 
+const WAITING_KEYS: readonly StatusKey[] = [
+  'queued_n',
+  'waiting_comfyui',
+  'endpoint_unreachable',
+  'engine_update_failed',
+]
+
 function isWaitingKey(key: StatusKey): boolean {
-  return key === 'queued_n' || key === 'waiting_comfyui' || key === 'endpoint_unreachable'
+  return WAITING_KEYS.includes(key)
+}
+
+/** A label with its percent. Zero says nothing yet. */
+export function labelWithPercent(label: string, percent: number | null | undefined): string {
+  if (isNil(percent) || percent <= 0) {
+    return label
+  }
+
+  return `${label} ${Math.round(percent)}%`
+}
+
+/** The label a live percent is added to, or undefined while nothing is counted. */
+export function percentLabelOf(record: GenerationRecord): string | undefined {
+  const key = statusHelpKey(record)
+
+  // How far a run got says nothing once it has ended.
+  if (isWaitingKey(key) || !isGenerationActiveStatus(record.status)) {
+    return undefined
+  }
+
+  return baseLabel(record, key)
 }
 
 export function statusLabel(record: GenerationRecord): string {
-  const key = statusHelpKey(record)
-  const base = baseLabel(record, key)
+  const label = percentLabelOf(record)
   const submitProgress = record.submit?.stage === 'uploading' ? record.submit.progress : undefined
   const progress = record.progress?.percent ?? submitProgress
 
-  if (isNil(progress) || isWaitingKey(key) || progress <= 0) {
-    return base
+  if (isNil(label)) {
+    return baseLabel(record, statusHelpKey(record))
   }
 
-  return `${base} ${Math.round(progress)}%`
+  return labelWithPercent(label, progress)
 }
 
 /** Gray while a submit stage or download is running, otherwise the status tone. */
@@ -97,6 +136,11 @@ export function statusLine(
   }
 
   if (record.status === 'cancelled') {
+    // Its card already says so.
+    if (isLocalRecord(record)) {
+      return null
+    }
+
     return CANCELLED_TEXT
   }
 
@@ -136,4 +180,9 @@ export function isCustomActiveRecord(record: GenerationRecord): boolean {
     isNil(record.download) &&
     !isGraceRecord(record)
   )
+}
+
+/** A ComfyUI job is stopped from a menu. A run on this Mac has Cancel on its card. */
+export function hasStopMenu(record: GenerationRecord): boolean {
+  return isCustomActiveRecord(record) && !isLocalRecord(record)
 }

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import { ZOOM_DEFAULT } from '@/core/constants'
 import { FeedContent } from '@/features/history/list/FeedContent'
-import { imageItems } from '@/lib/feed/output-items'
+import { imageItems } from '@/lib/feed/image-items'
 import { useImagePages } from '@/lib/use-image-pages'
 
 function handleNoop(): void {}

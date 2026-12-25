@@ -7,8 +7,7 @@ import { isRecordSource, type ToolRecord } from '@/core/schemas/tool-record'
 
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { globalState } from '../global-state'
-import { cancelRemoteJobQuietly } from '../providers/custom/job-client'
-import { toolJobPaths } from './tool-job-payload'
+import { cancelToolJob } from '../providers/custom/tool-jobs'
 import { recordEndpoint } from './tool-record-endpoint'
 
 interface ProviderCancelEntry {
@@ -108,11 +107,7 @@ async function performProviderCancel(
     return false
   }
 
-  return cancelRemoteJobQuietly({
-    endpoint: target,
-    path: toolJobPaths(record.role).cancel(jobId),
-    timeoutMs,
-  })
+  return cancelToolJob({ endpoint: target, role: record.role, jobId }, timeoutMs)
 }
 
 /**

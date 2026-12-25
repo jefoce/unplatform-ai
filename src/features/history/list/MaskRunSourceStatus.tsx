@@ -2,7 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { MaskRunFailed } from './MaskRunFailed'
 import { MaskRunRunning } from './MaskRunRunning'

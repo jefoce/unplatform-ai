@@ -7,8 +7,9 @@ import { isMockMode } from './config/mock-mode'
 import { repairEditSummaries } from './edits/record-summary'
 import { flushCleanupQueue } from './fs/cleanup-queue'
 import { migrateDownloadsDir } from './fs/migrate-downloads'
-import { sweepInterruptedTemps } from './fs/temp-sweep'
-import { probeEnabledEndpoints, registerEndpointHealthListener } from './health/endpoint-health'
+import { type KeptEdits, sweepInterruptedTemps } from './fs/temp-sweep'
+import { registerEndpointHealthListener } from './health/endpoint-health'
+import { probeEnabledEndpoints } from './health/endpoint-probe'
 import { acquireInstanceLock } from './instance-lock'
 import { reconcileImages } from './jobs/image-reconcile'
 import { runImageSubmit } from './jobs/image-run'
@@ -26,6 +27,7 @@ import { runRemoteTool } from './jobs/tool-run-remote'
 import { installLogTimestamps } from './log-timestamps'
 import { assertFfmpeg } from './media/ffmpeg'
 import { ffmpegCapabilities } from './media/ffmpeg-capabilities'
+import { startMlx } from './mlx/service'
 import { sweepModels } from './models/sweep'
 import { startParentWatch } from './parent-watch'
 import { STORAGE_ROOT } from './paths'
@@ -44,6 +46,7 @@ import { loadTool } from './repos/tools'
 import { secretsReady } from './secrets'
 import { browserSessionUrl } from './session'
 import { registerShutdownSignals } from './shutdown'
+import { repairLinkedUploads } from './sound-mix/linked-uploads'
 import { registerObjectStoreSecretsListener } from './storage/registry'
 import { sweepCleanUpTemps } from './tools/clean-up/temp'
 import { registerSegmentTool } from './tools/segment/segmenter'
@@ -87,6 +90,17 @@ async function repairSummaries(): Promise<void> {
   }
 }
 
+/** Before the sweep, which removes files that no version uses any more. Returns what it must keep. */
+async function repairLinks(): Promise<KeptEdits> {
+  try {
+    return await repairLinkedUploads()
+  } catch (error) {
+    console.error('[unplatform-ai] link repair failed', error)
+
+    return 'all'
+  }
+}
+
 /**
  * Prints the browser session URL as its own block.
  * Desktop mode prints nothing.
@@ -110,6 +124,8 @@ export async function bootServer(): Promise<void> {
   await acquireInstanceLock()
   await moveDownloads()
   await repairSummaries()
+  const keptEdits = await repairLinks()
+
   registerShutdownSignals()
 
   logBrowserSession()
@@ -143,7 +159,7 @@ export async function bootServer(): Promise<void> {
   registerSegmentTool()
   onJobSent(startPoller)
 
-  await sweepInterruptedTemps()
+  await sweepInterruptedTemps(keptEdits)
   await sweepStaleToolRecords()
   await sweepCleanUpTemps()
   await sweepModels()
@@ -151,6 +167,11 @@ export async function bootServer(): Promise<void> {
   startPoller()
   startParentWatch()
   await reconcileImages()
+
+  // An optional engine must never keep the app from starting.
+  await startMlx().catch((error) => {
+    console.error('[mlx] start failed', error)
+  })
 
   // Tool runs can take minutes, so schedule the resume and return.
   void resumeTools().catch((error) => {

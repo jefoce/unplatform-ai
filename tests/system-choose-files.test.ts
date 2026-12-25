@@ -17,6 +17,9 @@ const adapter = vi.hoisted(() => {
     chooseFolder: vi.fn(async () => {
       return null
     }),
+    chooseSavePath: vi.fn(async () => {
+      return null
+    }),
     reveal: vi.fn(async () => {}),
   }
 })

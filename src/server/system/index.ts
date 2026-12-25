@@ -81,6 +81,19 @@ export function getSystem(): SystemAdapter {
         return adapter.chooseFolder(opts)
       })
     },
+    chooseSavePath: async (opts) => {
+      if (process.env.E2E === '1') {
+        const stub = await readE2EChooser()
+
+        if (!isEmpty(stub)) {
+          return stub[0] ?? null
+        }
+      }
+
+      return withDialog(() => {
+        return adapter.chooseSavePath(opts)
+      })
+    },
     reveal: (path) => {
       return adapter.reveal(path)
     },

@@ -5,15 +5,18 @@ import { RESOLVED_TRANSPORTS } from '../presets/common/transport'
 import { VIDEO_QUALITIES } from '../presets/video/types'
 import { UPAI_WAITING_ON } from '../protocol/upai'
 import { PROVIDER_KIND_IDS } from '../providers/types'
+import { SceneRefSchema } from '../scene/scene-settings'
 import { ToolOriginSchema } from '../tools/tool-origin'
+import { AttachedToSchema } from './attached-to'
 import { EditsSummarySchema } from './edit-stack'
+import { LocalRunSchema } from './local-run'
 import { PresetSnapshotSchema } from './preset-snapshot'
 import { RecordSourceSchema } from './record-source'
 import { storedEnum } from './stored-enum'
 import { ToolItemMetaSchema } from './tool-item-meta'
 import { MediaKindSchema, UploadSourceSchema } from './upload-item'
 
-export const GENERATOR_TABS = ['frames', 'references'] as const
+export const GENERATOR_TABS = ['frames', 'references', 'edit'] as const
 
 const StoredGeneratorTabSchema = storedEnum(GENERATOR_TABS)
 
@@ -42,6 +45,9 @@ export type PriceSource = (typeof PRICE_SOURCES)[number]
 export const FrameSlotsSchema = z.object({
   start: z.string().nullable(),
   end: z.string().nullable(),
+
+  /** Sound the clip follows and keeps. Only for a model that takes it along with frames. */
+  audio: z.string().nullish(),
 })
 
 const AspectChoiceSchema = z.string()
@@ -60,7 +66,13 @@ const GenerationInputSchema = z.object({
   quality: storedEnum(VIDEO_QUALITIES).nullable().default(null),
   frames: FrameSlotsSchema,
   references: z.array(z.string()),
+
+  /**
+   * Upload of the clip an edit changes. Only the Edit tab sets it.
+   */
+  editSource: z.string().nullable().optional(),
   seed: z.number().nullable(),
+  local: LocalRunSchema.nullish(),
 })
 
 export type GenerationInput = z.infer<typeof GenerationInputSchema>
@@ -125,12 +137,16 @@ const SnapshotItemSchema = z.object({
   target: z.string().optional(),
   width: z.number().optional(),
   height: z.number().optional(),
+  durationSec: z.number().optional(),
   transport: storedEnum(RESOLVED_TRANSPORTS).optional(),
   sentWidth: z.number().optional(),
   sentHeight: z.number().optional(),
   sentBytes: z.number().optional(),
   format: storedEnum(IMAGE_FORMATS).optional(),
   flattened: storedEnum(FLATTEN_COLORS).optional(),
+
+  /** Full 3D settings of the reference, as they were when the run started. */
+  scene: SceneRefSchema.optional(),
 })
 
 export type SnapshotItem = z.infer<typeof SnapshotItemSchema>
@@ -204,6 +220,11 @@ export const GenerationRecordSchema = z.object({
    * Version stack summary, kept in sync under the record lock.
    */
   edits: EditsSummarySchema.optional(),
+
+  /**
+   * Set when an edit writes its result into another record's versions.
+   */
+  attachedTo: AttachedToSchema.optional(),
   origin: ToolOriginSchema.optional(),
   tool: ToolItemMetaSchema.optional(),
   error: z.string().optional(),

@@ -46,7 +46,7 @@ const DepthPanel = dynamic(() => {
 })
 
 /**
- * Tool panel per kind. Mask and Clean up open editors, so their entry is null.
+ * Tool panel per kind. Mask, Clean up and Grade open editors, so their entry is null.
  */
 export const TOOL_PANELS: Record<ToolKind, ToolPanelEntry | null> = {
   upscale: { Panel: UpscalePanel },
@@ -56,5 +56,6 @@ export const TOOL_PANELS: Record<ToolKind, ToolPanelEntry | null> = {
   blur_background: { Panel: BlurPanel },
   smooth_motion: { Panel: SmoothPanel },
   depth_map: { Panel: DepthPanel },
+  grade: null,
   mask: null,
 }

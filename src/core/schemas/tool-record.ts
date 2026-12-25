@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { MASK_LIMIT } from '../constants'
 import { RECORD_KINDS } from '../feed/grid-item'
+import { GradeSchema } from '../grade/grade'
 import { MEDIA_KINDS } from '../media/media-types'
 import { PROVIDER_KIND_IDS } from '../providers/types'
 import { StoredToolInputsSchema } from '../tools/tool-inputs'
@@ -130,6 +131,7 @@ export const ToolRecordSchema = z
     destination: storedEnum(TOOL_DESTINATIONS).optional(),
     fromVersionId: z.uuid().nullable().optional(),
     inputs: StoredToolInputsSchema,
+    grade: GradeSchema.optional(),
     toolOptions: ToolOptionsSchema.optional(),
     masks: z.array(z.string().min(1)).max(MASK_LIMIT).optional(),
     binding: StoredToolBindingSchema.optional(),

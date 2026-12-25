@@ -10,6 +10,7 @@ interface GraceCancelSlotProps {
   isLive?: boolean
   onCancel: () => void
   isLabelVisible: boolean
+  isLocal?: boolean
 }
 
 /**
@@ -31,6 +32,7 @@ export function GraceCancelSlot(props: GraceCancelSlotProps) {
       seconds={Math.ceil(remainingMs / 1000)}
       onCancel={props.onCancel}
       isLabelVisible={isLabelVisible}
+      isLocal={props.isLocal}
     />
   )
 }

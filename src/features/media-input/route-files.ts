@@ -2,179 +2,27 @@ import { isEmpty, isNil, uniqBy } from 'lodash-es'
 import { toast } from 'sonner'
 import { mutate } from 'swr'
 
-import { isNonEmptyString } from '@/core/guards'
 import { acceptFiles } from '@/core/media/media-kinds'
-import { getPreset } from '@/core/presets'
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
-import { addBlockReason, referenceRoom } from '@/features/generator/reference-rules'
-import { useGeneratorStore } from '@/features/generator/store/store'
-import { addImageReferences } from '@/features/image-generator/mask-replace'
+import { pickUpload } from '@/features/media-picker/picker/picker-run'
 import {
-  closeMediaPicker,
   type PickerRequest,
   type PickerToggleMode,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
-import { toolInputFromUpload } from '@/features/media-picker/tool-input/tool-input-picker'
 import { linkDroppedPaths } from '@/features/shared/link-dropped'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
-import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { uploadFiles } from '@/lib/api/uploads'
 import { toastError } from '@/lib/notify'
 
 import { ingestTarget } from './ingest-target'
 import { hasOpenDialog } from './open-dialog'
-
-// Each tool store keeps its own ordinal, so a drop in one tab never cancels
-// a pending drop in the other.
-const toolInputRequests = new WeakMap<object, number>()
-
-function nextToolInputRequest(store: object): number {
-  const request = (toolInputRequests.get(store) ?? 0) + 1
-
-  toolInputRequests.set(store, request)
-
-  return request
-}
-
-/** Adds the references that fit, reporting every new upload that did not. */
-function addToReferences(items: UploadItem[]): void {
-  const state = useGeneratorStore.getState()
-  const preset = getPreset(state.presetId)
-  const before = state.references
-  const room = referenceRoom({ preset, references: before, uploadsById: state.uploadsById })
-
-  const offered = uniqBy(items, 'id').filter((item) => {
-    return !before.includes(item.id)
-  })
-
-  let reason: string | null = null
-
-  for (const item of offered) {
-    const blocked = addBlockReason({ kind: item.kind, room, preset })
-
-    if (!isNil(blocked)) {
-      reason ??= blocked
-
-      continue
-    }
-
-    if (item.kind !== 'unknown') {
-      room[item.kind] -= 1
-    }
-  }
-
-  state.addReferences(items)
-
-  const added = useGeneratorStore.getState().references.length - before.length
-  const missing = offered.length - added
-
-  if (missing > 0 && !isNil(reason)) {
-    reportSkipped({ count: missing, reason })
-  }
-}
-
-/**
- * Adds image references through the replace confirm and shared cap.
- */
-function addToImageReferences(items: UploadItem[]): void {
-  addImageReferences(items)
-}
-
-/** Attaches uploads to the active tab. */
-/**
- * A paste or drop in tool mode replaces the tool input, like Replace.
- * Returns false when tool mode is off so the tab routes as usual.
- */
-function routeToActiveTool(items: UploadItem[]): boolean {
-  const store = currentWorkspaceTab() === 'image' ? useToolModeStore : useVideoToolModeStore
-  const { toolKind, setInput } = store.getState()
-
-  if (isNil(toolKind)) {
-    return false
-  }
-
-  const [first] = items
-
-  if (!isNil(first)) {
-    const request = nextToolInputRequest(store)
-    const startInput = store.getState().input
-
-    void toolInputFromUpload(first, first.kind)
-      .then((input) => {
-        const now = store.getState()
-
-        if (
-          request !== toolInputRequests.get(store) ||
-          now.toolKind !== toolKind ||
-          now.input !== startInput
-        ) {
-          return
-        }
-
-        setInput(input)
-      })
-      .catch(toastError)
-  }
-
-  return true
-}
-
-function route(items: UploadItem[]): void {
-  if (routeToActiveTool(items)) {
-    return
-  }
-
-  if (currentWorkspaceTab() === 'image') {
-    addToImageReferences(items)
-
-    return
-  }
-
-  const state = useGeneratorStore.getState()
-
-  if (state.tab === 'references') {
-    addToReferences(items)
-
-    return
-  }
-
-  const preset = getPreset(state.presetId)
-  let slot: 'start' | 'end' = 'start'
-
-  const hasStart = isNonEmptyString(state.frames.start)
-  const hasEnd = isNonEmptyString(state.frames.end)
-
-  if (hasStart && preset.frames.end && !hasEnd) {
-    slot = 'end'
-  }
-
-  const image = items.find((item) => {
-    return item.kind === 'image'
-  })
-
-  if (!image) {
-    toast.error('Frames need an image')
-
-    return
-  }
-
-  state.setFrame(slot, image)
-}
-
-interface SkipReport {
-  count: number
-  reason: string
-}
-
-/** One toast for every file the target refused. */
-function reportSkipped(report: SkipReport): void {
-  const { count, reason } = report
-  const suffix = count === 1 ? '' : 's'
-
-  toast(`Skipped ${count} file${suffix} (${reason})`)
-}
+import {
+  KEPT_IN_UPLOADS_TOAST,
+  reportSkipped,
+  routeToDraft,
+  type UploadDestination,
+  uploadDestination,
+} from './upload-destination'
 
 function revalidateUploads(): void {
   void mutate(
@@ -225,24 +73,35 @@ function pickFirst(request: PickerRequest, items: UploadItem[]): void {
     return
   }
 
-  request.mode.onPick(first)
-  closeMediaPicker()
+  pickUpload(request.mode, first)
 }
 
 const BLOCKED_DROP_TOAST = 'Close the open window first'
 
 /**
- * Routes uploads into the open picker request instead of the generator tab.
+ * Routes uploads into the picker or draft they were added to.
  */
-export function routeUploads(items: UploadItem[]): void {
-  const request = useMediaPickerStore.getState().request
+export function routeUploads(
+  items: UploadItem[],
+  destination: UploadDestination = uploadDestination(),
+): void {
+  const request = destination.picker
 
   if (isNil(request)) {
     if (hasOpenDialog()) {
+      toast(KEPT_IN_UPLOADS_TOAST)
+
       return
     }
 
-    route(items)
+    routeToDraft(items, destination)
+
+    return
+  }
+
+  if (useMediaPickerStore.getState().request !== request) {
+    revalidateUploads()
+    toast(KEPT_IN_UPLOADS_TOAST)
 
     return
   }
@@ -272,6 +131,7 @@ export async function routeFiles(files: File[]): Promise<void> {
     return
   }
 
+  const destination = uploadDestination()
   const { isPicker, kinds, extensions } = ingestTarget()
 
   const { accepted, skipped } = acceptFiles({ files, kinds, extensions })
@@ -291,7 +151,7 @@ export async function routeFiles(files: File[]): Promise<void> {
   try {
     const items = await uploadFiles(accepted)
 
-    routeUploads(items)
+    routeUploads(items, destination)
   } catch (error) {
     toastError(error)
   }
@@ -305,12 +165,13 @@ export async function ingestDroppedPaths(paths: string[]): Promise<void> {
     return
   }
 
+  const destination = uploadDestination()
   const { kinds, extensions } = ingestTarget()
 
   try {
     const items = await linkDroppedPaths({ paths, kinds, extensions })
 
-    routeUploads(items)
+    routeUploads(items, destination)
   } catch (error) {
     toastError(error)
   }

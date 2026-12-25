@@ -1,15 +1,19 @@
 'use client'
 
 import { isNil } from 'lodash-es'
+import { toast } from 'sonner'
 
+import { attachedOutputId } from '@/core/media/attached-output'
 import type { UploadItem } from '@/core/schemas/upload-item'
+import { type IsPickerCurrent, runOutputOnce } from '@/features/media-picker/picker/picker-run'
 import {
-  outputKey,
+  outputIdentity,
   type PickerCandidate,
   type PickerOutputCandidate,
   type PickerRequest,
-  useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
+import { refsUploadsById } from '@/features/shared/mask-refs-store'
+import { REFERENCE_ALREADY_ATTACHED } from '@/features/shared/reference-outcome'
 import { createImageOutputUpload } from '@/lib/api/images'
 import { toastError } from '@/lib/notify'
 
@@ -40,29 +44,28 @@ function isTrackedRef(params: IsTrackedRefParams): boolean {
   })
 }
 
-interface ToggleOutputRefParams {
-  refs: MaskEditorRefs
-  item: PickerOutputCandidate
-  onAdd: (item: UploadItem) => void
-  onUnassign: (refId: string) => void
+function attachedRefId(refs: MaskEditorRefs, item: PickerOutputCandidate): string | null {
+  return attachedOutputId({
+    output: outputIdentity(item),
+    attachedIds: refs.items.map((entry) => {
+      return entry.id
+    }),
+    uploadsById: refsUploadsById(refs.items),
+  })
 }
 
-async function toggleOutputRef(params: ToggleOutputRefParams): Promise<void> {
-  const { refs, item, onAdd, onUnassign } = params
-  const key = outputKey(item)
-  const picker = useMediaPickerStore.getState()
-  const selected = picker.outputUploads[key]
+interface AddOutputRefParams {
+  refs: MaskEditorRefs
+  item: PickerOutputCandidate
+  isCurrent: IsPickerCurrent
+  onAdd: (item: UploadItem) => void
+}
 
-  if (!isNil(selected) && isTrackedRef({ refs, id: selected })) {
-    refs.remove(selected)
-    onUnassign(selected)
-    picker.setOutputUpload(key, null)
-
-    return
-  }
+async function addOutputRef(params: AddOutputRefParams): Promise<boolean> {
+  const { refs, item, isCurrent, onAdd } = params
 
   if (isNil(item.outputId)) {
-    return
+    return false
   }
 
   const upload = await createImageOutputUpload({
@@ -71,16 +74,19 @@ async function toggleOutputRef(params: ToggleOutputRefParams): Promise<void> {
     versionId: item.versionId,
   })
 
-  if (isTrackedRef({ refs, id: upload.id })) {
-    refs.remove(upload.id)
-    onUnassign(upload.id)
-    useMediaPickerStore.getState().setOutputUpload(key, null)
-
-    return
+  if (!isCurrent()) {
+    return false
   }
 
-  useMediaPickerStore.getState().setOutputUpload(key, upload.id)
+  if (isTrackedRef({ refs, id: upload.id })) {
+    toast.error(REFERENCE_ALREADY_ATTACHED)
+
+    return false
+  }
+
   onAdd(upload)
+
+  return true
 }
 
 /**
@@ -129,9 +135,7 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
   }
 
   const canAddOutput = (item: PickerOutputCandidate): string | null => {
-    const uploadId = useMediaPickerStore.getState().outputUploads[outputKey(item)]
-
-    if (!isNil(uploadId) && isTrackedRef({ refs, id: uploadId })) {
+    if (!isNil(attachedRefId(refs, item))) {
       return null
     }
 
@@ -142,14 +146,34 @@ export function useMaskEditorPicker(params: UseMaskEditorPickerParams): PickerRe
     })
   }
 
-  const onAddOutput = (item: PickerOutputCandidate): void => {
-    void toggleOutputRef({ refs, item, onAdd, onUnassign }).catch(toastError)
+  const attachedId = (item: PickerOutputCandidate): string | null => {
+    return attachedRefId(refs, item)
+  }
+
+  const onToggleOutput = async (item: PickerOutputCandidate): Promise<void> => {
+    const attached = attachedRefId(refs, item)
+
+    if (!isNil(attached)) {
+      refs.remove(attached)
+      onUnassign(attached)
+
+      return
+    }
+
+    try {
+      await runOutputOnce(item, (isCurrent) => {
+        return addOutputRef({ refs, item, isCurrent, onAdd })
+      })
+    } catch (error) {
+      toastError(error)
+    }
   }
 
   return maskPickerRequest({
     canAdd,
     onToggle,
     canAddOutput,
-    onAddOutput,
+    attachedId,
+    onToggleOutput,
   })
 }

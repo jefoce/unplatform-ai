@@ -93,3 +93,41 @@ describe('routeFiles with the picker open', () => {
     expect(useImageGeneratorStore.getState().references).toHaveLength(0)
   })
 })
+
+describe('routeFiles when the user moves on during the upload', () => {
+  it('keeps the file in Uploads when the picker closed', async () => {
+    const pending = Promise.withResolvers<UploadItem[]>()
+
+    vi.mocked(uploadFiles).mockReturnValue(pending.promise)
+    openReferencePicker()
+
+    const routing = routeFiles([png])
+
+    closeMediaPicker()
+    pending.resolve([upload('image-1', 'image')])
+    await routing
+
+    expect(useImageGeneratorStore.getState().references).toEqual([])
+    expect(useGeneratorStore.getState().references).toEqual([])
+    expect(toast.skipped).toHaveBeenCalledWith(expect.stringContaining('Saved to Uploads'))
+  })
+
+  it('attaches to the draft of the drop after a workspace change', async () => {
+    const pending = Promise.withResolvers<UploadItem[]>()
+
+    vi.mocked(uploadFiles).mockReturnValue(pending.promise)
+    const routing = routeFiles([png])
+
+    window.history.replaceState(null, '', '?tab=image')
+
+    try {
+      pending.resolve([upload('image-1', 'image')])
+      await routing
+    } finally {
+      window.history.replaceState(null, '', '/')
+    }
+
+    expect(useGeneratorStore.getState().references).toEqual(['image-1'])
+    expect(useImageGeneratorStore.getState().references).toEqual([])
+  })
+})

@@ -18,11 +18,16 @@ import { SegmentedControl } from '@/ui/SegmentedControl'
 interface IslandTabsProps {
   isKeyMissing: boolean
   settingsLabel: string
+
+  /**
+   * Without its own surface and credits, for a card that brings a surface. The controls stay on
+   * the same spot of the window as on the other tabs.
+   */
+  isPlain?: boolean
   onOpenSettings: () => void
 }
 
-const SURFACE_CLASSES =
-  'flex h-12 items-center rounded-card border border-line-strong glass-control px-2 shadow-toolbar'
+const SURFACE_CLASSES = 'rounded-card border border-line-strong glass-control px-2 shadow-toolbar'
 
 function handleTab(value: string): void {
   if (isOneOf(WORKSPACE_TABS, value)) {
@@ -34,30 +39,30 @@ function handleTab(value: string): void {
  * Workspace tabs, settings and credits in the island's first glass surface.
  */
 export function IslandTabs(props: IslandTabsProps) {
-  const { isKeyMissing, settingsLabel } = props
+  const { isKeyMissing, settingsLabel, isPlain = false } = props
   const headerActionsRef = useRef<HTMLDivElement>(null)
   const tab = useWorkspaceTab()
 
   usePixelSnap(headerActionsRef)
 
   return (
-    <div className="relative flex w-80 shrink-0">
+    <div className={cn('relative flex shrink-0', !isPlain && 'w-80')}>
       <div
-        className={cn(SURFACE_CLASSES, 'relative w-full items-center justify-between')}
+        className={cn('relative flex h-12 w-full items-center gap-3', !isPlain && SURFACE_CLASSES)}
         data-landmark="island-tabs"
-        data-glass-refract
+        data-glass-refract={!isPlain || undefined}
       >
         <SegmentedControl
           options={WORKSPACE_TAB_OPTIONS}
           value={tab}
           onChange={handleTab}
           size="sm"
-          className="ml-1 w-36"
+          className={cn('w-44 shrink-0', !isPlain && 'ml-1')}
         />
         <div
           ref={headerActionsRef}
           data-header-actions=""
-          className="flex items-center gap-1.5 will-change-transform"
+          className="flex flex-1 items-center gap-1.5 will-change-transform"
         >
           <button
             type="button"
@@ -75,7 +80,12 @@ export function IslandTabs(props: IslandTabsProps) {
               />
             )}
           </button>
-          <CreditsBadge />
+          {!isPlain && (
+            // The amount grows to the left, so the settings never move.
+            <span className="ml-auto flex">
+              <CreditsBadge />
+            </span>
+          )}
         </div>
       </div>
     </div>

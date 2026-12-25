@@ -14,7 +14,7 @@ import { DEPTH_DETAIL_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import type { ResolvedToolChoice } from '@/core/tools/tool-option-spec-types'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import {
   pickToolSource,

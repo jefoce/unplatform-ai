@@ -22,9 +22,9 @@ export function PanelHeader(props: PanelHeaderProps) {
   const settingsLabel = props.isKeyMissing ? 'Settings, API key missing' : 'Settings'
 
   return (
-    <div className="-mx-2 -mt-3.25 mb-6.25 flex h-12 items-center justify-between px-2">
+    <div className="-mx-2 -mt-3.25 mb-6.25 flex h-12 items-center gap-3 px-2">
       <WorkspaceSwitch />
-      <div data-header-actions="" className="flex items-center gap-1.5">
+      <div data-header-actions="" className="flex flex-1 items-center gap-1.5">
         <button
           type="button"
           aria-label={settingsLabel}
@@ -39,7 +39,9 @@ export function PanelHeader(props: PanelHeaderProps) {
             />
           )}
         </button>
-        <CreditsBadge />
+        <span className="ml-auto flex">
+          <CreditsBadge />
+        </span>
       </div>
     </div>
   )

@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { GREEN_SCREEN_ALPHA_MIN, GREEN_SCREEN_RGB, MATTING_ALPHA_THRESHOLD } from '@/core/constants'
 import type { MattingNormalization } from '@/core/models/model-constants'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import type { InferClient } from '../onnx/infer-client'
 import type { RunGreenBatchParams } from './types'

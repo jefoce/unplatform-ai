@@ -114,16 +114,19 @@ export async function readCappedBytes(params: ReadCappedBytesParams): Promise<Bu
 }
 
 /**
- * Parses a JSON body, rejecting anything over MAX_JSON_BODY_BYTES.
+ * Parses a JSON body, rejecting anything over the cap.
  */
-export async function readJsonBody(request: Request): Promise<unknown> {
+export async function readJsonBody(
+  request: Request,
+  capBytes = MAX_JSON_BODY_BYTES,
+): Promise<unknown> {
   if (request.headers.get('content-type')?.includes('application/json') !== true) {
     throw new HttpError(415, 'JSON required')
   }
 
   const bytes = await readCappedBytes({
     request,
-    capBytes: MAX_JSON_BODY_BYTES,
+    capBytes,
     missingError: new RequestBodyError(),
   })
 

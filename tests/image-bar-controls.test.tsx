@@ -125,9 +125,10 @@ describe('image bar controls', () => {
       return node.tagName !== 'SPAN'
     })
 
-    expect(controls.length).toBe(8)
+    expect(controls.length).toBe(9)
     expect(screen.getByRole('button', { name: 'Mask' })).toBe(controls[0])
-    expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[1])
+    expect(screen.getByRole('button', { name: 'Make in 3D' })).toBe(controls[1])
+    expect(screen.getByRole('button', { name: 'Add references' })).toBe(controls[2])
     expect(controls).toContain(screen.getByRole('button', { name: /^Background:/ }))
 
     expect(controls).toContain(

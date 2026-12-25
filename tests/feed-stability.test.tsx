@@ -7,7 +7,7 @@ import { useStableItems } from '@/features/history/list/use-stable-items'
 
 import type * as JustifyModule from '../src/core/feed/justify-rows'
 import { justifyRows } from '../src/core/feed/justify-rows'
-import type { HistoryItem, VideoGridItem } from '../src/lib/feed/output-items'
+import type { HistoryItem, VideoGridItem } from '../src/lib/feed/history-item'
 import { handleNoop, item, Observer } from './helpers/history'
 
 vi.mock('@/core/feed/justify-rows', async (importOriginal) => {

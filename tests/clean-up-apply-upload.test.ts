@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { UploadItem } from '@/core/schemas/upload-item'
-import { applyUploadPreview } from '@/server/tools/clean-up/apply-upload'
+import { applyUploadPreview } from '@/server/services/clean-up-apply'
 import type { CleanUpWorking } from '@/server/tools/clean-up/temp'
 
 const mocks = vi.hoisted(() => {

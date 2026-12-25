@@ -5,6 +5,7 @@ import { find, isString } from 'lodash-es'
 import { describe, expect, it } from 'vitest'
 
 import * as bounds from '../src/core/constants'
+import * as editorLimits from '../src/core/editor/limits'
 import { isRecord } from '../src/core/guards'
 import { VIDEO_PRESETS } from '../src/core/presets'
 import { IMAGE_PRESETS } from '../src/core/presets/image'
@@ -57,7 +58,7 @@ function nestedValues(name: string, value: object): [string, number][] {
 
 describe('bounds table', () => {
   it('keeps the bounds table equal to the constants', () => {
-    const numeric = Object.entries(bounds).flatMap(([name, value]) => {
+    const numeric = Object.entries({ ...bounds, ...editorLimits }).flatMap(([name, value]) => {
       return isRecord(value) ? nestedValues(name, value) : singleValue(name, value)
     })
 

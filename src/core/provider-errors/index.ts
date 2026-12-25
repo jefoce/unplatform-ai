@@ -1,7 +1,8 @@
 import { isFunction, isNil } from 'lodash-es'
 
+import { presetText } from '../mlx/mlx-text'
 import { findPreset } from '../presets'
-import { fallbackErrorRules } from '../presets/custom/errors'
+import { errorRulesOf } from '../presets/custom/errors'
 import { findImagePreset } from '../presets/image'
 import type { ImagePreset } from '../presets/image/types'
 import type { VideoPreset } from '../presets/video/types'
@@ -106,7 +107,15 @@ export function recordFriendlyError(params: RecordFriendlyErrorParams): Friendly
     preset = findPreset(presetId)
   }
 
-  const rules = preset?.errors ?? fallbackErrorRules(provider)
+  const rules = errorRulesOf({ provider, presetId, own: preset?.errors })
 
-  return friendlyError({ raw, rules, httpCode, httpRules: providerDescriptor(provider).httpRules })
+  const { httpRules } = providerDescriptor(provider)
+  const friendly = friendlyError({ raw, rules, httpCode, httpRules })
+  const title = presetText(presetId, friendly.title)
+
+  if (isNil(friendly.hint)) {
+    return { ...friendly, title }
+  }
+
+  return { ...friendly, title, hint: presetText(presetId, friendly.hint) }
 }

@@ -110,9 +110,6 @@ vi.mock('@/server/repos/generations', () => {
     listActiveGenerations: async () => {
       return [...mock.videoById.values()]
     },
-    getActiveCount: async () => {
-      return 0
-    },
     deleteGenerationFiles: async () => {},
   }
 })
@@ -123,6 +120,9 @@ vi.mock('@/server/repos/images', () => {
       return mock.imageById.get(id) ?? null
     },
     loadImage: async (id: string) => {
+      return mock.imageById.get(id) ?? null
+    },
+    loadImageStrict: async (id: string) => {
       return mock.imageById.get(id) ?? null
     },
     saveImage: saveImageRecord,

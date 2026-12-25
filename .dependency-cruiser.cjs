@@ -53,11 +53,13 @@ function featureDirectionRules() {
 }
 
 function routeServiceAllowlistPattern() {
-  if (routeServiceAllowlist.length === 0) {
+  const listed = Object.keys(routeServiceAllowlist)
+
+  if (listed.length === 0) {
     return '^$'
   }
 
-  const routes = routeServiceAllowlist.map((route) => {
+  const routes = listed.map((route) => {
     const escaped = route.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
     return `src/app/api/${escaped}`
@@ -226,6 +228,27 @@ module.exports = {
       to: { path: '^src/server/(tools|jobs|services)/' },
     },
     {
+      name: 'providers-no-local-media-lookup',
+      severity: 'error',
+      comment: 'Providers get prepared payloads. Jobs resolve uploads and masks before dispatch.',
+      from: { path: '^src/server/providers/' },
+      to: { path: '^src/server/uploads/' },
+    },
+    {
+      name: 'tools-no-orchestration',
+      severity: 'error',
+      comment: 'Tools are kernels. Jobs and services call them, never the reverse.',
+      from: { path: '^src/server/tools/' },
+      to: { path: '^src/server/(jobs|services)/' },
+    },
+    {
+      name: 'jobs-never-reach-services',
+      severity: 'error',
+      comment: 'Catches the detour through a helper that jobs-no-services cannot see.',
+      from: { path: '^src/server/jobs/' },
+      to: { path: '^src/server/services/', reachable: true },
+    },
+    {
       name: 'jobs-no-services',
       severity: 'error',
       comment: 'Jobs never import services. Services orchestrate jobs, not the reverse.',
@@ -236,13 +259,13 @@ module.exports = {
       name: 'routes-call-services',
       severity: 'error',
       comment:
-        'Routes call services and root helpers, not server sublayers. docs/route-service-allowlist.json holds paths relative to src/app/api for existing violators. They predate the rule and Phase C step 1 moves ownership to services, so the list can only shrink.',
+        'Routes call services and root helpers, not server sublayers. docs/route-service-allowlist.json holds paths relative to src/app/api for existing violators. Each route lists the imports it already had. tests/route-service-allowlist.test.ts rejects a new one, so the list can only shrink.',
       from: {
         path: '^src/app/api/.*route\\.ts$',
         pathNot: routeServiceAllowlistPattern(),
       },
       to: {
-        path: '^src/server/(repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media)/',
+        path: '^src/server/(repos|fs|jobs|tools|providers|storage|remote|catalog|health|uploads|media|scene)/',
       },
     },
   ],

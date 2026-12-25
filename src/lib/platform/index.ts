@@ -1,11 +1,19 @@
 import { isNil } from 'lodash-es'
 
 import type { ClipboardPayload } from '@/core/clipboard'
+import type { ExportTargetBody } from '@/core/editor/api'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { UploadItem } from '@/core/schemas/upload-item'
 
-import type { ChooseFilesParams, ImageSaveRef, Platform, SaveResult, UpdateListener } from './types'
+import type {
+  ChooseFilesParams,
+  ImageSaveRef,
+  Platform,
+  SaveResult,
+  TimelineTarget,
+  UpdateListener,
+} from './types'
 import type { AppInfo, AppUpdate, InstallResult } from './update-schemas'
 
 let instance: Promise<Platform> | null = null
@@ -66,6 +74,13 @@ export const platform = {
   },
   saveVideo: async (record: GenerationRecord): Promise<boolean> => {
     return (await impl()).saveVideo(record)
+  },
+
+  chooseTimelineTarget: async (target: ExportTargetBody): Promise<TimelineTarget | null> => {
+    return (await impl()).chooseTimelineTarget(target)
+  },
+  downloadTimelineExport: async (jobId: string): Promise<void> => {
+    ;(await impl()).downloadTimelineExport(jobId)
   },
   saveVideos: async (records: GenerationRecord[]): Promise<SaveResult> => {
     return (await impl()).saveVideos(records)

@@ -160,12 +160,27 @@ describe('pending effect motion', () => {
     expect(animationValues(remaining)).toEqual([])
   })
 
-  it('animates only transform and opacity in every keyframe block', () => {
-    for (const block of keyframesBlocks(fullCss()).values()) {
+  it('animates only transform and opacity in every keyframe block but the accent ring', () => {
+    for (const [name, block] of keyframesBlocks(fullCss())) {
+      if (name === 'accent-ring-spin') {
+        continue
+      }
+
       for (const property of animatedProperties(block)) {
         expect(['transform', 'opacity']).toContain(property)
       }
     }
+  })
+
+  it('repaints the accent ring only while the button is hovered', () => {
+    const css = fullCss()
+    const block = keyframesBlocks(css).get('accent-ring-spin') ?? ''
+
+    // The rim is a mask, so a transform would turn the cut-out along with the light.
+    expect(animatedProperties(block)).toEqual(['--ring-angle'])
+    expect(ruleBody(css, /\.accent-surface:enabled\s*\{([^}]+)\}/)).toContain('paused')
+    expect(css.match(/animation-play-state\s*:\s*running/g)).toHaveLength(1)
+    expect(ruleBody(css, /\.accent-surface:enabled:hover\s*\{([^}]+)\}/)).toContain('running')
   })
 
   it('keeps the glow layer inside its card at the largest scale', () => {

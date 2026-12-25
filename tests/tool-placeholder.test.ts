@@ -9,7 +9,7 @@ import type { HistoryFilters } from '@/core/types'
 import { toolPlaceholderItems } from '@/features/tools/tool-placeholder'
 import { runEntries, runMeta, useToolRunStore } from '@/features/tools/tool-run'
 import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
-import { isVideoItem } from '@/lib/feed/output-items'
+import { isVideoItem } from '@/lib/feed/history-item'
 
 const RUN = 'run-one'
 

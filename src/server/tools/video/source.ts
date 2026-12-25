@@ -11,7 +11,7 @@ import { isRecordSource, type ToolSource } from '@/core/schemas/tool-record'
 
 import { HttpError } from '../../errors'
 import { resolveMediaRef } from '../../fs/media-ref'
-import { readEditStack } from '../../repos/edit-stacks'
+import { readEditStackStrict } from '../../repos/edit-stacks'
 import { loadGeneration } from '../../repos/generations'
 import { getUpload } from '../../repos/uploads'
 import { probeVideo } from './frames'
@@ -184,7 +184,7 @@ export async function resolveSource(params: ResolveSourceParams): Promise<Source
     throw new HttpError(404, 'Record not found')
   }
 
-  const stack = await readEditStack(generation.id)
+  const stack = await readEditStackStrict(generation.id)
 
   // A stale selection without a stack names a version that no longer exists.
   if (!isNil(fromVersionId) && !isNil(stack)) {

@@ -1,7 +1,7 @@
 import { isNil } from 'lodash-es'
 
 import type { PixelSize } from '@/core/media/geometry'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 export function sizeOf(item: HistoryItem): PixelSize | null {
   if (isNil(item.width) || isNil(item.height)) {

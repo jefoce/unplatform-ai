@@ -15,6 +15,17 @@ export const BASE_CHROME_FLAGS = [
 ]
 
 /**
+ * Flags for a case that draws with WebGL. Software drawing gives the same picture everywhere.
+ */
+export const WEBGL_CHROME_FLAGS = [
+  ...BASE_CHROME_FLAGS.filter((flag) => {
+    return flag !== '--disable-gpu'
+  }),
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+]
+
+/**
  * How far a pixel's green channel leads red and blue.
  */
 export function greenExcess(pixel) {

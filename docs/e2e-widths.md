@@ -9,6 +9,7 @@ Moved to 1440 only because these case files check state, flows, labels or API pa
 | `clipboard-copy.mjs` | Clipboard payload and menu order |
 | `comfy-tool-fixes.mjs` | ComfyUI tool error and reachability states |
 | `comfy-tool-models.mjs` | Model picker engine rows and labels |
+| `connect-accounts.mjs` | OpenRouter and Cloudflare sign-in flows |
 | `custom.mjs` | Custom endpoint generation flows and labels |
 | `flux-video-reference-price.mjs` | Reference pricing text and generation flow |
 | `gemini-storage-off.mjs` | Provider failure warning text and focus |
@@ -26,6 +27,7 @@ Moved to 1440 only because these case files check state, flows, labels or API pa
 | `minimax-h3-max.mjs` | Model option values and picker rows |
 | `muse-video-2.mjs` | Video model option values |
 | `option-chip-tooltips.mjs` | Tooltip text content |
+| `pack-install.mjs` | Node pack install flow and messages |
 | `pending-static-images.mjs` | Pending layer visibility and animation state |
 | `price-display.mjs` | Price text and discount formatting |
 | `price-pending.mjs` | Pending price and spinner states |

@@ -5,6 +5,7 @@ import {
   Layers,
   Paintbrush,
   Scissors,
+  SlidersHorizontal,
   Sparkles,
   Wand2,
 } from 'lucide-react'
@@ -28,6 +29,7 @@ const TOOL_ICON_COMPONENTS = {
   blur_background: Aperture,
   smooth_motion: Gauge,
   depth_map: Layers,
+  grade: SlidersHorizontal,
   mask: Paintbrush,
 } satisfies Record<ToolKind, typeof Sparkles>
 
@@ -47,10 +49,14 @@ interface ToolMenuItemsParams {
 /**
  * Menu rows in catalog order for one media kind.
  * The verb keeps Mask short, the one tool whose catalog label is longer.
+ * Grade has a button of its own next to every one of these menus.
  */
 export function toolMenuItems(params: ToolMenuItemsParams): ToolMenuItem[] {
   const media = params.isVideo ? 'video' : 'image'
-  const kinds = toolKindsForMedia(media)
+
+  const kinds = toolKindsForMedia(media).filter((kind) => {
+    return kind !== 'grade'
+  })
 
   return kinds.map((kind) => {
     return { kind, label: TOOL_CATALOG[kind].verb, icon: toolIcon(kind, 14) }
@@ -70,5 +76,6 @@ export const ALL_ENABLED_TOOLS: ToolAvailability = {
   blur_background: ENABLED_TOOL,
   smooth_motion: ENABLED_TOOL,
   depth_map: ENABLED_TOOL,
+  grade: ENABLED_TOOL,
   mask: ENABLED_TOOL,
 }

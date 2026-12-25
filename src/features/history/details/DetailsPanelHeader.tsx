@@ -12,12 +12,7 @@ import { ModelIcon } from '@/features/shared/ModelIcon'
 import { toolIcon } from '@/features/tools/tool-menu-items'
 import { endpointById } from '@/lib/api/endpoints-status'
 import { cn } from '@/lib/cn'
-import {
-  type HistoryItem,
-  type ImageGridItem,
-  isImageItem,
-  isVideoItem,
-} from '@/lib/feed/output-items'
+import { type HistoryItem, isImageItem, isVideoItem } from '@/lib/feed/history-item'
 import { SETTING_CHIP_CLASSES } from '@/ui/Chip'
 import { EndpointBadge } from '@/ui/EndpointBadge'
 import { Tooltip } from '@/ui/Tooltip'
@@ -119,7 +114,7 @@ function generationIdOf(item: HistoryItem): string | null {
 
 interface DetailsPanelHeaderProps {
   item: HistoryItem
-  displayItem: ImageGridItem | null
+  displayItem: HistoryItem | null
 
   /**
    * Keeps the model chip and price clear of the viewer close button.

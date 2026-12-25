@@ -235,6 +235,12 @@ export async function testEndpoint(params: EndpointTestBody): Promise<EndpointTe
       failure,
     })
 
-    return testFailed(failure.message)
+    const result = testFailed(failure.message)
+
+    if (failure.isPackMissing === true) {
+      result.isPackMissing = true
+    }
+
+    return result
   }
 }

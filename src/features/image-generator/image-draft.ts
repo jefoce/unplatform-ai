@@ -5,6 +5,7 @@ import { isRecord } from '@/core/guards'
 import { type MaskDoc, migrateMaskDraft } from '@/core/mask/areas'
 import { MASK_BLENDING_DEFAULT } from '@/core/mask/blending'
 import { canTakeMask } from '@/core/mask/images'
+import { localRunFor } from '@/core/presets/common/local-options'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { findImagePreset } from '@/core/presets/image'
 import { imageCountMax } from '@/core/presets/image/limits'
@@ -281,6 +282,7 @@ export function imageDraftForPreset(
     maskMode: maskFields.maskMode,
     maskSourceRecordId: maskFields.maskSourceRecordId,
     seed,
+    local: localRunFor(draft.local, preset.local),
   }
 }
 

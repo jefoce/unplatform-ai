@@ -2,8 +2,8 @@ import { BUILTIN_MODELS } from '../models/builtin-models'
 import { CUSTOM_ERROR_RULES } from '../presets/custom/errors'
 import { friendlyError } from '../provider-errors'
 import type { FriendlyError } from '../provider-errors/types'
+import { LowMemoryError } from './low-memory-error'
 import {
-  LowMemoryError,
   type ModelMissingBody,
   modelMissingError,
   TOOL_MODEL_MISSING_ERROR,

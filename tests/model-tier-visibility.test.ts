@@ -4,7 +4,7 @@ import { MODEL_TIER_IDS_BY_ROLE, type ModelRole } from '@/core/models/model-cons
 import { findBuiltinModel } from '@/server/models/manifest'
 
 // Smooth motion names its one built-in pack Balanced so the UI can show a tier.
-const UNTIERED_ROLES: ModelRole[] = ['face_detect', 'depth']
+const UNTIERED_ROLES: ModelRole[] = ['face_detect', 'depth', 'lip_sync', 'text_to_speech']
 
 describe('model tier visibility', () => {
   it('lists the tier ids each role shows', () => {
@@ -31,6 +31,8 @@ describe('model tier visibility', () => {
       { id: 'rife-4', role: 'interpolate' },
       { id: 'upscale-quality', role: 'upscale' },
       { id: 'depth-anything-3-small', role: 'depth' },
+      { id: 'wav2arkit', role: 'lip_sync' },
+      { id: 'supertonic-3', role: 'text_to_speech' },
     ]
 
     for (const entry of models) {

@@ -18,7 +18,7 @@ import { globalState } from '../global-state'
 import { updateTool } from '../repos/tools'
 import { runWithEngineRecord } from '../tools/onnx/engine-context'
 import { dropWaitingTool } from '../tools/tool-waiting'
-import { requestProviderCancel } from './tool-cancel'
+import { type ToolRunHandle, waitForCancel } from './tool-cancel-wait'
 import type {
   CancelToolOptions,
   ToolOutcome,
@@ -28,12 +28,6 @@ import type {
 } from './tool-queue-types'
 import { markToolCancelled, markToolCancelUnconfirmed } from './tool-status-store'
 import { waitWithin } from './wait-within'
-
-interface ToolRunHandle {
-  controller: AbortController
-  settled: Promise<void>
-  resolveSettled: () => void
-}
 
 interface ToolQueueState {
   runner: ToolRunner | null
@@ -191,43 +185,6 @@ async function updateCancelledReason(params: UpdateCancelledReasonParams): Promi
   })
 }
 
-interface WaitForCancelParams {
-  record: ToolRecord
-  handle: ToolRunHandle | undefined
-  reason: string
-  timeoutMs: number
-}
-
-/**
- * Aborts and bounded-waits for both the provider cancel acknowledgement and run settlement.
- */
-async function waitForCancel(params: WaitForCancelParams): Promise<boolean> {
-  const { record, handle, reason, timeoutMs } = params
-  const deadline = Date.now() + timeoutMs
-
-  const ackPromise = requestProviderCancel({
-    record,
-    timeoutMs,
-    isRetry: record.status === 'cancel_unconfirmed',
-  })
-
-  handle?.controller.abort(reason)
-
-  const ack = await waitWithin(ackPromise, deadline)
-
-  if (!ack.isDone || ack.value !== true) {
-    return false
-  }
-
-  if (isNil(handle)) {
-    return true
-  }
-
-  const settled = await waitWithin(handle.settled, deadline)
-
-  return settled.isDone
-}
-
 interface CancelToolRunParams {
   context: ToolQueueContext
   id: string
@@ -270,7 +227,14 @@ async function cancelToolRun(params: CancelToolRunParams): Promise<ToolCancelOut
   }
 
   const handle = context.state.runs.get(id)
-  const isConfirmed = await waitForCancel({ record: initial, handle, reason, timeoutMs })
+
+  const isConfirmed = await waitForCancel({
+    load: context.options.load,
+    record: initial,
+    handle,
+    reason,
+    timeoutMs,
+  })
 
   if (!isConfirmed) {
     await markToolCancelUnconfirmed({ id, reason })

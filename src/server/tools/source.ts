@@ -12,7 +12,7 @@ import { isRecordSource, type ToolRecord, type ToolSource } from '@/core/schemas
 
 import { HttpError } from '../errors'
 import { resolveMediaRef } from '../fs/media-ref'
-import { readEditStack } from '../repos/edit-stacks'
+import { readEditStackStrict } from '../repos/edit-stacks'
 import { imageOutputFile, loadImage } from '../repos/images'
 import { resolveUploadSource } from '../uploads/upload-source'
 import { type SourceProbe } from './onnx/source-meta'
@@ -121,7 +121,7 @@ export async function resolveSource(
     throw new HttpError(404, 'Record not found')
   }
 
-  const stack = await readEditStack(record.id)
+  const stack = await readEditStackStrict(record.id)
 
   // A stale or output-only id still names the image the card shows: the cover.
   const version = sourceVersionOf(source.outputId, stack)
@@ -206,7 +206,7 @@ export async function resolveToolSource(
     throw new HttpError(400, `${action} works on images only`)
   }
 
-  const stack = await readEditStack(source.recordId)
+  const stack = await readEditStackStrict(source.recordId)
 
   // A run id is a version toolId, so a selection can name the run that wrote it.
   if (!isNil(fromVersionId) && !isNil(stack)) {

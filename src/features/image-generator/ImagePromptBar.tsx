@@ -2,9 +2,8 @@
 
 import { isNil } from 'lodash-es'
 
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
-
 import { GenerateImagePromptBar } from './GenerateImagePromptBar'
+import { useImageToolModeStore } from './image-tool-mode-store'
 import { ToolImagePromptBar } from './ToolImagePromptBar'
 
 interface ImagePromptBarProps {
@@ -15,7 +14,7 @@ interface ImagePromptBarProps {
  * Floating bottom-center prompt bar for the image workspace.
  */
 export function ImagePromptBar(props: ImagePromptBarProps) {
-  const toolKind = useToolModeStore((state) => {
+  const toolKind = useImageToolModeStore((state) => {
     return state.toolKind
   })
 

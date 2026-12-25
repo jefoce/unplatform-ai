@@ -1,5 +1,7 @@
 import { isNil } from 'lodash-es'
 import {
+  Ban,
+  Clapperboard,
   Copy,
   Download,
   FolderOpen,
@@ -15,10 +17,12 @@ import {
 
 import { type ClipboardKind, clipboardMenuItem } from '@/core/clipboard'
 import type { ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
-import { ALL_ENABLED_TOOLS } from '@/features/tools/tool-menu-items'
+import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
+import type { PanelKind } from '@/features/tools/panel-kind'
+import { ALL_ENABLED_TOOLS, toolIcon } from '@/features/tools/tool-menu-items'
 import { clipboardSupport } from '@/lib/platform/clipboard-support'
 
+import { editVideoEntries, resetEntries } from './menu-edit-entries'
 import type { MenuEntry, MenuRow } from './MoreMenuContent'
 import { toolMenuRows } from './tool-entries'
 
@@ -34,7 +38,14 @@ export interface MenuActions {
   onCopyPrompt: () => void
   onCopySeed: () => void
   onExportVersions: () => void
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
+  onTimeline: () => void
+}
+
+/** How an active run ends. */
+export interface MenuStop {
+  isLocal: boolean
+  onStop: () => void
 }
 
 interface MenuEntriesParams {
@@ -44,8 +55,14 @@ interface MenuEntriesParams {
   versionCount: number
   revealLabel: string
   actions: MenuActions
-  stop: (() => void) | null
+  stop: MenuStop | null
   availability?: ToolAvailability
+  onResetOriginal?: (() => void) | null
+
+  /**
+   * Null when no model edits videos.
+   */
+  onEditVideo?: (() => void) | null
 }
 
 function clipboardEntries(actions: MenuActions): MenuEntry[] {
@@ -126,13 +143,24 @@ function exportVersionEntries(versionCount: number, actions: MenuActions): MenuE
   ]
 }
 
-function stopEntries(stop: () => void): MenuEntry[] {
+function stopEntries(stop: MenuStop): MenuEntry[] {
+  if (stop.isLocal) {
+    return [
+      {
+        key: 'stop',
+        label: 'Cancel',
+        icon: <Ban size={14} aria-hidden />,
+        onSelect: stop.onStop,
+      },
+    ]
+  }
+
   return [
     {
       key: 'stop',
       label: 'Stop in ComfyUI',
       icon: <Square size={14} aria-hidden />,
-      onSelect: stop,
+      onSelect: stop.onStop,
     },
   ]
 }
@@ -154,6 +182,12 @@ function toolEntries(params: ToolEntriesParams): MenuEntry[] {
       icon: <Paintbrush size={14} aria-hidden />,
       entries,
     },
+    {
+      key: 'grade',
+      label: TOOL_CATALOG.grade.label,
+      icon: toolIcon('grade', 14),
+      onSelect: actions.onTool.bind(null, 'grade'),
+    },
   ]
 }
 
@@ -167,6 +201,7 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     return stopEntries(stop)
   }
 
+  const { onResetOriginal, onEditVideo } = params
   const entries: MenuEntry[] = []
 
   if (isCompleted) {
@@ -188,9 +223,19 @@ export function menuEntries(params: MenuEntriesParams): MenuEntry[] {
     entries.push(...copyEntries({ isVideo, isCompleted, actions }))
     entries.push(...exportVersionEntries(versionCount, actions))
 
+    entries.push({
+      key: 'timeline',
+      label: 'Add to Timeline',
+      icon: <Clapperboard size={14} aria-hidden />,
+      onSelect: actions.onTimeline,
+    })
+
     entries.push(
       ...toolEntries({ availability: availability ?? ALL_ENABLED_TOOLS, actions, isVideo }),
     )
+
+    entries.push(...editVideoEntries(onEditVideo))
+    entries.push(...resetEntries(onResetOriginal))
   }
 
   entries.push({

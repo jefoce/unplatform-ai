@@ -4,9 +4,9 @@ import { isNil } from 'lodash-es'
 
 import type { EndpointOverviewEntry } from '@/core/api/endpoints'
 import {
-  CATALOG_MISSING_REASON,
   type CatalogEntry,
   catalogEntryBlocker,
+  missingModelReason,
   type ModelCatalog,
 } from '@/core/catalog'
 import { isNonEmptyString } from '@/core/guards'
@@ -106,6 +106,7 @@ interface ReasonParams {
   entry: CatalogEntry | null
   isKeyMissing: boolean
   isCustomId: boolean
+  presetId: string
   isCatalogLoading: boolean
   isOpenRouterUnreachable: boolean
 }
@@ -119,7 +120,7 @@ function readyReason(params: ReasonParams): string | null {
   }
 
   if (isCustomId && isNil(entry) && !isCatalogLoading) {
-    return CATALOG_MISSING_REASON
+    return missingModelReason(params.presetId)
   }
 
   const isOpenRouter = !isCustomId && (isNil(entry) || entry.source.kind === 'openrouter')
@@ -188,6 +189,7 @@ export function presetReady(params: PresetReadyParams): ProviderReady {
     entry,
     isKeyMissing,
     isCustomId,
+    presetId: presetId ?? '',
     isCatalogLoading: isLoading,
     isOpenRouterUnreachable,
   })

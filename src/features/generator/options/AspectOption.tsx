@@ -1,15 +1,12 @@
 'use client'
 
 import { isEmpty, isNil } from 'lodash-es'
-import { Check } from 'lucide-react'
 
 import { aspectAllowed } from '@/core/media/output-size'
 import type { AspectChoice, VideoPreset } from '@/core/presets/video/types'
-import { aspectLabel } from '@/features/shared/aspect-label'
-import { cn } from '@/lib/cn'
-import { PopoverClose } from '@/ui/Popover'
-import { RatioIcon } from '@/ui/RatioIcon'
 import { Tooltip } from '@/ui/Tooltip'
+
+import { AspectRow } from './AspectRow'
 
 interface AspectOptionProps {
   option: AspectChoice
@@ -43,31 +40,15 @@ export function AspectOption(props: AspectOptionProps) {
 
   const reason = isReason ? null : `Only at ${onlyAt.join(', ')}`
 
-  const handleSelect = (): void => {
-    props.onSelect(option)
-  }
-
   return (
     <Tooltip content={reason}>
       <span className="inline-flex w-full">
-        <PopoverClose asChild>
-          <button
-            type="button"
-            disabled={!isAllowed}
-            onClick={handleSelect}
-            className={cn(
-              'flex min-h-9 w-full items-center gap-2 rounded-control p-2 text-sm font-medium',
-              !isAllowed && 'cursor-not-allowed opacity-40',
-              option === selected && 'text-accent',
-              !(option === selected) && 'text-fg',
-              isAllowed && option !== selected && 'hover:bg-hover',
-            )}
-          >
-            <RatioIcon ratio={option} />
-            {aspectLabel(option)}
-            {option === selected && <Check size={14} className="ml-auto" />}
-          </button>
-        </PopoverClose>
+        <AspectRow
+          option={option}
+          isSelected={option === selected}
+          isAllowed={isAllowed}
+          onSelect={props.onSelect}
+        />
       </span>
     </Tooltip>
   )

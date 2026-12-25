@@ -12,6 +12,7 @@ import { isCustomPresetId } from '@/core/presets/custom'
 import { reuseInputFor } from '@/core/presets/reuse-input'
 import { VIDEO_QUALITIES } from '@/core/presets/video/types'
 import { FrameSlotsSchema, GENERATOR_TABS } from '@/core/schemas/generation-record'
+import { LocalRunSchema } from '@/core/schemas/local-run'
 import { storedEnum } from '@/core/schemas/stored-enum'
 import { createDraftStore } from '@/lib/create-draft-store'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
@@ -23,24 +24,31 @@ import type { GeneratorState } from './store-state'
 const PromptMapSchema = z.object({
   frames: z.string(),
   references: z.string(),
+  edit: z.string().default(''),
   unknown: z.string().default(''),
 })
 
-const DraftSchema = z.object({
+const ParkedSchema = z.object({
   presetId: z.string(),
-  tab: storedEnum(GENERATOR_TABS),
-  prompts: PromptMapSchema,
   audio: z.boolean(),
   duration: z.number(),
   aspectRatio: z.string(),
   resolution: z.string(),
   quality: storedEnum(VIDEO_QUALITIES).nullable().default(null),
-  frames: FrameSlotsSchema,
   references: z.array(z.string()),
   seed: z.number().nullable(),
+  local: LocalRunSchema.nullable().default(null),
   modelTitle: z.string().nullable().default(null),
   modelBadge: z.string().nullable().default(null),
   modelIcon: z.enum(PRESET_ICONS).default('sparkles'),
+})
+
+const DraftSchema = ParkedSchema.extend({
+  tab: storedEnum(GENERATOR_TABS),
+  prompts: PromptMapSchema,
+  parked: ParkedSchema.nullable().default(null),
+  frames: FrameSlotsSchema,
+  editSource: z.string().nullable().optional(),
 })
 
 /** Reapplies the preset rules to a restored draft. */

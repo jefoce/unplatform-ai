@@ -14,7 +14,8 @@ import { toast } from 'sonner'
 import type { ExportResult } from '@/core/api/export'
 import type { ClipboardPayload } from '@/core/clipboard'
 import { HISTORY_BATCH_MAX } from '@/core/constants'
-import { downloadFileName } from '@/core/media/file-names'
+import type { ExportTargetBody } from '@/core/editor/api'
+import { downloadFileName, typedFileName } from '@/core/media/file-names'
 import { extensionsForKinds } from '@/core/media/media-kinds'
 import type { FolderItem } from '@/core/schemas/folder-item'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
@@ -236,6 +237,23 @@ export const desktopPlatform: Platform = {
     }
 
     return true
+  },
+
+  chooseTimelineTarget: async ({ name, format }: ExportTargetBody) => {
+    const path = await invokeChecked<string | null>('choose_export_path', {
+      defaultName: `${typedFileName(name)}.${format}`,
+      extension: format,
+    })
+
+    if (isNil(path)) {
+      return null
+    }
+
+    return { path }
+  },
+
+  downloadTimelineExport: () => {
+    throw new Error('The desktop app saves exports with its own dialog')
   },
 
   saveVideos: async (records: GenerationRecord[]) => {

@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ImageOutput, ImageRecord } from '../src/core/schemas/image-record'
-import {
-  imageItems,
-  isImageItem,
-  isVideoItem,
-  itemAspect,
-  posterForWidth,
-  sourceLabelOf,
-  videoItem,
-} from '../src/lib/feed/output-items'
+import { isImageItem, isVideoItem, itemAspect } from '../src/lib/feed/history-item'
+import { imageItems } from '../src/lib/feed/image-items'
+import { posterForWidth } from '../src/lib/feed/record-media'
+import { sourceLabelOf } from '../src/lib/feed/tool-view'
+import { videoItem } from '../src/lib/feed/video-item'
 import { record } from './helpers/history'
 
 const savedOutput = (id: string, index: number): ImageOutput => {

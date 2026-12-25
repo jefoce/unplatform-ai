@@ -3,10 +3,12 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
 
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { GradePill } from '@/features/tools/GradePill'
 import { ToolsPill } from '@/features/tools/ToolsPill'
 import { useToolPlaceholderItems } from '@/features/tools/use-tool-placeholder-items'
 import { ViewerUseButton } from '@/features/viewers/ViewerUseButton'
-import { type HistoryItem, isVideoItem, videoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
+import { videoItem } from '@/lib/feed/video-item'
 
 import { FeedSection } from './FeedSection'
 import { HistoryToolbar } from './HistoryToolbar'
@@ -26,6 +28,7 @@ export function renderHistoryToolbar(item: HistoryItem): ReactNode {
   return (
     <div className="flex items-center gap-2">
       <ToolsPill item={item} kind="video" />
+      <GradePill item={item} />
       <ViewerUseButton target={{ kind: 'record', record: item.source }} />
     </div>
   )
@@ -33,8 +36,17 @@ export function renderHistoryToolbar(item: HistoryItem): ReactNode {
 
 /** Video feed: toolbar, list or grid, infinite scroll and grid details modal. */
 export function HistorySection() {
-  const { records, activeCount, isLoading, isValidating, hasMore, error, loadMore, retry } =
-    useHistoryFeed()
+  const {
+    records,
+
+    cloudActiveCount,
+    isLoading,
+    isValidating,
+    hasMore,
+    error,
+    loadMore,
+    retry,
+  } = useHistoryFeed()
 
   const view = useHistoryViewStore((state) => {
     return state.view
@@ -69,8 +81,8 @@ export function HistorySection() {
   const items = useStableItems([...placeholders, ...loadedItems])
 
   useEffect(() => {
-    setActiveCount(activeCount)
-  }, [activeCount, setActiveCount])
+    setActiveCount(cloudActiveCount)
+  }, [cloudActiveCount, setActiveCount])
 
   return (
     <FeedSection

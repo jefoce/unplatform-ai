@@ -178,11 +178,12 @@ async function draftsPersistAndReuse(context) {
     20_000,
     'the reused prompt to replace references',
   )
-  const prompt = await driver.evaluate(`window.__e2e.promptText('[aria-label="Prompt"]')`)
-
-  if (prompt.includes('e2e persist image')) {
-    throw new Error('Reuse prompt did not replace the draft prompt')
-  }
+  // The editor paints the store prompt in a later frame.
+  await driver.waitFor(
+    `!(window.__e2e.promptText('[aria-label="Prompt"]') ?? 'e2e persist image').includes('e2e persist image')`,
+    15_000,
+    'the reused prompt to replace the draft prompt',
+  )
 }
 
 async function videoFilterSurvivesReload(context) {

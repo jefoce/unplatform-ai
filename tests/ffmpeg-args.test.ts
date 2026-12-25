@@ -13,6 +13,8 @@ import { probeVideo } from '@/server/tools/video/frames'
 import { mockUpscaleClip } from '@/server/tools/video/mock'
 import { openRawEncoder, readRawFrames } from '@/server/tools/video/raw-frames'
 
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
+
 const ROOT = process.cwd()
 const FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'media', 'sample.mp4')
 const AUDIO_FIXTURE = path.join(ROOT, 'tests', 'fixtures', 'media', 'sample.aac')
@@ -115,6 +117,7 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg decode arguments', () => {
       sourcePath: FIXTURE,
       width: 320,
       height: 240,
+      color: SMALL_CLIP_COLOR,
       signal,
     })) {
       count += 1
@@ -142,36 +145,41 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg decode arguments', () => {
   })
 })
 
+const CLIP = {
+  sourcePath: FIXTURE,
+  width: 320,
+  height: 240,
+  color: SMALL_CLIP_COLOR,
+  signal,
+}
+
+async function encodeFixture(outPath: string, shouldKeepAudio: boolean): Promise<void> {
+  const encoder = openRawEncoder({
+    ...CLIP,
+    outPath,
+    fps: 24,
+    audioCodec: 'aac',
+    shouldKeepAudio,
+  })
+
+  try {
+    for await (const frame of readRawFrames(CLIP)) {
+      await encoder.write(frame)
+    }
+
+    await encoder.close()
+  } catch (error) {
+    await encoder.abort()
+
+    throw error
+  }
+}
+
 describe.skipIf(!hasAppFfmpeg)('ffmpeg encode arguments', () => {
   it('encodes raw rgb24 frames into a playable mp4', async () => {
     const outPath = path.join(root, 'raw-out.mp4')
 
-    const encoder = openRawEncoder({
-      outPath,
-      sourcePath: FIXTURE,
-      width: 320,
-      height: 240,
-      fps: 24,
-      audioCodec: 'aac',
-      signal,
-    })
-
-    try {
-      for await (const frame of readRawFrames({
-        sourcePath: FIXTURE,
-        width: 320,
-        height: 240,
-        signal,
-      })) {
-        await encoder.write(frame)
-      }
-
-      await encoder.close()
-    } catch (error) {
-      encoder.abort()
-
-      throw error
-    }
+    await encodeFixture(outPath, true)
 
     const info = await probeVideo(outPath)
 
@@ -182,33 +190,7 @@ describe.skipIf(!hasAppFfmpeg)('ffmpeg encode arguments', () => {
   it('drops the audio when the mode does not keep it', async () => {
     const outPath = path.join(root, 'raw-mute.mp4')
 
-    const encoder = openRawEncoder({
-      outPath,
-      sourcePath: FIXTURE,
-      width: 320,
-      height: 240,
-      fps: 24,
-      audioCodec: 'aac',
-      shouldKeepAudio: false,
-      signal,
-    })
-
-    try {
-      for await (const frame of readRawFrames({
-        sourcePath: FIXTURE,
-        width: 320,
-        height: 240,
-        signal,
-      })) {
-        await encoder.write(frame)
-      }
-
-      await encoder.close()
-    } catch (error) {
-      encoder.abort()
-
-      throw error
-    }
+    await encodeFixture(outPath, false)
 
     const info = await probeVideo(outPath)
 

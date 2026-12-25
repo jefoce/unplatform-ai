@@ -66,9 +66,6 @@ vi.mock('@/server/repos/generations', () => {
     listActiveGenerations: async () => {
       return []
     },
-    getActiveCount: async () => {
-      return 0
-    },
     deleteGenerationFiles: async (id: string) => {
       repo.records.delete(id)
     },

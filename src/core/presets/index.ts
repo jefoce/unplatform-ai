@@ -2,10 +2,12 @@ import { isNil } from 'lodash-es'
 
 import { primaryBinding } from './common/bindings'
 import { FLUX_31_VIDEO } from './video/flux/flux-3-1-video'
+import { FLUX_VIDEO_EDIT } from './video/flux/flux-video-edit'
 import { GEMINI_OMNI_12_FLASH } from './video/gemini/gemini-omni-1.2-flash'
 import { MUSE_VIDEO_2 } from './video/meta/muse-video-2'
 import { MINIMAX_H3 } from './video/minimax/minimax-h3'
 import { MINIMAX_H3_MAX } from './video/minimax/minimax-h3-max'
+import { ALEPH_2 } from './video/runway/aleph-2'
 import { SEEDANCE_20 } from './video/seedance/seedance-2.0'
 import { SEEDANCE_20_MINI } from './video/seedance/seedance-2.0-mini'
 import { SEEDANCE_25 } from './video/seedance/seedance-2.5'
@@ -32,7 +34,18 @@ export const VIDEO_PRESETS = [
   MUSE_VIDEO_2,
 ] as const satisfies readonly VideoPreset[]
 
+/**
+ * Models that only edit. A list of their own keeps them out of Frames and References.
+ */
+export const EDIT_ONLY_VIDEO_PRESETS = [
+  FLUX_VIDEO_EDIT,
+  ALEPH_2,
+] as const satisfies readonly VideoPreset[]
+
 export const DEFAULT_VIDEO_PRESET_ID = 'wan-3.0'
+
+/** Model of the Edit mode before one was picked. */
+export const DEFAULT_EDIT_PRESET_ID = 'flux-video-edit'
 
 const runtimePresets = new Map<string, VideoPreset>()
 
@@ -51,7 +64,7 @@ export const findPreset = (id: string | undefined): VideoPreset | null => {
   }
 
   return (
-    VIDEO_PRESETS.find((preset) => {
+    [...VIDEO_PRESETS, ...EDIT_ONLY_VIDEO_PRESETS].find((preset) => {
       return preset.id === id
     }) ??
     runtimePresets.get(id) ??

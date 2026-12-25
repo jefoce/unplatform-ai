@@ -39,28 +39,37 @@ function fallbackMediaKind(preset: VideoPreset | ImagePreset | undefined): Picke
   return 'image'
 }
 
-// eslint-disable-next-line complexity -- the row carries every fallback default
 export function fallbackRow(params: FallbackRowParams): PickerRow {
   const { selectedId, entry, savedTitle, savedBadge, savedIcon } = params
-  const source = entry?.source
   const title = fallbackTitle({ selectedId, entry, savedTitle })
-  const badge = savedBadge ?? source?.badge ?? null
 
-  return {
+  const row: PickerRow = {
     id: selectedId,
     title: title ?? selectedTitle(selectedId) ?? '',
     icon: savedIcon,
     description: '',
     priceText: '',
-    kind: source?.kind,
-    badge,
-    status: entry?.status,
-    reason: entry?.reason,
-    isCustom: source?.kind === 'custom',
+    badge: savedBadge,
+    isCustom: false,
     resolutionText: null,
     durationText: null,
     hasAudio: false,
     mediaKind: fallbackMediaKind(entry?.preset),
+  }
+
+  if (isNil(entry)) {
+    return row
+  }
+
+  const { source, status, reason } = entry
+
+  return {
+    ...row,
+    kind: source.kind,
+    badge: savedBadge ?? source.badge ?? null,
+    status,
+    reason,
+    isCustom: source.kind === 'custom',
   }
 }
 

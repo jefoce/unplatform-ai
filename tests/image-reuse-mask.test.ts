@@ -5,7 +5,7 @@ import type { MaskDoc } from '@/core/mask/areas'
 import { reuseImagePrompt } from '@/features/history/actions/image-actions'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { resetReuseSwaps } from '@/features/shared/reuse-swap'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from 'react'
 
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { useSelectionStore } from './selection-store'
 

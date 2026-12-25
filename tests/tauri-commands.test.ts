@@ -247,8 +247,11 @@ describe('desktop command contract', () => {
     const desktop = await read(DESKTOP)
 
     expect(exportSource).toContain('"mp4" => Some(("Video", "mp4"))')
+    expect(exportSource).toContain('"mov" => Some(("Video", "mov"))')
+    expect(exportSource).toContain('"gif" => Some(("Image", "gif"))')
+    expect(exportSource).toContain('"wav" => Some(("Sound", "wav"))')
     expect(exportSource).toContain('"png" => Some(("Image", "png"))')
     expect(exportSource).toContain('"webp" => Some(("Image", "webp"))')
-    expect(Array.from(desktop.matchAll(/choose_export_path/g))).toHaveLength(2)
+    expect(Array.from(desktop.matchAll(/choose_export_path/g))).toHaveLength(3)
   })
 })

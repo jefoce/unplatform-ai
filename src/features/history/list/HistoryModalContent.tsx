@@ -6,7 +6,8 @@ import { isNonEmptyString } from '@/core/guards'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { StageImage } from '@/features/preview/StageImage'
 import { useHistoryViewerStore } from '@/features/shared/history-viewer-store'
-import { type HistoryItem, itemAspect, posterSrc } from '@/lib/feed/output-items'
+import { type HistoryItem, itemAspect } from '@/lib/feed/history-item'
+import { posterSrc } from '@/lib/feed/record-media'
 import { AlphaChecker } from '@/ui/AlphaChecker'
 import { MediaBox } from '@/ui/MediaBox'
 import { recordZoomKey } from '@/ui/zoom-store'
@@ -51,7 +52,7 @@ export function HistoryModalContent(props: HistoryModalContentProps) {
     return (
       <MediaBox aspect={itemAspect(item)}>
         <LazyVideo
-          key={item.id}
+          key={item.mediaSrc}
           id={`modal-${item.id}`}
           src={item.mediaSrc}
           poster={videoPoster}

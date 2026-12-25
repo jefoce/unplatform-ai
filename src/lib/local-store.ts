@@ -41,18 +41,37 @@ export function readLocal<T>(key: string, schema: ZodType<T>): LocalRead<T> {
 }
 
 /**
- * Writes a JSON value.
- * Quota and private-mode failures are ignored.
+ * Writes a JSON value. False when storage is full or not allowed, which most
+ * callers can ignore.
  */
-export function writeLocal(key: string, value: unknown): void {
+export function writeLocal(key: string, value: unknown): boolean {
   if (typeof window === 'undefined') {
-    return
+    return false
   }
 
   try {
     window.localStorage.setItem(key, JSON.stringify(value))
+
+    return true
   } catch {
-    // Storage can be unavailable or full.
+    return false
+  }
+}
+
+/**
+ * Stored keys that start with `prefix`, in no fixed order.
+ */
+export function localKeys(prefix: string): string[] {
+  if (typeof window === 'undefined') {
+    return []
+  }
+
+  try {
+    return Object.keys(window.localStorage).filter((key) => {
+      return key.startsWith(prefix)
+    })
+  } catch {
+    return []
   }
 }
 

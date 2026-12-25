@@ -88,6 +88,7 @@ The desktop app and `pnpm dev` both use `~/.unplatform-ai` by default and share 
 | `SEGMENT_MOCK=1`         | Click segmentation returns a circle around the first positive point. The mask editor works without the pack.                                                                                                            |
 | `RESTORE_MOCK=1`         | Restore runs with stub faces, denoise and colorize engines. No model pack.                                                                                                                                              |
 | `SMOOTH_MOTION_MOCK=1`   | Smooth motion copies the first frame of each pair. No model pack.                                                                                                                                                       |
+| `MLX_MOCK=1` | The MLX engine is offered on any computer, with 32 GB of memory and 16 GB free. It still needs an engine on disk or `MLX_MOCK_RELEASE`. |
 
 Mock mode keeps the Test button enabled without stored keys.
 
@@ -164,7 +165,7 @@ The tools use pinned ONNX packs from Hugging Face. They are not in the installer
 
 Download sizes use one formatter, `formatBytes`, with binary units: 1 MB = 1024 × 1024 bytes, so a MiB is labeled MB. Download progress counts the compressed `archiveBytes` only and never adds the extracted folder.
 
-`pnpm models:verify-release` reads the published `models-v1` asset list and exits 1 when a pinned `archiveBytes` or `archiveSha256` does not match. It is read only and runs in the release build.
+`pnpm models:verify-release` reads the published `models-v1` asset list and exits 1 when a pinned `archiveBytes` or `archiveSha256` does not match. It checks the MLX engine of `src/core/mlx/engine-release.json` against its own release the same way, and fails while `archiveUrl` is null. It is read only and runs in the release build.
 
 The `gfpgan-1-4` weights carry the GFPGAN Apache-2.0 terms and the NVIDIA StyleGAN2 source-code terms, which are non-commercial. `resolved` in `sources.json` is set by `node scripts/models/resolve-sources.mjs`, never by the packer.
 
@@ -207,6 +208,8 @@ Run one per-model group at a time so peak memory stays flat:
 - interpolate: `rife-4`
 - face detect: `yunet`
 
+The bench feeds pictures, so it does not cover `wav2arkit`.
+
 For example the matting group:
 
 ```bash
@@ -233,7 +236,14 @@ Compare `createMs` in the two files. The second process should report a small `c
 
 `node scripts/models/package-models.mjs --self-test` checks the deterministic packer. `--list` shows the source table. A maintainer run downloads each resolved model and license under `UPAI_MODELS_DIR`, writes one `<id>-<rev>.tar.zst` per model plus `manifest.json`, and with the default `--upload` creates or fills the draft `models-v1` release. See [scripts/models/README.md](../scripts/models/README.md) for the flags.
 
-`models-v1` is published and immutable, so new models go to `--tag models-v2`. The packer refuses the published tag until the release is reopened as a draft.
+`models-v1` is published. New files may be added to it, because the app checks every archive by its own URL, size and sha256. Never replace or delete a file there, and never turn the release back into a draft: its files stop being public and every model download fails. The packer refuses a published tag, so add a new archive by hand:
+
+```bash
+node scripts/models/package-models.mjs --only <id> --no-upload
+gh release upload models-v1 <archive> --repo jefoce/unplatform-ai
+```
+
+Then add the row to the live notes with `gh release edit models-v1 --notes-file <file>`. Start from the current notes. `--update-notes` lists only the models of this branch's `sources.json`, so it drops rows that another branch has added.
 
 The `upscale-quality` and `depth-anything-3-small` sources are pinned in `sources.json` and stay unresolved until `node scripts/models/resolve-sources.mjs` runs:
 
@@ -288,6 +298,7 @@ Rejected candidates:
 | `OPENROUTER_MANAGEMENT_KEY` | Optional, adds balance to the credits pill. Dev and browser server only.                                                               |
 | `OPENROUTER_MOCK`           | `1` turns on the mock provider                                                                                                         |
 | `CUSTOM_ENDPOINT_MOCK`      | `1` turns on the in-process custom endpoint mock and skips the custom endpoint upload network                                          |
+| `EDIT_UNCHECKED` | `1` lists the video Edit models nobody has run with a real key yet. The mock provider always lists them. |
 | `DEMO_FIXTURES`             | Path to the demo fixtures JSON. Sets demo mode and seeds records, folders and the ComfyUI row from it.                                 |
 | `STORAGE_ROOT`              | Data folder, default `~/.unplatform-ai`                                                                                                |
 | `R2_ACCOUNT_ID`             | Cloudflare account ID. Dev and browser server only.                                                                                    |
@@ -295,6 +306,10 @@ Rejected candidates:
 | `R2_SECRET_ACCESS_KEY`      | R2 token secret. Dev and browser server only.                                                                                          |
 | `R2_BUCKET`                 | Bucket name. Dev and browser server only.                                                                                              |
 | `CUSTOM_ENDPOINT_TOKENS`    | Custom endpoint auth tokens, stored as JSON                                                                                            |
+| `HUGGINGFACE_TOKEN`         | Optional read token for models behind terms on Hugging Face                                                                            |
+| `CIVITAI_TOKEN`             | Optional API key for LoRAs whose author asks you to sign in to Civitai                                                                 |
+| `HUGGINGFACE_SIGN_IN`       | Written by "Connect" for Hugging Face. Never set it by hand                                                                                |
+| `CIVITAI_SIGN_IN`           | Written by "Connect" for Civitai. Never set it by hand                                                                                     |
 | `REMOTE_MOCK`               | Local R2 mock, `1` or `fail`                                                                                                           |
 | `REMOTE_MOCK_MBPS`          | Mock upload speed                                                                                                                      |
 | `UPSCALE_MOCK`              | `1` runs the upscaler with a sharp resize instead of the model pack                                                                    |
@@ -305,6 +320,8 @@ Rejected candidates:
 | `BLUR_MOCK`                 | `1` blurs the background with a box blur instead of the depth model                                                                    |
 | `RESTORE_MOCK`              | `1` runs Restore with stub engines instead of the model pack                                                                           |
 | `SMOOTH_MOTION_MOCK`        | `1` copies the first frame of each pair instead of running RIFE                                                                        |
+| `MLX_MOCK` | `1` offers the MLX engine on any computer and fixes its memory figures |
+| `MLX_MOCK_RELEASE` | JSON with `archiveUrl`, `archiveBytes` and `archiveSha256` of a stand-in engine, read only with `MLX_MOCK=1` |
 | `APP_TOKEN`                 | Session token override for dev and smoke runs. Unset reuses `$STORAGE_ROOT/browser-session` (or mints it) and prints the session URL.  |
 | `DEMO_SESSION_TOKEN`        | Fixed session token for demo runs. Unset falls back to `APP_TOKEN` and the browser session file.                                       |
 | `APP_TOKEN_FILE`            | 0600 JSON file the desktop shell writes with the token, parent secret and boot nonce. The server reads it once, then deletes it.       |
@@ -360,6 +377,7 @@ Rejected candidates:
 | `SMOKE_STAGED`              | `1` smokes the staged tree from `pnpm desktop:prepare` instead of the bundled app                                                      |
 | `UNPLATFORM_SMOKE_FOLDER`   | Folder the smoke server returns from `chooseFolder`, consumed once like a native pick                                                  |
 | `APP_ORIGIN`                | Origin used by mock remote links                                                                                                       |
+| `SCENE_SWEEP` | `1` also checks every pair of ready 3D poses for limbs that pass through each other |
 
 Env values override stored keys and are read-only in Settings.
 
@@ -905,3 +923,26 @@ The run now drops the frame store buffers, the two rgba source images, the outpu
 The peak itself remains. Each frame crosses the Node IPC channel as a copy: `EngineProcess.postMessage` passes only the message, so the transfer list is dropped and the matting batch and the RIFE pair are serialized into the child and back. A 1080p frame is about 6.2 MB of rgb24 and 8.3 MB of rgba, so one smooth motion pair costs two input copies plus one reply copy at the same time as the decoder window.
 
 The 0.6.1 plan moves ffmpeg decode and encode into the engine child. The child would read the source, keep the frame window and write the output itself, and the main process would hold only the model tensors and the final path. That removes the per-frame IPC copy holder and the decode pages from main RSS.
+
+## 22. Sign-in to Hugging Face and Civitai
+
+The Connect buttons need a public app on each site, registered once by the owner of the build. Both ids go into `MODEL_SITE_SIGN_IN` in `src/core/model-sites.ts`. They are not secret. A fork needs its own. With `null` the button says that sign-in is not set up, and tokens still work. A connected site offers no token field, because its sign-in is used first.
+
+| Field        | Hugging Face                                      | Civitai                                                                                                       |
+| ------------ | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Page         | https://huggingface.co/settings/applications/new  | https://civitai.com/user/account, card "OAuth Apps"                                                           |
+| Type         | Without a client secret                           | Public                                                                                                        |
+| Redirect URI | `http://localhost/callback`, any port is accepted | `http://localhost:47811/callback`, `http://localhost:47812/callback` and `http://localhost:47813/callback`    |
+| Permissions  | `openid`, `profile`, `gated-repos`, `request-gated-repos`                | Profile: read. Models: read                                                                                   |
+
+Without `request-gated-repos` ticked on the site, Connect fails with `invalid_scope`. A sign-in made before that scope was added can still download, and has to connect again before it can ask for access. The app keeps the permissions of a sign-in and offers "Connect again" when this one is missing. The `email` permission is not needed: Hugging Face shares the email with the author, and the app never sees it.
+
+Add-ons for local video models are rows of `src/core/mlx/popular-loras.json` with a `role` (`src/core/mlx/lora-roles.ts`). They install like a LoRA, stay out of the LoRA menu, and are switched in the settings of their model. `src/core/mlx/add-ons.ts` decides which ones a run loads and how many references it takes. The engine side is `ltx_references.py`, `ltx_detail.py`, `h3_references.py` and `h3_ref_*.py` in the engine repo.
+
+The MLX engine, with its Python code, packages and releases, is in its own repo: [unplatform-ai-mlx](https://github.com/jefoce/unplatform-ai-mlx). To move the app to a new engine, replace `src/core/mlx/engine-release.json` with the file from its release and run `pnpm vitest run tests/mlx-`. To try an engine that is not released, set `archiveUrl` to `null` there and copy the archive to `mlx-bundle.tar.gz` in the storage folder.
+
+The e2e cases `mlx-runs` and `mlx-settings` start their own app server through `withMlx` in `tests/e2e/lib/mlx.mjs`. The queue, the worker, the memory questions and the downloads are the real ones. Only three things are replaced: Python by `mlx-fake-worker.mjs`, which speaks the same messages and draws one flat color, Hugging Face, Civitai and the engine release by a local server (`mlx-sites.mjs`), and the memory of the Mac by fixed figures. They need no model and run on Linux too. They say nothing about real speed, memory use or picture quality.
+
+Add-ons that were tested together form a bundle in `src/core/mlx/bundles.ts`. One button under the model downloads the missing ones after the user confirms the licenses, and turns them on (`src/server/mlx/add-bundle.ts`). The bundle of MiniMax-H3 draws a clip with references in two sizes, with a motion fix. `src/core/mlx/two-sizes.ts` picks the small size and how many steps it gets, and `h3_two_sizes.py` in the engine repo draws them. The two always run together, because the fix alone made faces worse. The fix cannot be added alone, in any version, or picked as a plain LoRA. They run only at 480p, so new clips start there. At 768p two sizes left a blue glow around the person.
+
+Models behind terms show the author's text in the app, read from the model card (`extra_gated_*`). Only the "Agree and download" button sends the request, and the app never agrees by itself. Text, choice and checkbox questions are asked in the app. Any other kind, such as a country or a birth date, sends the user to the page. The code is `src/core/mlx/repo-terms.ts` and `src/server/mlx/repo-terms.ts`. Civitai has no terms per model.

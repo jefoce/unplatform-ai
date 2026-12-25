@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 
 import { THUMB_WIDTH } from '@/core/constants'
 import { editCoverRef } from '@/core/edits/edit-stack-types'
+import { soundRevOf } from '@/core/edits/stack-summary'
 import type { RecordKind } from '@/core/feed/grid-item'
 import { pixelAspect } from '@/core/media/aspect'
 import { extWithDot, mimeFromExt } from '@/core/media/media-kinds'
@@ -44,13 +45,16 @@ export function HistoryModalVersion(props: HistoryModalVersionProps) {
   if (recordKind === 'video') {
     const ext = extWithDot(version.file)
     const mime = mimeFromExt(ext)
+    const soundRev = soundRevOf(version)
+    const soundRef = editCoverRef({ recordId, versionId: version.id, soundRev })
+    const src = mediaUrl(soundRef, mime ?? undefined)
 
     return (
       <MediaBox aspect={aspect}>
         <LazyVideo
-          key={version.id}
+          key={src}
           id={`version-${version.id}`}
-          src={mediaUrl(ref, mime ?? undefined)}
+          src={src}
           poster={thumbUrl({ ref, w: 1280 })}
           fits={{ poster: 'contain', video: 'contain' }}
           seekKeys="shiftArrows"

@@ -4,7 +4,7 @@ import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
 import type { MattingFit, MattingKernel, MattingNormalization } from '@/core/models/model-constants'
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import { ModelMissingError as CoreModelMissingError } from '@/core/tools/tool-errors'
 
 import { type EngineWorker } from '../onnx/engine-process'

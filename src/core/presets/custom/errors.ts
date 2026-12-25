@@ -1,7 +1,10 @@
 import { isNil } from 'lodash-es'
 
+import { MLX_ENDPOINT_ID } from '../../endpoints'
 import type { Rule } from '../../provider-errors/types'
 import type { ProviderKindId } from '../../providers/types'
+import { MLX_ERROR_RULES } from './errors-mlx'
+import { endpointIdFromPresetId, isCustomPresetId } from './index'
 
 // ComfyUI reports only the node id for a rejected widget value.
 // The built-in tool workflow puts SeedVR2VideoUpscaler at node 12.
@@ -89,6 +92,12 @@ export const CUSTOM_ERROR_RULES: readonly Rule[] = [
     kind: 'provider',
   },
   {
+    match: /^upai:job_failed: Job cancelled/,
+    title: 'This run was stopped.',
+    kind: 'provider',
+    retry: true,
+  },
+  {
     match: 'upai:job_failed',
     title: 'ComfyUI failed this job.',
     kind: 'provider',
@@ -120,11 +129,33 @@ export const CUSTOM_ERROR_RULES: readonly Rule[] = [
   },
 ]
 
-/** Preset rules when the runtime preset is gone but the record is from a custom endpoint. */
-export function fallbackErrorRules(provider: ProviderKindId): readonly Rule[] {
-  if (provider === 'custom') {
-    return CUSTOM_ERROR_RULES
+/** The MLX engine speaks the same protocol, and its texts are about this Mac. */
+export function endpointErrorRules(endpointId: string | null): readonly Rule[] {
+  if (endpointId === MLX_ENDPOINT_ID) {
+    return MLX_ERROR_RULES
   }
 
-  return []
+  return CUSTOM_ERROR_RULES
+}
+
+interface ErrorRulesParams {
+  provider: ProviderKindId
+  presetId: string
+
+  /** Rules of the preset, when it is known. */
+  own: readonly Rule[] | undefined
+}
+
+/**
+ * Rules for one model. A model of an endpoint reaches the page as JSON, which drops patterns
+ * and functions, so its rules always come from here.
+ */
+export function errorRulesOf(params: ErrorRulesParams): readonly Rule[] {
+  const { provider, presetId, own } = params
+
+  if (provider === 'custom' || isCustomPresetId(presetId)) {
+    return endpointErrorRules(endpointIdFromPresetId(presetId))
+  }
+
+  return own ?? []
 }

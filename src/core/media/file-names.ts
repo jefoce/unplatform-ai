@@ -69,6 +69,21 @@ export function downloadBase(record: PromptSlugRecord & ModelNameRecord): string
   return promptSlug(record)
 }
 
+/** A name a person typed, without what a file system refuses. */
+export function typedFileName(text: string): string {
+  const name = text
+    .replaceAll(/[\\/:*?"<>|\p{Cc}]/gu, ' ')
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/^[. ]+|[. ]+$/g, '')
+    .slice(0, 120)
+
+  if (name === '') {
+    return 'export'
+  }
+
+  return name
+}
+
 export interface DownloadFileNameParams {
   record: PromptSlugRecord & ModelNameRecord
   ext: string

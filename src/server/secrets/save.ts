@@ -19,18 +19,33 @@ export function getSecret(name: SecretName): string | null {
   return state.values.get(name)?.value ?? null
 }
 
+type SecretChanges = Partial<Record<SecretName, string | null>>
+
+/** The reason for a change went away while it waited for the storage. Nothing was written. */
+class ChangeDroppedError extends HttpError {
+  constructor() {
+    super(409, 'The keys changed in the meantime, so nothing was saved.')
+  }
+}
+
 /**
  * Applies changes at once (null removes). Env keys are read-only.
+ * `isWanted` is asked right before the first write, after any wait for the lock or the keychain.
  */
-export async function setSecrets(
-  changes: Partial<Record<SecretName, string | null>>,
-): Promise<void> {
+export async function setSecrets(changes: SecretChanges, isWanted?: () => boolean): Promise<void> {
   await withLock('secrets', () => {
-    return applySecrets(changes)
+    return applySecrets(changes, isWanted)
   })
 }
 
-async function applySecrets(changes: Partial<Record<SecretName, string | null>>): Promise<void> {
+/** Resolves once every save that was already running or waiting is through. */
+export async function secretsSettled(): Promise<void> {
+  await withLock('secrets', () => {
+    return Promise.resolve()
+  })
+}
+
+async function applySecrets(changes: SecretChanges, isWanted?: () => boolean): Promise<void> {
   await secretsReadyForWrite()
 
   const backend = state.backend
@@ -47,6 +62,11 @@ async function applySecrets(changes: Partial<Record<SecretName, string | null>>)
   const next = nextValues({ entries, backend })
 
   assertR2Group(next)
+
+  if (isWanted?.() === false) {
+    throw new ChangeDroppedError()
+  }
+
   await persistEntries({ entries, backend })
 
   state.values = next

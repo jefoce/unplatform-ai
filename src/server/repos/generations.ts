@@ -6,7 +6,7 @@ import { type GenerationRecord, GenerationRecordSchema } from '@/core/schemas/ge
 import { isGenerationActiveStatus } from '@/core/types'
 
 import { removeOwnedOrQueue } from '../fs/cleanup-queue'
-import { writeJsonAtomic } from '../fs/json-file'
+import { readJsonStrict, writeJsonAtomic } from '../fs/json-file'
 import { isUuid } from '../fs/media-ref'
 import { downloadPaths, VIDEOS_DIR } from '../paths'
 import { withLock } from '../sync/lock'
@@ -43,6 +43,40 @@ export async function listGenerations(): Promise<GenerationRecord[]> {
   return store.list()
 }
 
+/**
+ * Every record, or an error when one cannot be read. For a step that deletes something
+ * because no record uses it.
+ */
+export async function listAllGenerations(): Promise<GenerationRecord[]> {
+  return store.listComplete()
+}
+
+/**
+ * Records that become History cards. An edit of another video never does.
+ */
+export async function listVisibleGenerations(): Promise<GenerationRecord[]> {
+  const records = await listGenerations()
+
+  return records.filter((record) => {
+    return isNil(record.attachedTo)
+  })
+}
+
+/**
+ * Edits that write into other videos, all of them or those of one source.
+ */
+export async function listAttachedGenerations(sourceId?: string): Promise<GenerationRecord[]> {
+  const records = await listGenerations()
+
+  return records.filter((record) => {
+    if (isNil(record.attachedTo)) {
+      return false
+    }
+
+    return isNil(sourceId) || record.attachedTo.recordId === sourceId
+  })
+}
+
 export async function getGeneration(id: string): Promise<GenerationRecord | null> {
   if (!isUuid(id)) {
     return null
@@ -60,6 +94,18 @@ export async function loadGeneration(id: string): Promise<GenerationRecord | nul
   }
 
   return store.read(id)
+}
+
+/**
+ * Reads the record file for a step that costs money or replaces a result.
+ * Null means the record is gone for sure. A file that is there but cannot be read throws.
+ */
+export async function loadGenerationStrict(id: string): Promise<GenerationRecord | null> {
+  if (!isUuid(id)) {
+    return null
+  }
+
+  return readJsonStrict(downloadPaths(id).json, GenerationRecordSchema)
 }
 
 export async function saveGeneration(record: GenerationRecord): Promise<GenerationRecord> {
@@ -113,6 +159,25 @@ export async function updateGeneration(
     }
 
     return saveGeneration(next)
+  })
+}
+
+/**
+ * Patches one record under its lock, for a step that must not go on by mistake.
+ * Unlike `updateGeneration` it throws when the record cannot be read.
+ */
+export async function updateGenerationStrict(
+  id: string,
+  patch: (record: GenerationRecord) => GenerationRecord,
+): Promise<GenerationRecord | null> {
+  return withLock(id, async () => {
+    const current = await loadGenerationStrict(id)
+
+    if (isNil(current)) {
+      return null
+    }
+
+    return saveGeneration(patch(current))
   })
 }
 

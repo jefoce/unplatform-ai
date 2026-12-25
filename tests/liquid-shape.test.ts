@@ -44,4 +44,27 @@ describe('liquid rim geometry', () => {
     expect(paths.surfaceEnd).toBeGreaterThan(0)
     expect(paths.surfaceEnd).toBeLessThan(1)
   })
+
+  it('draws every corner as a quarter circle, like the CSS radius it follows', () => {
+    const { fill, fillet } = shapePaths(BASE)
+    const arcs = [...fill.matchAll(/A (\S+) (\S+) 0 0 (\d)/g)]
+
+    const radii = arcs.map((arc) => {
+      return [Number(arc[1]), Number(arc[2]), Number(arc[3])]
+    })
+
+    const field = BASE.panelRadius + RIM_INSET
+    const button = BASE.buttonRadius + RIM_INSET
+
+    expect(fill).not.toContain('Q')
+
+    expect(radii).toEqual([
+      [field, field, 1],
+      [button, button, 1],
+      [button, button, 1],
+      [fillet, fillet, 0],
+      [field, field, 1],
+      [field, field, 1],
+    ])
+  })
 })

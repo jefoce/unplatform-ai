@@ -30,6 +30,7 @@ const TOOL_OPTION_SPECS = {
   blur_background: [STRENGTH_SPEC, FOCUS_SPEC],
   smooth_motion: [SMOOTH_MODE_SPEC],
   depth_map: [DEPTH_DETAIL_SPEC, DEPTH_INVERT_SPEC],
+  grade: [],
   mask: [],
 } satisfies Record<ToolKind, readonly ToolOptionSpec[]>
 

@@ -64,7 +64,7 @@ function measurePillFit(row: HTMLElement): PillFit {
 
   const rowWidth = row.getBoundingClientRect().width
   const statusWidth = pillFullWidth(statusPill, statusLabel)
-  const cancelPill = row.querySelector<HTMLElement>('[data-grace-cancel]')
+  const cancelPill = row.querySelector<HTMLElement>('[data-grace-cancel], [data-stop-run]')
   const cancelLabel = cancelPill?.querySelector<HTMLElement>('[data-status-label]')
 
   if (isNil(cancelPill) || isNil(cancelLabel)) {

@@ -1,17 +1,30 @@
+import { isNil } from 'lodash-es'
+
 import { type ToolAvailability } from '@/core/edits/tool-availability'
-import type { ToolKind } from '@/core/tools/tool-kind'
 import { stageVersionIdOf, useHistoryVersionStore } from '@/features/shared/history-version-store'
 import { openToolForItem } from '@/features/tools/open-tool-for-item'
+import type { PanelKind } from '@/features/tools/panel-kind'
 import { toolAvailabilityOf } from '@/features/tools/tool-availability-view'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { useEditStack } from '../details/use-edit-stack'
+import { resettableRootId, resetToOriginal } from './reset-original'
 
 type MenuVariant = 'overlay' | 'panel'
 
 interface MenuTools {
   availability: ToolAvailability
-  onTool: (tool: ToolKind) => void
+  onTool: (tool: PanelKind) => void
+
+  /**
+   * Null while the original is on show.
+   */
+  onResetOriginal: (() => void) | null
+
+  /**
+   * Version on show, null before the item has any.
+   */
+  versionId: string | null
 }
 
 interface UseMenuToolsParams {
@@ -39,9 +52,18 @@ export function useMenuTools(params: UseMenuToolsParams): MenuTools {
   const versionId = stageVersionIdOf({ item, viewed, versions: stack?.versions })
   const availability = toolAvailabilityOf({ stack, versionId, isVideo: isVideoItem(item) })
 
-  const handleTool = (tool: ToolKind) => {
+  const handleTool = (tool: PanelKind) => {
     openToolForItem({ item, versionId, tool })
   }
 
-  return { availability, onTool: handleTool }
+  const handleResetOriginal = () => {
+    if (!isNil(stack)) {
+      void resetToOriginal({ recordKind: item.recordKind, stack })
+    }
+  }
+
+  const canReset = !isNil(resettableRootId(stack))
+  const onResetOriginal = canReset ? handleResetOriginal : null
+
+  return { availability, onTool: handleTool, onResetOriginal, versionId }
 }

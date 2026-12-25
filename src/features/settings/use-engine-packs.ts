@@ -1,23 +1,11 @@
 'use client'
 
 import { useCallback } from 'react'
-import useSWR, { useSWRConfig } from 'swr'
+import { useSWRConfig } from 'swr'
 
-import type { EnginePacksResponse, EnginePackView } from '@/core/engines/engine-types'
-import { scaled } from '@/core/time-scale'
-import {
-  cancelEnginePack,
-  deleteEnginePack,
-  downloadEnginePack,
-  fetchEnginePacks,
-} from '@/lib/api/engines'
-import { ENGINE_PACKS_KEY, STORAGE_KEY } from '@/lib/api/swr-keys'
-
-const POLL_MS = scaled(1000)
-
-function isActivePack(pack: EnginePackView): boolean {
-  return pack.state === 'downloading' || pack.state === 'verifying'
-}
+import { useEnginePackStatus } from '@/features/models/use-enginepack-status'
+import { cancelEnginePack, deleteEnginePack, downloadEnginePack } from '@/lib/api/engines'
+import { STORAGE_KEY } from '@/lib/api/swr-keys'
 
 /**
  * Engine pack and probe data, polled while a transfer runs.
@@ -25,23 +13,7 @@ function isActivePack(pack: EnginePackView): boolean {
 export function useEnginePacks() {
   const { mutate: mutateGlobal } = useSWRConfig()
 
-  const { data, error, isLoading, mutate } = useSWR<EnginePacksResponse>(
-    ENGINE_PACKS_KEY,
-    fetchEnginePacks,
-    {
-      dedupingInterval: POLL_MS,
-      revalidateOnFocus: false,
-      refreshInterval: (latest) => {
-        const isActive = latest?.packs.some(isActivePack) === true
-
-        if (isActive) {
-          return POLL_MS
-        }
-
-        return 0
-      },
-    },
-  )
+  const { data, error, isLoading, mutate } = useEnginePackStatus()
 
   const refresh = useCallback(async () => {
     await mutate()

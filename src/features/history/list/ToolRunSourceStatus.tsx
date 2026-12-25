@@ -7,7 +7,7 @@ import { isRunActive } from '@/core/tools/tool-types'
 import { retryConfirmDescription, retryToolRun } from '@/features/tools/tool-retry'
 import { useToolRunById } from '@/features/tools/tool-run-hooks'
 import { cn } from '@/lib/cn'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { confirmRegenerateAction } from '../actions/confirm-regenerate'

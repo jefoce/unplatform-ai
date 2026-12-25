@@ -5,7 +5,7 @@ import { isNil } from 'lodash-es'
 
 import type { UpscaleScale } from '@/core/tools/tiling/tile-plan'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { pickToolSource } from '../tool-sources'
 import { useToolModelDownload } from '../use-tool-model-download'

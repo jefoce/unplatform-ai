@@ -10,6 +10,9 @@ import { useGlassStore } from './glass-store'
 
 const SETTLE_FRAMES = 2
 
+/** Slow windows in a row before Full is dropped. Opening a page is slow once, slow glass always is. */
+const SLOW_WINDOWS = 3
+
 /**
  * Collects a probe window of frame times and reports their p95 once.
  */
@@ -49,7 +52,7 @@ export interface UseGlassProbeParams {
 }
 
 /**
- * Probes frame time once at idle startup.
+ * Probes frame time at startup and stops at the first smooth window.
  * A running tool or an applied fallback never changes the glass level.
  */
 export function useGlassProbe(params: UseGlassProbeParams): void {
@@ -88,6 +91,7 @@ export function useGlassProbe(params: UseGlassProbeParams): void {
     let cancelProbe: (() => void) | null = null
     let settleId = 0
     let settled = 0
+    let slowWindows = 0
 
     const probe = () => {
       if (isCancelled || hasActiveToolRun()) {
@@ -95,13 +99,19 @@ export function useGlassProbe(params: UseGlassProbeParams): void {
       }
 
       cancelProbe = startProbe((p95Ms) => {
-        if (isCancelled || hasActiveToolRun()) {
+        if (isCancelled || hasActiveToolRun() || !shouldFallback(p95Ms)) {
           return
         }
 
-        if (shouldFallback(p95Ms)) {
+        slowWindows += 1
+
+        if (slowWindows >= SLOW_WINDOWS) {
           applyFallback()
+
+          return
         }
+
+        probe()
       })
     }
 

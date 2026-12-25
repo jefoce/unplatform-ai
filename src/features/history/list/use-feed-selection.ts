@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { useSelectionStore } from '../selection/selection-store'
 import { useSelectionSync } from '../selection/use-selection-sync'

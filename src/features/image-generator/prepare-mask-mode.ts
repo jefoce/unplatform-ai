@@ -4,9 +4,9 @@ import { isNil } from 'lodash-es'
 import { toast } from 'sonner'
 
 import type { ImagePreset } from '@/core/presets/image/types'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { confirmAction } from '@/ui/confirm'
 
+import { useImageToolModeStore } from './image-tool-mode-store'
 import { maskModePlan } from './mask-mode-plan'
 import { switchMaskModelTo } from './mask-model-switch'
 import { currentImagePreset, defaultMaskPreset, maskPresetForRecord } from './preset'
@@ -31,7 +31,7 @@ function maskModePreset(recordPresetId: string | undefined, barPresetId: string)
  */
 export async function prepareMaskMode(recordPresetId?: string): Promise<boolean> {
   const state = useImageGeneratorStore.getState()
-  const toolKind = useToolModeStore.getState().toolKind
+  const toolKind = useImageToolModeStore.getState().toolKind
   const preset = maskModePreset(recordPresetId, state.presetId)
   const target = defaultMaskPreset()
   const plan = maskModePlan({ toolKind, preset, target })
@@ -60,7 +60,7 @@ export async function prepareMaskMode(recordPresetId?: string): Promise<boolean>
   }
 
   if (!isNil(toolKind)) {
-    useToolModeStore.getState().exit()
+    useImageToolModeStore.getState().exit()
   }
 
   return true

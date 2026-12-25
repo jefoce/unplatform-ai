@@ -3,9 +3,11 @@ import 'server-only'
 import { isNil, isUndefined } from 'lodash-es'
 import { z } from 'zod'
 
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { SECRET_VALUE_MAX_CHARS } from '@/core/secret-names'
 
 import { HttpError } from '../errors'
+import { mlxSystemEndpoint } from '../mlx/system-endpoint'
 import { getSecret, secretsReadyForWrite, setSecrets } from '../secrets'
 
 const TokenMapSchema = z.record(z.string(), z.string().max(SECRET_VALUE_MAX_CHARS))
@@ -54,6 +56,10 @@ export function readTokenMap(): Record<string, string> {
 }
 
 export function readEndpointToken(endpointId: string): string | null {
+  if (endpointId === MLX_ENDPOINT_ID) {
+    return mlxSystemEndpoint.token
+  }
+
   const token = readTokenMap()[endpointId]
 
   if (isNil(token)) {

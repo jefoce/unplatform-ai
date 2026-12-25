@@ -32,6 +32,32 @@ Blur background keeps the subject sharp and blurs the rest. A **Strength** slide
 
 Depth map turns the subject distance into grayscale. Near stays bright and far stays dark. **Invert** swaps them. **Detail** Standard is quick, and High runs the model at a larger input side for finer depth. Images keep their size, and videos keep their frame rate, duration and size without audio. The depth model downloads on first use, and the app shows its size before the download starts.
 
+## Adjust
+
+Adjust changes light and color, and adds film grain, glow and lens effects. It runs on your computer and needs no model.
+
+- Press **Adjust** next to **Tools** on a picture or video. The preview stays, and the settings take the place of the details.
+- Pick a look or move the sliders. **Strength** controls the colors, including Fade. **Effects** controls grain, glow, dust, movement and the lens effects. Hold **Hold to compare** to see the original.
+- The film looks go from clean to rough: **Film 65mm**, **Film 35mm**, **16mm** and **8mm**. **Vintage lens** bends lines, blurs the edges and adds color fringes.
+- **Film** has fade, halation, bloom, grain, grain size and color, and dust. Videos also have film shake and flicker. **Lens** has vignette, soften, edge blur, distortion and chromatic aberration.
+- **Match a picture** copies the color mood of another picture.
+- **Save look** keeps your sliders for later. **Copy** and **Paste** move them to another picture or video.
+- **Apply** adds a version to the same item. Open Adjust on that version to change its settings again.
+- **Reset to original** in the menu shows the first version again. Your edited versions stay in the list.
+
+The same looks and sliders are in the Timeline, under **Effects > Adjust**. There they change the clip at once, without a new version. An adjusted version brings its settings along, and the clip keeps its own copy of them. Film and lens effects make an export slower, because every picture of the clip is rendered with them first. The Timeline shows every video as solid, so a video with transparency loses it there, with or without adjustments.
+
+Adjust cannot change HDR videos or videos with transparency yet. Pictures keep their transparency.
+
+## Voice, music, effects
+
+Sets how loud the voice, the music and the effects of a video are. It runs on your computer and needs a small model.
+
+- Open it from **Tools** on a video in History. It is not in the reference and file picker previews.
+- Move the sliders and press **Listen** to hear the mix with the video before you save it.
+- **Save** changes the version on screen and adds no new one. The first run takes longest, the split is kept for the next.
+- **Reset** brings the original sound back.
+
 ## Smooth motion
 
 Smooth motion adds frames between the existing ones:

@@ -8,8 +8,8 @@ import type { BlurBackgroundRequest, BlurPreviewRequest } from '@/core/tools/blu
 import { TOOL_CATALOG } from '@/core/tools/tool-catalog'
 import type { ToolOutput } from '@/core/tools/tool-output'
 
+import { countBlurPreviewRender } from '../../blur-preview-renders'
 import { HttpError } from '../../errors'
-import { countBlurPreviewRender } from '../../services/blur-preview-renders'
 import { raceAbort } from '../../sync/race-abort'
 import { createTtlCache, type TtlLoadResult } from '../../sync/ttl-cache'
 import { encodeResult } from '../clean-up/compose'

@@ -15,7 +15,7 @@ const SINGLE_ACCOUNT: &str = "secrets";
 const MAX_VALUE: usize = 2048;
 const TOO_LONG: &str = "This value is too long. The limit is 2048 bytes.";
 const INVALID_ITEM: &str = "invalid secrets item";
-const ALLOWED: [&str; 7] = [
+const ALLOWED: [&str; 11] = [
     "OPENROUTER_API_KEY",
     "OPENROUTER_MANAGEMENT_KEY",
     "R2_ACCOUNT_ID",
@@ -23,6 +23,10 @@ const ALLOWED: [&str; 7] = [
     "R2_SECRET_ACCESS_KEY",
     "R2_BUCKET",
     "CUSTOM_ENDPOINT_TOKENS",
+    "HUGGINGFACE_TOKEN",
+    "CIVITAI_TOKEN",
+    "HUGGINGFACE_SIGN_IN",
+    "CIVITAI_SIGN_IN",
 ];
 
 /// Serializes read-modify-write cycles and the one-time migration.

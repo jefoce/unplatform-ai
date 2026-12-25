@@ -24,6 +24,8 @@ import {
 import { copyAtomic } from '../fs/export-files'
 import { removeTempDir } from '../fs/temp-dir'
 import sharp, { SHARP_INPUT_OPTIONS, sharpQueue } from '../media/sharp'
+import { saveVersionGrade } from '../repos/grades'
+import { withLock } from '../sync/lock'
 import { toolRunId } from '../tools/common'
 import { resolveToolSource, rootVersion, type SourceImage } from '../tools/source'
 import { runTempDirPath, writeRunTempFile } from '../tools/tool-run-outputs'
@@ -31,6 +33,7 @@ import { probeVideo } from '../tools/video/frames'
 import type { SourceVideo } from '../tools/video/source'
 import { toolOutputRef } from './tool-output-files'
 import { assertImageBytes, isBytesOutput, writeMaskBytes } from './tool-run-bytes'
+import { dropUnusedGrade } from './tool-run-grade'
 import { existingRunOutput } from './tool-run-version'
 
 function isSourceVideo(source: SourceImage | SourceVideo): source is SourceVideo {
@@ -227,9 +230,16 @@ function runDurationSec(output: ToolOutput, source: SourceImage | SourceVideo): 
 }
 
 /**
- * Stores the result of one local run as one edit version under its lock.
+ * Stores the result of one run as one edit version.
+ * One write per run at a time, so a second one finds the version of the first.
  */
-export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
+export function writeRunOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
+  return withLock(`run-output:${params.record.id}`, () => {
+    return writeOutputs(params)
+  })
+}
+
+async function writeOutputs(params: WriteRunOutputsParams): Promise<ToolRecordOutput[]> {
   const { record, outputs, signal } = params
   const raw = outputs[0]
 
@@ -282,14 +292,21 @@ export async function writeRunOutputs(params: WriteRunOutputsParams): Promise<To
   }
 
   signal.throwIfAborted()
+  await saveVersionGrade(versionId, record.grade)
 
-  await appendEditVersion({
-    recordId,
-    root: rootVersion(source),
-    parentId: source.parentVersionId,
-    version,
-    signal,
-  })
+  try {
+    await appendEditVersion({
+      recordId,
+      root: rootVersion(source),
+      parentId: source.parentVersionId,
+      version,
+      signal,
+    })
+  } catch (error) {
+    await dropUnusedGrade({ record, recordId, versionId })
+
+    throw error
+  }
 
   await removeTempDir(runTempDirPath(recordId))
 

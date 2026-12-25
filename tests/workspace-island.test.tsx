@@ -13,7 +13,7 @@ import { ImageWorkspace } from '@/features/workspace/ImageWorkspace'
 import { WorkspaceIsland } from '@/features/workspace/WorkspaceIsland'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { Observer } from './helpers/history'
 import { required } from './helpers/required'
 
@@ -264,14 +264,15 @@ describe('island layout', () => {
 
     const surface = required(left.querySelector('[data-landmark="island-tabs"]'), 'left surface')
 
-    expect(surface.className).toContain('justify-between')
+    // A fixed distance, so a longer credit amount never moves the settings.
+    expect(surface.className).toContain('gap-3')
     expect(surface.className).toContain('px-2')
 
     const tabs = required(surface.children[0], 'tabs')
 
     expect(tabs.getAttribute('role')).toBe('tablist')
     expect(tabs.className).toContain('ml-1')
-    expect(tabs.className).toContain('w-36')
+    expect(tabs.className).toContain('w-44')
 
     const cluster = required(surface.children[1], 'right cluster')
 

@@ -1,48 +1,22 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
 import { isEmpty, isNil } from 'lodash-es'
 
 import type { CatalogEntry } from '@/core/catalog'
 import type { PickerModel } from '@/core/feed/picker-model'
-import { VIDEO_PRESETS } from '@/core/presets'
-import type { PresetIcon } from '@/core/presets/common/icon'
 import type { ToolKind } from '@/core/tools/tool-kind'
-import { useCatalog } from '@/lib/api/catalog'
 import { useBoolean } from '@/lib/use-boolean'
 import { useMediaQuery } from '@/lib/use-media-query'
 import { Popover } from '@/ui/Popover'
 import type { QuotePriceValues } from '@/ui/Price'
 
-import type { RememberModelParams } from '../store/store-state'
 import { ModelPickerContent } from './ModelPickerContent'
 import { ModelPickerTrigger, type ModelPickerVariant } from './ModelPickerTrigger'
-import {
-  pickerGroups,
-  type PickerKind,
-  type PickerRow,
-  toolKindOfId,
-  toolRow,
-} from './picker-groups'
-import { currentRow, fallbackRow } from './picker-view'
+import { type PickerKind, type PickerRow, toolKindOfId } from './picker-groups'
+import { currentRow } from './picker-view'
 import { useCatalogRefresh } from './use-catalog-refresh'
-import { type PickerDraft, resolvedModel, useVideoPickerDraft } from './use-model-picker'
-import { useToolModelReset } from './use-tool-model-reset'
-import { videoPickerModel } from './video-picker-model'
-
-const VIDEO_MODELS = VIDEO_PRESETS.filter((preset) => {
-  return preset.deprecated !== true
-}).map((preset) => {
-  return videoPickerModel(preset, null)
-})
-
-function pickerAspect(kind: PickerKind, aspect: string | null): string | undefined {
-  if (kind === 'image' || isNil(aspect)) {
-    return undefined
-  }
-
-  return aspect
-}
+import { type PickerDraft } from './use-model-picker'
+import { usePickerSelection } from './use-picker-selection'
 
 function triggerTitle(row: PickerRow, isCatalogLoading: boolean): string {
   if (!isEmpty(row.title)) {
@@ -60,51 +34,13 @@ function triggerTitle(row: PickerRow, isCatalogLoading: boolean): string {
   return 'Model unavailable'
 }
 
-interface RememberedModelParams {
-  selectedId: string
-  entry: CatalogEntry | null
-  savedTitle: string | null
-  savedBadge: string | null
-  savedIcon: PresetIcon
-  rememberModel: (params: RememberModelParams) => void
-}
-
-function useRememberedModel(params: RememberedModelParams): void {
-  const { selectedId, entry, savedTitle, savedBadge, savedIcon, rememberModel } = params
-  const resolved = resolvedModel({ entry, selectedId })
-
-  useEffect(() => {
-    if (isNil(resolved.title)) {
-      return
-    }
-
-    const isUnchanged =
-      resolved.title === savedTitle && resolved.badge === savedBadge && resolved.icon === savedIcon
-
-    if (isUnchanged) {
-      return
-    }
-
-    rememberModel({
-      id: selectedId,
-      title: resolved.title,
-      badge: resolved.badge,
-      icon: resolved.icon,
-    })
-  }, [
-    selectedId,
-    resolved.title,
-    resolved.badge,
-    resolved.icon,
-    savedTitle,
-    savedBadge,
-    savedIcon,
-    rememberModel,
-  ])
-}
-
 export interface ModelPickerProps {
   models?: readonly PickerModel[]
+
+  /**
+   * Replaces the catalog rows, for a mode that offers only some models.
+   */
+  catalogEntries?: readonly CatalogEntry[]
   selectedId?: string
   onSelect?: (id: string) => void
   onSelectTool?: (tool: ToolKind) => void
@@ -120,78 +56,14 @@ export interface ModelPickerProps {
 /**
  * Preset picker with search, provider groups, prices and a refresh control.
  */
-/* eslint-disable-next-line max-lines-per-function, complexity -- one picker owns its draft, menu and catalog state */
 export function ModelPicker(props: ModelPickerProps) {
+  const { kind = 'video', variant } = props
   const modelMenu = useBoolean()
   const refresh = useCatalogRefresh()
   const isWide = useMediaQuery('(min-width: 900px)')
-  const videoDraft = useVideoPickerDraft()
-
-  const kind = props.kind ?? 'video'
-  const draft = props.draft ?? videoDraft
-  const { catalog, isValidating } = useCatalog()
-
-  const selectedId = props.selectedId ?? draft.presetId
-  const isBar = props.variant === 'bar'
-  const isFetching = refresh.isFetching || isValidating
-  const aspect = pickerAspect(kind, draft.aspectRatio)
-
-  const groups = useMemo(() => {
-    return pickerGroups({
-      models: props.models ?? VIDEO_MODELS,
-      entries: catalog?.entries ?? [],
-      kind,
-      aspect,
-      hasTools: !isNil(props.onSelectTool),
-    })
-  }, [props.models, props.onSelectTool, kind, catalog, aspect])
-
-  const entries = useMemo(() => {
-    const map = new Map<string, CatalogEntry>()
-
-    for (const entry of catalog?.entries ?? []) {
-      map.set(entry.presetId, entry)
-    }
-
-    return map
-  }, [catalog])
-
-  const entry = entries.get(selectedId) ?? null
-  let activeRow: PickerRow | null = null
-
-  if (!isNil(props.activeTool)) {
-    activeRow = toolRow(props.activeTool, kind)
-  }
-
-  const current =
-    activeRow ??
-    currentRow(groups, selectedId) ??
-    fallbackRow({
-      selectedId,
-      entry,
-      savedTitle: draft.savedTitle,
-      savedBadge: draft.savedBadge,
-      savedIcon: draft.savedIcon,
-    })
-
-  useRememberedModel({
-    selectedId,
-    entry,
-    savedTitle: draft.savedTitle,
-    savedBadge: draft.savedBadge,
-    savedIcon: draft.savedIcon,
-    rememberModel: draft.rememberModel,
-  })
-
-  const isCatalogLoading = isNil(catalog) || isValidating
-
-  useToolModelReset({
-    selectedId,
-    kind,
-    isCatalogLoaded: !isCatalogLoading,
-    toolModelPresetIds: catalog?.toolModelPresetIds ?? [],
-    setPreset: draft.setPreset,
-  })
+  const selection = usePickerSelection(props)
+  const { groups, entries, current, draft, catalog, isCatalogLoading } = selection
+  const isBar = variant === 'bar'
 
   const handleOpenChange = (isOpen: boolean): void => {
     modelMenu.set(isOpen)
@@ -202,11 +74,12 @@ export function ModelPicker(props: ModelPickerProps) {
   }
 
   const handleSelectPreset = (id: string): void => {
+    modelMenu.off()
+
     const tool = toolKindOfId(id)
 
     if (!isNil(tool) && !isNil(props.onSelectTool)) {
       props.onSelectTool(tool)
-      modelMenu.off()
 
       return
     }
@@ -222,14 +95,12 @@ export function ModelPicker(props: ModelPickerProps) {
     if (!isNil(row)) {
       draft.rememberModel({ id, title: row.title, badge: row.badge ?? null, icon: row.icon })
     }
-
-    modelMenu.off()
   }
 
-  const isToolRow = !isNil(activeRow) || !isNil(current.toolKind)
+  // A tool has no model quote.
   let quote: QuotePriceValues | null = props.quote ?? null
 
-  if (isToolRow) {
+  if (selection.isTool) {
     quote = null
   }
 
@@ -240,7 +111,7 @@ export function ModelPicker(props: ModelPickerProps) {
         title={triggerTitle(current, isCatalogLoading)}
         quote={quote}
         kind={kind}
-        variant={props.variant}
+        variant={variant}
         priceHint={props.priceHint}
         toolError={props.toolError}
       />
@@ -251,7 +122,7 @@ export function ModelPicker(props: ModelPickerProps) {
         selectedId={current.id}
         isBar={isBar}
         isWide={isWide}
-        isFetching={isFetching}
+        isFetching={refresh.isFetching || selection.isValidating}
         onRefresh={refresh.forceRefresh}
         onSelect={handleSelectPreset}
       />

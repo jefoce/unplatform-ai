@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- one upai/1 adapter per kind */
 import 'server-only'
 
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import {
   CUSTOM_IMAGE_MAX_WAIT_MS,
@@ -9,10 +9,9 @@ import {
   IMAGE_COUNT_MAX,
   IMAGE_OUTPUT_MAX_BYTES,
 } from '@/core/constants'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
-import type { PixelSize } from '@/core/media/geometry'
 import {
-  UpaiCreatedJobSchema,
   type UpaiJob,
   UpaiJobSchema,
   type UpaiJobStatus,
@@ -23,7 +22,6 @@ import { generationModels } from '@/core/tools/generation-models'
 import { TERMINAL_STATUSES, type TestResult } from '@/core/types'
 
 import { BodyTooLargeError, readCappedBody } from '../../media/read-capped-body'
-import { resolveUploadSource, type UploadSourceImage } from '../../uploads/upload-source'
 import type {
   EndpointSignal,
   ImageGenerateParams,
@@ -37,7 +35,6 @@ import type {
 import { buildImageBody } from './body'
 import { getEndpointSync } from './endpoint-source'
 import {
-  chargedUnknownError,
   endpointRemovedError,
   errorDetail,
   jobFailureError,
@@ -52,10 +49,12 @@ import {
   requestHeaders,
   requestJson,
 } from './http'
-import { trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
+import { noteCustomImageProgress, trackCustomImageJob, untrackCustomImageJob } from './image-jobs'
 import { cancelRemoteJobQuietly, pollRemoteJob } from './job-client'
+import { IMAGE_JOBS_PATH, imageJobPath } from './job-paths'
 import { maskWireFromPngs } from './mask-upload'
 import { resolveCustomRunPrice } from './pricing'
+import { submitCustomJob } from './submit-job'
 import { parseUpaiModelList } from './upai-model-list'
 
 const IMAGE_POLL_INTERVAL_MS = 1000
@@ -75,12 +74,6 @@ function isFinalStatus(status: UpaiJobStatus): boolean {
   return TERMINAL_STATUSES.some((value) => {
     return value === status
   })
-}
-
-export const IMAGE_JOBS_PATH = '/api/v1/images/jobs'
-
-export function imageJobPath(jobId: string, suffix = ''): string {
-  return `${IMAGE_JOBS_PATH}/${encodeURIComponent(jobId)}${suffix}`
 }
 
 function jobPath(params: ImageJobParams, suffix = ''): string {
@@ -122,6 +115,15 @@ function cancelImageJobQuietly(params: ImageJobParams): Promise<boolean> {
   return cancelRemoteJobQuietly({ endpoint: params.endpoint, path: jobPath(params, '/cancel') })
 }
 
+function maxWaitMs(endpoint: CustomEndpoint): number {
+  if (endpoint.id === MLX_ENDPOINT_ID) {
+    // The engine ends a run that takes too long, and waiting for its turn is fine.
+    return Number.POSITIVE_INFINITY
+  }
+
+  return CUSTOM_IMAGE_MAX_WAIT_MS
+}
+
 async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
   return pollRemoteJob({
     read: () => {
@@ -130,14 +132,19 @@ async function waitForJob(params: ImageJobParams): Promise<UpaiJob> {
     isDone: (job) => {
       return isFinalStatus(job.status)
     },
-    deadline: Date.now() + CUSTOM_IMAGE_MAX_WAIT_MS,
+    deadline: Date.now() + maxWaitMs(params.endpoint),
     intervalMs: IMAGE_POLL_INTERVAL_MS,
     beforeRead: () => {
       if (isNil(getEndpointSync(params.endpoint.id))) {
         throw endpointRemovedError()
       }
     },
-    onOk: () => {},
+    onOk: (job) => {
+      noteCustomImageProgress(job.id, {
+        percent: job.progress?.percent ?? 0,
+        queueAhead: job.progress?.queue_position ?? null,
+      })
+    },
     onError: () => {},
     onFatal: async () => {
       await cancelImageJobQuietly(params)
@@ -216,52 +223,27 @@ async function generate(
   endpoint: CustomEndpoint,
   params: ImageGenerateParams,
 ): Promise<ImageResult> {
-  const maskPrimaryId = params.input.maskPrimaryImageId ?? null
-  const maskPngs = params.masks ?? []
-  let maskSource: UploadSourceImage | null = null
-
-  if (!isEmpty(maskPngs) && !isNil(maskPrimaryId)) {
-    maskSource = await resolveUploadSource(maskPrimaryId)
-  }
-
-  let maskSize: PixelSize | null = null
-
-  if (!isNil(maskSource)) {
-    maskSize = { width: maskSource.width, height: maskSource.height }
-  }
+  const signal = params.stopSignal ?? new AbortController().signal
 
   const masks = await maskWireFromPngs({
     endpoint,
-    masks: maskPngs,
-    size: maskSize,
-    signal: new AbortController().signal,
+    masks: params.masks ?? [],
+    size: params.maskSize ?? null,
+    signal,
   })
 
-  const payload = await requestJson({
+  const { id: jobId } = await submitCustomJob({
     endpoint,
     path: IMAGE_JOBS_PATH,
-    init: {
-      method: 'POST',
-      headers: requestHeaders(true),
-      body: JSON.stringify(buildImageBody(params, masks)),
-    },
-    timeoutMs: FETCH_TIMEOUTS.submit,
-    phase: 'after_submit',
+    body: buildImageBody(params, masks),
+    signal,
   })
-
-  const parsed = UpaiCreatedJobSchema.safeParse(payload)
-
-  if (!parsed.success) {
-    throw chargedUnknownError('Invalid image submit response')
-  }
-
-  const jobId = parsed.data.id
 
   const cancel = () => {
     return cancelImageJobQuietly({ endpoint, jobId })
   }
 
-  trackCustomImageJob(jobId, cancel)
+  trackCustomImageJob({ jobId, recordId: params.recordId, cancel })
 
   try {
     const job = await waitForJob({ endpoint, jobId })

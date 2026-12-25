@@ -2,8 +2,10 @@ import 'server-only'
 
 import { isNil } from 'lodash-es'
 
-import { CUSTOM_VIDEO_MAX_WAIT_MS, PRICING_VERSION } from '@/core/constants'
+import { PRICING_VERSION } from '@/core/constants'
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { isNonEmptyString } from '@/core/guards'
+import { VIDEO_TIMEOUT_TEXT } from '@/core/provider-errors/app'
 import type { GenerationRecord, JobStatus, RecordJob } from '@/core/schemas/generation-record'
 import { isGenerationActiveStatus, TERMINAL_STATUSES } from '@/core/types'
 
@@ -17,15 +19,12 @@ import type { JobSnapshot } from '../providers/types'
 import { updateGeneration } from '../repos/generations'
 import { logFinishedRunCost } from './cost-log'
 import { queueDownload } from './download-queue'
+import { endpointGoneText, isEndpointStarting, noteEndpointStarting } from './endpoint-gone'
 import { mergeJob } from './poll-merge'
-import { expireRecord, isAgedOut } from './record-expiry'
+import { expireRecord, isAgedOut, isVideoDeadlineReached } from './record-expiry'
 import { writeTransientOffline } from './transient-offline'
 
 const RETRY_KINDS: readonly ProviderErrorKind[] = ['timeout', 'rate_limit', 'server']
-
-const ENDPOINT_REMOVED_TEXT = 'upai:endpoint_removed: Endpoint removed'
-
-const VIDEO_TIMEOUT_TEXT = 'upai:timeout: Video job did not finish in time'
 
 /**
  * Fetches the latest job, then merges it under the record lock.
@@ -45,7 +44,7 @@ export async function processRecord(record: GenerationRecord): Promise<void> {
 
   if (isVideoDeadlineReached(record) && !TERMINAL_STATUSES.includes(job.status)) {
     await cancelVideoJob(record, current)
-    await failVideoTimedOut(record.id)
+    await failActive(record.id, VIDEO_TIMEOUT_TEXT)
 
     return
   }
@@ -88,9 +87,7 @@ async function pollJob(params: PollJobParams): Promise<JobSnapshot | null> {
   const { record, current } = params
   const instanceId = instanceIdOf(record)
 
-  if (record.provider === 'custom' && isNil(getEndpointSync(instanceId))) {
-    await failEndpointRemoved(record.id)
-
+  if (await handleMissingEndpoint(record)) {
     return null
   }
 
@@ -139,16 +136,6 @@ async function expireAged(record: GenerationRecord): Promise<void> {
   await expireRecord(record.id)
 }
 
-function isVideoDeadlineReached(record: GenerationRecord): boolean {
-  if (record.provider !== 'custom') {
-    return false
-  }
-
-  const createdAt = Date.parse(record.createdAt)
-
-  return Number.isFinite(createdAt) && Date.now() - createdAt >= CUSTOM_VIDEO_MAX_WAIT_MS
-}
-
 async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise<void> {
   const cancel = getVideoProvider(instanceIdOf(record)).cancel
 
@@ -163,24 +150,35 @@ async function cancelVideoJob(record: GenerationRecord, job: RecordJob): Promise
   }
 }
 
-async function failVideoTimedOut(id: string): Promise<void> {
+async function failActive(id: string, error: string): Promise<void> {
   await updateGeneration(id, (latest) => {
     if (!isGenerationActiveStatus(latest.status)) {
       return null
     }
 
-    return { ...latest, status: 'failed', error: VIDEO_TIMEOUT_TEXT, errorStatus: undefined }
+    return { ...latest, status: 'failed', error, errorStatus: undefined }
   })
 }
 
-async function failEndpointRemoved(id: string): Promise<void> {
-  await updateGeneration(id, (latest) => {
-    if (!isGenerationActiveStatus(latest.status)) {
-      return null
-    }
+/** True when the endpoint of a run is not there, so there is nobody to ask. */
+async function handleMissingEndpoint(record: GenerationRecord): Promise<boolean> {
+  const instanceId = instanceIdOf(record)
 
-    return { ...latest, status: 'failed', error: ENDPOINT_REMOVED_TEXT, errorStatus: undefined }
-  })
+  if (record.provider !== 'custom' || !isNil(getEndpointSync(instanceId))) {
+    return false
+  }
+
+  if (isEndpointStarting(instanceId)) {
+    await noteEndpointStarting(record.id)
+  } else {
+    await failEndpointRemoved(record)
+  }
+
+  return true
+}
+
+function failEndpointRemoved(record: GenerationRecord): Promise<void> {
+  return failActive(record.id, endpointGoneText(record))
 }
 
 interface FinishFinalParams {
@@ -190,7 +188,8 @@ interface FinishFinalParams {
   now: string
 }
 
-async function finishFinal(params: FinishFinalParams): Promise<void> {
+/** Writes how a job ended. A record that is no longer active stays as it is. */
+export async function finishFinal(params: FinishFinalParams): Promise<void> {
   const { id, status, job, now } = params
 
   const saved = await updateGeneration(id, (latest) => {
@@ -294,6 +293,13 @@ async function handleJobError(record: GenerationRecord, error: unknown): Promise
   }
 
   if (error.kind === 'not_found') {
+    // The local engine forgets its jobs when the app closes.
+    if (instanceIdOf(record) === MLX_ENDPOINT_ID) {
+      await failEndpointRemoved(record)
+
+      return true
+    }
+
     await updateGeneration(record.id, (latest) => {
       if (!isGenerationActiveStatus(latest.status)) {
         return null

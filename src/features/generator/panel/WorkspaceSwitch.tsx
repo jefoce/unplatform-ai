@@ -26,7 +26,7 @@ export function WorkspaceSwitch() {
         value={tab}
         onChange={handleTab}
         size="sm"
-        className="ml-1 w-36"
+        className="ml-1 w-44"
       />
     </div>
   )

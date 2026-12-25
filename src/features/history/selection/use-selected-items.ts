@@ -2,7 +2,7 @@
 
 import { isNil } from 'lodash-es'
 
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 interface SelectedItemsResult {
   selectedItems: HistoryItem[]

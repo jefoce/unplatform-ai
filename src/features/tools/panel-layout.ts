@@ -1,4 +1,4 @@
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import type { ToolPanelLayout } from './panels/types'
 

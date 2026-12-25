@@ -6,10 +6,10 @@ import { GRID_TILE_ASPECT } from '@/core/constants'
 import { cancelGeneration } from '@/features/generator/generate/cancel-generation'
 import { LazyVideo } from '@/features/player/LazyVideo'
 import { cn } from '@/lib/cn'
-import type { VideoGridItem } from '@/lib/feed/output-items'
+import type { VideoGridItem } from '@/lib/feed/history-item'
 
 import { MoreMenu } from '../actions/MoreMenu'
-import { isCustomActiveRecord } from '../status/status-tone'
+import { hasStopMenu } from '../status/status-tone'
 import { endpointOfflineView, videoStatusView } from '../status/status-view'
 import { StatusOverlay } from '../status/StatusOverlay'
 import { useRecordOffline } from '../status/use-record-offline'
@@ -43,7 +43,7 @@ export function VideoTileMedia(props: VideoTileMediaProps) {
 
     let menu: ReactNode = null
 
-    if (isCustomActiveRecord(item.source)) {
+    if (hasStopMenu(item.source)) {
       menu = <MoreMenu item={item} />
     }
 

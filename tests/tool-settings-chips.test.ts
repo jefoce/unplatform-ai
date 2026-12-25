@@ -163,6 +163,8 @@ const ROLE_INPUTS: Record<ToolRole, ToolInputs> = {
   smooth_motion: { mode: 'slow' },
   depth_map: { invert: false, detail: 'standard' },
   depth_map_video: { invert: false, detail: 'standard' },
+  grade: { strength: 80 },
+  grade_video: { strength: 80 },
   restore_video: { kind: 'faces' },
   unknown: { scale: 2 },
 }

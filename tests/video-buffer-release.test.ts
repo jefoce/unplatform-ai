@@ -8,6 +8,7 @@ import type { EngineWorker } from '../src/server/tools/onnx/engine-process'
 import { createRifeEngine, type RifeEngine } from '../src/server/tools/smooth-motion/session'
 import { runRawSmoothMotion } from '../src/server/tools/smooth-motion/stream'
 import { createFrameStore } from '../src/server/tools/video/frame-store'
+import { SMALL_CLIP_COLOR } from './helpers/video-color'
 
 const root = await fs.mkdtemp(path.join(os.tmpdir(), 'upai-buffer-release-'))
 
@@ -139,6 +140,7 @@ describe('video buffer release', () => {
       width: 320,
       height: 240,
       fps: 48,
+      sourceFps: 24,
       audioCodec: 'aac',
       shouldKeepAudio: true,
       mode: '2x',
@@ -146,6 +148,7 @@ describe('video buffer release', () => {
       totalFrames: 24,
       budgetBytes: 1024 ** 3,
       spillDir: path.join(root, 'spill'),
+      color: SMALL_CLIP_COLOR,
       signal: AbortSignal.timeout(60_000),
     })
 

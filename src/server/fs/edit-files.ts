@@ -8,7 +8,7 @@ import { isEmpty, isNil } from 'lodash-es'
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
 import type { EditVersion } from '@/core/schemas/edit-stack'
 
-import { EDITS_DIR } from '../paths'
+import { EDITS_DIR, GRADES_DIR } from '../paths'
 import { isOwnedName, removeFile, removeOwnedFile } from './json-file'
 import { isUuid } from './media-ref'
 
@@ -65,6 +65,19 @@ export function editMaskFileName(params: EditMaskFileNameParams): string {
   return `${versionId}-mask-${index}.${normalizeExt(ext)}`
 }
 
+/**
+ * Settings file of one graded version.
+ * It lives outside the edit stack on purpose: 0.6.1 drops unknown stack fields and deletes
+ * unknown files beside a stack, so either place would lose it on a rollback.
+ */
+export function gradeFilePath(versionId: string): string {
+  if (!isUuid(versionId)) {
+    throw new Error(`Invalid version id: ${versionId}`)
+  }
+
+  return path.join(GRADES_DIR, `${versionId}.json`)
+}
+
 function normalizeExt(ext: string): string {
   return ext.trim().toLowerCase().replace(/^\./, '')
 }
@@ -89,6 +102,12 @@ export async function removeEditStackFiles(recordId: string): Promise<void> {
     if (isOwnedName(entry)) {
       await removeOwnedFile(path.join(dir, entry))
     }
+
+    const { name } = path.parse(entry)
+
+    if (isUuid(name)) {
+      await removeOwnedFile(gradeFilePath(name))
+    }
   }
 
   const remaining = await fs.readdir(dir).catch(() => {
@@ -109,14 +128,25 @@ export async function removeEditVersionFiles(
   recordId: string,
   version: EditVersion,
 ): Promise<void> {
-  const refs = [version.file, ...(version.masks ?? [])]
+  const refs = [version.file, version.sound?.original ?? version.file, ...(version.masks ?? [])]
+
+  if (isUuid(version.id)) {
+    await removeOwnedFile(gradeFilePath(version.id))
+  }
 
   for (const ref of refs) {
-    const file = editFilePath(ref, recordId)
+    await removeEditRef(recordId, ref)
+  }
+}
 
-    if (!isNil(file)) {
-      await removeOwnedFile(file)
-    }
+/**
+ * Removes one file of a record stack. A ref outside its folder stays.
+ */
+export async function removeEditRef(recordId: string, ref: string): Promise<void> {
+  const file = editFilePath(ref, recordId)
+
+  if (!isNil(file)) {
+    await removeOwnedFile(file)
   }
 }
 

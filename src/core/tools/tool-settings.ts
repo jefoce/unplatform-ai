@@ -206,6 +206,14 @@ function blurChips(params: ToolSettingsParams): ToolSettingChip[] {
   return [{ key: 'strength', label: `${String(Math.round(params.inputs.strength))}%` }]
 }
 
+function gradeChips(params: ToolSettingsParams): ToolSettingChip[] {
+  if (!('strength' in params.inputs)) {
+    return []
+  }
+
+  return [{ key: 'strength', label: `Strength ${String(Math.round(params.inputs.strength))}%` }]
+}
+
 function smoothMotionChips(params: ToolSettingsParams): ToolSettingChip[] {
   if (!('mode' in params.inputs)) {
     return []
@@ -260,6 +268,8 @@ const CHIP_BUILDERS: Record<ToolRole, ChipBuilder> = {
   smooth_motion: smoothMotionChips,
   depth_map: depthMapChips,
   depth_map_video: depthMapChips,
+  grade: gradeChips,
+  grade_video: gradeChips,
   segment: modelChips,
   mask_apply: maskChips,
   inpaint: engineChips,

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { required } from './helpers/required'
 
 const createImage = vi.hoisted(() => {

@@ -1,3 +1,5 @@
+import { isNil } from 'lodash-es'
+
 export const EDIT_STACK_FILE_NAME = 'stack.json'
 
 /**
@@ -32,13 +34,35 @@ export function formatEditVersionLabel(parts: EditVersionLabelParts): string {
 export interface EditCoverRefParams {
   recordId: string
   versionId: string
+
+  /** Tells two sounds of the same version apart. Only for players. */
+  soundRev?: string
 }
 
 /**
  * Media ref that resolves a version through its stack, extension included.
  */
 export function editCoverRef(params: EditCoverRefParams): string {
-  const { recordId, versionId } = params
+  const { recordId, versionId, soundRev } = params
+  const ref = `edits/${recordId}/${versionId}`
 
-  return `edits/${recordId}/${versionId}`
+  if (isNil(soundRev)) {
+    return ref
+  }
+
+  return `${ref}?v=${encodeURIComponent(soundRev)}`
 }
+
+/**
+ * Version id of a cover ref, null for a card without edits.
+ */
+export function coverRefVersionId(ref: string | null): string | null {
+  return ref?.split('/')[2] ?? null
+}
+
+/**
+ * Tool id of a version a video model made, next to `original` and `mask`.
+ */
+export const EDIT_VERSION_TOOL_ID = 'edit'
+
+export const EDIT_VERSION_LABEL = 'Edit'

@@ -7,6 +7,7 @@ import { isOneOf } from '@/core/guards'
 import type { ProviderDescriptor, StorageProviderDescriptor } from '@/core/providers/types'
 import type { SecretName } from '@/core/secret-names'
 import type { SecretKeyStatus } from '@/core/types'
+import { useBoolean } from '@/lib/use-boolean'
 import { Button } from '@/ui/Button'
 
 import { ProviderLinkButton } from './ProviderLinkButton'
@@ -20,6 +21,9 @@ interface SecretSectionProps {
   sectionRef: RefObject<HTMLElement | null>
   descriptor: ProviderDescriptor | StorageProviderDescriptor
   description?: ReactNode
+
+  /** Signs in instead of pasting keys, so the fields move behind a button. */
+  connect?: ReactNode
   keys: Record<SecretName, SecretKeyStatus>
   values: Partial<Record<SecretName, string | null>>
   onChange: (name: SecretName, change: SecretChange) => void
@@ -32,12 +36,22 @@ interface SecretSectionProps {
   onTest: (target: SettingsSection) => void
 }
 
+function hasAnyKey(
+  descriptor: ProviderDescriptor | StorageProviderDescriptor,
+  keys: Record<SecretName, SecretKeyStatus>,
+): boolean {
+  return descriptor.fields.some((field) => {
+    return keys[field.name].set
+  })
+}
+
 /** One provider block: heading, links, key fields, Test button and result line. */
 export function SecretSection(props: SecretSectionProps) {
   const {
     sectionRef,
     descriptor,
     description,
+    connect,
     keys,
     values,
     ready: isReady,
@@ -49,13 +63,13 @@ export function SecretSection(props: SecretSectionProps) {
   } = props
 
   const handleTest = () => {
-    if (!isOneOf(SETTINGS_SECTION_IDS, descriptor.id)) {
-      return
+    if (isOneOf(SETTINGS_SECTION_IDS, descriptor.id)) {
+      props.onTest(descriptor.id)
     }
-
-    props.onTest(descriptor.id)
   }
 
+  const isShowingToggle = Boolean(connect)
+  const fieldsShown = useBoolean(hasAnyKey(descriptor, keys))
   const title = isReady ? undefined : 'Save a key first'
 
   return (
@@ -73,12 +87,25 @@ export function SecretSection(props: SecretSectionProps) {
         </div>
         {!isNil(description) && <p className="text-xxs text-fg-3">{description}</p>}
       </div>
-      <SecretFields
-        fields={descriptor.fields}
-        keys={keys}
-        values={values}
-        onChange={props.onChange}
-      />
+      {connect}
+      {isShowingToggle && (
+        <button
+          type="button"
+          aria-expanded={fieldsShown.value}
+          className="text-xxs text-fg-2 hover:text-fg hover:underline"
+          onClick={fieldsShown.toggle}
+        >
+          Enter keys by hand
+        </button>
+      )}
+      {(!isShowingToggle || fieldsShown.value) && (
+        <SecretFields
+          fields={descriptor.fields}
+          keys={keys}
+          values={values}
+          onChange={props.onChange}
+        />
+      )}
       {hint}
       {!isNil(note) && <p className="text-xxs text-fg-2">{note}</p>}
       {warning}

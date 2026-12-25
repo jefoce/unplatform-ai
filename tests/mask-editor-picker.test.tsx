@@ -7,7 +7,6 @@ import { openMaskPrimaryPicker } from '@/features/image-generator/mask-picker'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import {
   closeMediaPicker,
-  outputKey,
   type PickerOutputCandidate,
   useMediaPickerStore,
 } from '@/features/media-picker/picker/store'
@@ -44,7 +43,6 @@ function upload(id: string): UploadItem {
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.createUpload.mockResolvedValue(upload('v3-upload'))
-  useMediaPickerStore.setState({ outputUploads: {} })
   closeMediaPicker()
 })
 
@@ -67,7 +65,7 @@ describe('mask editor picker', () => {
       return useMaskEditorPicker({ refs, onAdd, onUnassign: vi.fn() })
     })
 
-    result.current.output?.onAdd?.({
+    result.current.output?.onToggle?.({
       recordId: 'r1',
       outputId: 'cover-output',
       recordKind: 'image',
@@ -99,17 +97,18 @@ describe('mask editor picker', () => {
       versionId: 'v3',
     }
 
-    useMediaPickerStore.setState({
-      outputUploads: { [outputKey(candidate)]: 'v3-upload' },
-    })
-
     const refs: MaskEditorRefs = {
       items: [
         {
           id: 'v3-upload',
           label: 'image 3',
           src: '',
-          upload: upload('v3-upload'),
+          upload: {
+            ...upload('v3-upload'),
+            sourceRecordId: 'r1',
+            refVersionId: 'v3',
+            sourceOutputId: 'cover-output',
+          },
         },
       ],
       max: 4,
@@ -125,7 +124,7 @@ describe('mask editor picker', () => {
       return useMaskEditorPicker({ refs, onAdd, onUnassign })
     })
 
-    result.current.output?.onAdd?.(candidate)
+    result.current.output?.onToggle?.(candidate)
 
     await vi.waitFor(() => {
       expect(remove).toHaveBeenCalledWith('v3-upload')
@@ -134,7 +133,6 @@ describe('mask editor picker', () => {
     expect(onUnassign).toHaveBeenCalledWith('v3-upload')
     expect(onAdd).not.toHaveBeenCalled()
     expect(mocks.createUpload).not.toHaveBeenCalled()
-    expect(useMediaPickerStore.getState().outputUploads[outputKey(candidate)]).toBeUndefined()
   })
 })
 

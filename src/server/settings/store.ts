@@ -3,6 +3,7 @@ import 'server-only'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 import { isRecord } from '@/core/guards'
+import { MlxMemoryLimitSchema } from '@/core/mlx/memory-limit'
 import { type SecretStorageChoice, SecretStorageSchema } from '@/core/secrets/keychain-access'
 import {
   DEFAULT_ENGINE_DEVICE,
@@ -16,6 +17,8 @@ interface SettingsFile {
   engineDevice?: unknown
   secretStorage?: unknown
   secretsOwned?: unknown
+  secretsLeftover?: unknown
+  mlxMemoryLimitGb?: unknown
 }
 
 function readSettings(): SettingsFile {
@@ -67,6 +70,21 @@ export function writeEngineDevice(setting: EngineDeviceSetting): void {
   writeSettings({ engineDevice: setting })
 }
 
+/** Memory for one local model, or null for all this Mac can give. */
+export function readMlxMemoryLimitGb(): number | null {
+  const parsed = MlxMemoryLimitSchema.safeParse(readSettings().mlxMemoryLimitGb)
+
+  if (parsed.success) {
+    return parsed.data
+  }
+
+  return null
+}
+
+export function writeMlxMemoryLimitGb(gigabytes: number | null): void {
+  writeSettings({ mlxMemoryLimitGb: gigabytes })
+}
+
 /**
  * Chosen secret storage, defaulting to the system keychain.
  */
@@ -82,6 +100,34 @@ export function readSecretStorage(): SecretStorageChoice {
 
 export function writeSecretStorage(storage: SecretStorageChoice): void {
   writeSettings({ secretStorage: storage })
+}
+
+/**
+ * Saves the new storage and marks the old one for cleanup, in one write.
+ * A crash before the cleanup leaves the marker, never a choice that points at an empty store.
+ */
+export function writeSecretStorageMove(
+  storage: SecretStorageChoice,
+  leftover: SecretStorageChoice,
+): void {
+  writeSettings({ secretStorage: storage, secretsLeftover: leftover })
+}
+
+/**
+ * Storage that may still hold old copies of moved keys.
+ */
+export function readSecretsLeftover(): SecretStorageChoice | null {
+  const parsed = SecretStorageSchema.safeParse(readSettings().secretsLeftover)
+
+  if (parsed.success) {
+    return parsed.data
+  }
+
+  return null
+}
+
+export function clearSecretsLeftover(): void {
+  writeSettings({ secretsLeftover: null })
 }
 
 /**

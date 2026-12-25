@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { isEmpty } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
+import { editReasonOf } from '@/core/catalog'
 import { getPreset } from '@/core/presets'
 import { validateInputDetails, validateSettings } from '@/core/validation/video'
 import { useSecrets } from '@/features/settings/use-secrets'
@@ -28,6 +29,7 @@ export function usePanelDraft() {
         quality: state.quality,
         frames: state.frames,
         references: state.references,
+        editSource: state.editSource,
         seed: state.seed,
       }
     }),
@@ -50,14 +52,21 @@ export function usePanelDraft() {
   const entry = useModelEntry(input.presetId)
   const modelStatus = entry?.status ?? 'unverified'
   const modelReason = entry?.reason ?? null
+  const editReason = editReasonOf(entry)
   const { status: secrets } = useSecrets()
   const provider = useProviderReady(input.presetId, 'video')
   const isKeyMissing = provider.isKeyMissing
   const isSecretsFailed = !isEmpty(secrets?.loadError)
 
   const ctx = useMemo(() => {
-    return { activeCount, remoteConfigured: isRemoteConfigured, modelStatus, modelReason }
-  }, [activeCount, isRemoteConfigured, modelStatus, modelReason])
+    return {
+      activeCount,
+      remoteConfigured: isRemoteConfigured,
+      modelStatus,
+      modelReason,
+      editReason,
+    }
+  }, [activeCount, isRemoteConfigured, modelStatus, modelReason, editReason])
 
   const details = useMemo(() => {
     return validateInputDetails({ input, uploads: uploadsById, preset, ctx })
@@ -80,6 +89,7 @@ export function usePanelDraft() {
     referencesError: details.reasons.references,
     mentionsError: details.reasons.mentions,
     limitError: details.reasons.limit,
+    clipLimitError: details.reasons.clipLimit ?? null,
     isKeyMissing,
     isSecretsFailed,
     provider,

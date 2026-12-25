@@ -3,14 +3,14 @@
 import { isEmpty } from 'lodash-es'
 import { useShallow } from 'zustand/react/shallow'
 
-import type { ClearDraftUndo } from '@/features/shared/clear-draft'
+import type { ClearedDraft } from '@/features/shared/clear-draft'
 
 import { clearImageDraft } from './clear-image-draft'
 import { hasMaskDraft } from './mask-doc'
 import { useImageGeneratorStore } from './store'
 
 interface ClearImageDraft {
-  clear: () => ClearDraftUndo
+  clear: () => ClearedDraft
   isDisabled: boolean
 }
 

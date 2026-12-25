@@ -18,7 +18,7 @@ vi.mock('@/features/generator/model/ModelPicker', () => {
   }
 })
 
-vi.mock('@/features/generator/generate/ToolBarOptions', () => {
+vi.mock('@/features/image-generator/ToolBarOptions', () => {
   return {
     ToolBarOptions: () => {
       return null

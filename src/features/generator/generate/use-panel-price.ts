@@ -6,7 +6,7 @@ import { useShallow } from 'zustand/react/shallow'
 
 import type { GenerationEstimate } from '@/core/api/video'
 import { PRICE_DEBOUNCE_MS } from '@/core/constants'
-import { inputForSubmit } from '@/core/normalize-input'
+import { inputForSubmit } from '@/core/input-for-submit'
 import type { GenerationInput } from '@/core/schemas/generation-record'
 import { fetchEstimate } from '@/lib/api/generations'
 import { generationEstimateKey } from '@/lib/api/swr-keys'
@@ -60,6 +60,7 @@ export function usePanelPrice(isEnabled: boolean) {
         quality: state.quality,
         frames: state.frames,
         references: state.references,
+        editSource: state.editSource,
       }
     }),
   )

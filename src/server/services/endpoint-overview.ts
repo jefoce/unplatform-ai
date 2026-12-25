@@ -21,6 +21,7 @@ import {
 } from '../catalog/endpoint-model-file'
 import { isCustomEndpointMockMode } from '../config/mock-mode'
 import { endpointPhase, getEndpointFeatureWarnings } from '../health/endpoint-health'
+import { withMlxEndpoint } from '../mlx/system-endpoint'
 import {
   customMockCatalogForInstance,
   customMockEndpoint,
@@ -53,8 +54,11 @@ export async function getEndpointOverview(): Promise<EndpointOverview> {
   const tokenMap = readTokenMap()
   const runningJobs = countRunningJobs(generations, images)
 
+  // The client reads readiness from this list, so the MLX engine is in it too.
+  const listed = withMlxEndpoint(file.endpoints)
+
   const endpoints = await Promise.all(
-    file.endpoints.map((endpoint) => {
+    listed.map((endpoint) => {
       return toOverview({ endpoint, tokenMap, runningJobs })
     }),
   )

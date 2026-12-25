@@ -8,10 +8,11 @@ import type { PresetIcon } from '../common/icon'
 import { imageResolutionOptions } from '../common/options'
 import type { PresetReferenceLimits } from '../common/reference-limits'
 import type { ImageAspectChoice, ImageOption, ImageParam, ImagePreset } from '../image/types'
-import { CUSTOM_ERROR_RULES } from './errors'
+import { endpointErrorRules } from './errors'
 import { presetIdFor } from './index'
 import {
   customPricing,
+  localOptionsOf,
   mapOutputSizes,
   mapReferenceLabels,
   mergeSizeOverrides,
@@ -125,6 +126,7 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
     aspectRatios: values.aspectRatios,
     defaultAspectRatio: values.defaultAspectRatio,
     outputSizes: sizes.sizes,
+    local: localOptionsOf(caps),
     qualities: null,
     defaultQuality: null,
     backgrounds: null,
@@ -148,7 +150,7 @@ export function mapImageModel(ctx: MappedImageContext): MappedCustomModel {
     refLabel: referenceLabels.refLabel,
     refLabels: referenceLabels.refLabels,
     bindings: [{ provider: 'custom', modelId: model.id, pricing: customPricing(model) }],
-    errors: CUSTOM_ERROR_RULES,
+    errors: endpointErrorRules(endpoint.id),
   }
 
   return { preset, availability, warnings }

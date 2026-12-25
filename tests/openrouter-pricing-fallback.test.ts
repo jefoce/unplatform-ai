@@ -276,6 +276,7 @@ describe('key response null fields', () => {
 
     expect(account).toMatchObject({
       keyLimit: null,
+      keyExpiresAt: null,
       keyLimitRemaining: null,
       usageDaily: null,
       usageMonthly: null,

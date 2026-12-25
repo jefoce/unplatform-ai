@@ -6,6 +6,7 @@ export const TOOL_KINDS = [
   'blur_background',
   'smooth_motion',
   'depth_map',
+  'grade',
   'mask',
 ] as const
 

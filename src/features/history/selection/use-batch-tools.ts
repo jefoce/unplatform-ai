@@ -9,15 +9,16 @@ import { builtinModelName } from '@/core/models/model-names'
 import { DEFAULT_MODEL_ID_BY_ROLE } from '@/core/models/model-types'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { useWorkspaceTab } from '@/features/shared/use-workspace-tab'
 import { useToolRunKindState } from '@/features/tools/tool-run-status'
 import { pickToolSource } from '@/features/tools/tool-sources'
 import { upscaleSourceSize } from '@/features/tools/upscale-action'
 import { useToolSources } from '@/features/tools/use-tool-sources'
-import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/output-items'
+import { type HistoryItem, type ImageGridItem, isImageItem } from '@/lib/feed/history-item'
+import { useAsyncAction } from '@/lib/use-async-action'
 
-import { referencePlan } from './reference-plan'
+import { addReferenceBatch, referenceBatchText } from './reference-plan'
 import { useSelectionStore } from './selection-store'
 import { useReferenceCap } from './use-reference-cap'
 import { useSelectedEditVersions } from './use-selected-edit-versions'
@@ -124,7 +125,7 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
   const cap = useReferenceCap(kind)
   const tab = useWorkspaceTab()
 
-  const imageToolKind = useToolModeStore((state) => {
+  const imageToolKind = useImageToolModeStore((state) => {
     return state.toolKind
   })
 
@@ -167,26 +168,29 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     isAllImages,
   })
 
-  const handleReference = async (): Promise<void> => {
+  const reference = useAsyncAction(async () => {
     if (!canReference) {
       return
     }
 
-    const plan = referencePlan({
-      items,
-      free: cap.free,
+    const batch = await addReferenceBatch(items, (item) => {
+      return addReferenceToActiveBar(item, { isQuiet: true })
+    })
+
+    const text = referenceBatchText({
+      batch,
+      total: items.length,
       max: cap.max,
       modelTitle: cap.title,
     })
 
-    for (const item of plan.targets) {
-      await addReferenceToActiveBar(item, { isQuiet: true })
+    if (!isNil(text)) {
+      toast(text)
     }
 
-    toast(plan.toast)
-
-    closeSelection()
-  }
+    // Items that were not added stay selected, so a retry starts from them.
+    useSelectionStore.getState().setMany(batch.doneIds, false)
+  })
 
   return {
     canReference,
@@ -194,10 +198,10 @@ export function useBatchTools(items: HistoryItem[]): BatchToolsState {
     canUpscale,
     upscaleReason,
     upscaleItems: targets,
-    isRunning: upscaleState.isRunning,
+    isRunning: upscaleState.isRunning || reference.isRunning,
     close: closeSelection,
     onReference: () => {
-      void handleReference()
+      void reference.run()
     },
   }
 }

@@ -5,6 +5,7 @@ import { isNil } from 'lodash-es'
 import { imageMaskRefMax } from '@/core/mask/images'
 import type { MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import { referenceRoom } from '@/features/generator/reference-rules'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { maskRefIdsOf } from '@/features/image-generator/mask-doc'
@@ -51,6 +52,10 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
     return state.presetId
   })
 
+  const videoTab = useGeneratorStore((state) => {
+    return state.tab
+  })
+
   const videoReferences = useGeneratorStore((state) => {
     return state.references
   })
@@ -80,7 +85,12 @@ export function useReferenceCap(kind: MediaKind | null): ReferenceCap {
     }
   }
 
-  const preset = getPreset(videoPresetId)
+  const preset = presetForTab(getPreset(videoPresetId), videoTab)
+
+  // The Edit slot holds one video and takes a new one in its place.
+  if (videoTab === 'edit' && kind === 'video') {
+    return { free: 1, max: 1, title: preset.title, reason: null }
+  }
 
   if (kind === 'unknown') {
     return { free: 0, max: 0, title: preset.title, reason: null }

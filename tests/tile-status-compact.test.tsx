@@ -8,7 +8,7 @@ import { useSelectionStore } from '@/features/history/selection/selection-store'
 import { ZOOM_DEFAULT } from '../src/core/constants'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
 import type { ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { handleNoop, item, Observer } from './helpers/history'
 import { required } from './helpers/required'
 

@@ -19,6 +19,7 @@ interface PatchPageParams {
   page: GenerationListResult
   byId: Map<string, GenerationRecord>
   activeCount: number
+  localActiveCount?: number
   epoch: number
 }
 
@@ -72,7 +73,7 @@ function recordNeedsPatch(params: RecordNeedsPatchParams): boolean {
  * Keeps order, cursors and the polled count.
  */
 export function patchPage(params: PatchPageParams): GenerationListResult {
-  const { page, byId, activeCount, epoch } = params
+  const { page, byId, activeCount, localActiveCount, epoch } = params
 
   const canReplace = (id: string): boolean => {
     return !favoriteChangedSince(id, epoch)
@@ -96,7 +97,9 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
     return !isNil(replacement(item))
   })
 
-  if (!hasMatch && page.activeCount === activeCount) {
+  const isSameCount = page.activeCount === activeCount && page.localActiveCount === localActiveCount
+
+  if (!hasMatch && isSameCount) {
     return page
   }
 
@@ -111,6 +114,7 @@ export function patchPage(params: PatchPageParams): GenerationListResult {
   return {
     ...page,
     activeCount,
+    localActiveCount,
     items,
   }
 }
@@ -119,6 +123,7 @@ export interface PatchPagesParams {
   pages?: GenerationListResult[]
   byId: Map<string, GenerationRecord>
   activeCount: number
+  localActiveCount?: number
   epoch: number
 }
 
@@ -127,7 +132,7 @@ export interface PatchPagesParams {
  * Returns the same array when no page changed, so React skips the grid.
  */
 export function patchPages(params: PatchPagesParams): GenerationListResult[] | undefined {
-  const { pages, byId, activeCount, epoch } = params
+  const { pages, byId, activeCount, localActiveCount, epoch } = params
 
   if (isNil(pages)) {
     return pages
@@ -136,7 +141,7 @@ export function patchPages(params: PatchPagesParams): GenerationListResult[] | u
   let didChange = false
 
   const next = pages.map((page) => {
-    const patched = patchPage({ page, byId, activeCount, epoch })
+    const patched = patchPage({ page, byId, activeCount, localActiveCount, epoch })
 
     if (patched !== page) {
       didChange = true

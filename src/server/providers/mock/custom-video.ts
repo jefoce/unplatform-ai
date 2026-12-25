@@ -192,11 +192,13 @@ async function getAccount(): Promise<ProviderAccount> {
     balance: null,
     keyLimitRemaining: null,
     keyLimit: null,
+    keyExpiresAt: null,
     usageDaily: null,
     usageMonthly: null,
     source: 'mock',
     fetchedAt: new Date().toISOString(),
     isReachable: true,
+    isKeyRefused: false,
     error: null,
   }
 }

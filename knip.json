@@ -6,7 +6,8 @@
     "scripts/models/*.mjs",
     "tests/**/*.test.ts",
     "src/server/tools/**/session-worker.mjs",
-    "src/server/tools/onnx/source-meta-worker.mjs"
+    "src/server/tools/onnx/source-meta-worker.mjs",
+    "src/server/tools/grade/engine/preview-worker.mjs"
   ],
   "project": [
     "src/**/*.{ts,tsx}",

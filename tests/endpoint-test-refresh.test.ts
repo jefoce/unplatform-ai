@@ -58,8 +58,10 @@ const { saveGeneration } = await import('@/server/repos/generations')
 const { clearEndpointModelCache, readEndpointModels } =
   await import('@/server/catalog/endpoint-model-cache')
 
-const { __resetEndpointHealthForTests: resetEndpointHealth, getHealth } =
+const { __resetEndpointHealthForTests: resetEndpointHealth } =
   await import('@/server/health/endpoint-health')
+
+const { getHealth } = await import('@/server/health/health-store')
 
 const {
   __resetEndpointTestsForTests: resetEndpointTests,

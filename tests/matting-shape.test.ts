@@ -6,7 +6,7 @@ import path from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
 
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import { removeBackgroundImage } from '@/server/tools/matting/engine'
 import { contentRect } from '@/server/tools/matting/letterbox'
 import type { MattingExecutor } from '@/server/tools/matting/types'

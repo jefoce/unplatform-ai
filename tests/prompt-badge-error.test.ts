@@ -6,7 +6,8 @@ import type { GeneratorTab } from '@/core/schemas/generation-record'
 import { useClearVideoDraft } from '@/features/generator/prompt/use-clear-video-draft'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import type { GeneratorState } from '@/features/generator/store/store-state'
-import { type ImageGeneratorState, useImageGeneratorStore } from '@/features/image-generator/store'
+import type { ImageGeneratorState } from '@/features/image-generator/image-store-types'
+import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useClearImageDraft } from '@/features/image-generator/use-clear-image-draft'
 import { usePromptBadgeError } from '@/features/shared/use-prompt-badge-error'
 
@@ -103,7 +104,7 @@ describe('usePromptBadgeError after Clear', () => {
   it('keeps the video badge hidden after Clear and Undo, and shows it after manual delete', () => {
     useGeneratorStore.setState({
       tab: 'references',
-      prompts: { frames: '', references: 'a cat', unknown: '' },
+      prompts: { frames: '', references: 'a cat', edit: '', unknown: '' },
       references: ['ref-1'],
     })
 
@@ -119,7 +120,7 @@ describe('usePromptBadgeError after Clear', () => {
     let undo = noopUndo
 
     act(() => {
-      undo = result.current.clear.clear()
+      undo = result.current.clear.clear().undo
     })
 
     expect(result.current.badge.shownError).toBeUndefined()
@@ -151,7 +152,7 @@ describe('usePromptBadgeError after Clear', () => {
     let undo = noopUndo
 
     act(() => {
-      undo = result.current.clear.clear()
+      undo = result.current.clear.clear().undo
     })
 
     expect(result.current.badge.shownError).toBeUndefined()

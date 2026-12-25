@@ -17,8 +17,10 @@ import { toDataUrl } from '../media/to-data-url'
 import { instanceIdOf } from '../providers/custom/record-instance'
 import { getVideoProvider } from '../providers/registry'
 import type { ResolvedMedia, SubmittedJob } from '../providers/types'
-import { ensureRemote, presignFor } from '../remote/remote-inputs'
+import { ensureRemote, presignFor, type RemoteCopy } from '../remote/remote-inputs'
 import { uploadCustomRefs } from './custom-endpoint-media'
+import { markBase64 } from './submit-base64'
+import { canSendInline } from './submit-inline'
 import { throwIfStopped, updateSubmit } from './submit-record'
 import { shouldRetryAsBase64 } from './submit-retry'
 
@@ -38,6 +40,11 @@ interface UploadUrlsParams {
   id: string
   uploads: UploadsById
   transports: Transports
+
+  /**
+   * Converted copies by upload id, sent in place of the originals.
+   */
+  copies?: Dict<RemoteCopy>
   signal?: AbortSignal
 }
 
@@ -60,7 +67,7 @@ interface SendParams {
 
 /** Uploads url inputs two at a time with combined byte progress. */
 export async function uploadUrls(params: UploadUrlsParams): Promise<void> {
-  const { id, uploads, transports, signal } = params
+  const { id, uploads, transports, copies = {}, signal } = params
 
   const targets = Object.values(uploads).filter((upload) => {
     return transports[upload.id] === 'url'
@@ -105,6 +112,7 @@ export async function uploadUrls(params: UploadUrlsParams): Promise<void> {
       group.map(async (upload) => {
         const saved = await ensureRemote({
           upload,
+          copy: copies[upload.id],
           signal,
           onProgress: (sent, fileTotal) => {
             sentBy.set(upload.id, Math.min(sent, fileTotal))
@@ -112,7 +120,7 @@ export async function uploadUrls(params: UploadUrlsParams): Promise<void> {
           },
         })
 
-        uploads[saved.id] = saved
+        uploads[saved.id] = { ...saved, mime: copies[upload.id]?.mime ?? saved.mime }
         sentBy.set(upload.id, upload.sizeBytes)
         report()
       }),
@@ -257,7 +265,13 @@ export async function send(params: SendParams): Promise<SubmittedJob> {
     const hasUrlInputs = Object.values(transports).includes('url')
     const hasUploadInputs = Object.values(transports).includes('upload')
 
-    if (hasUploadInputs || !shouldRetryAsBase64({ error, hasUrlInputs, fitsBase64: true })) {
+    const canRetry = canSendInline({ uploads, preset, input: record.input })
+
+    if (
+      hasUploadInputs ||
+      !canRetry ||
+      !shouldRetryAsBase64({ error, hasUrlInputs, fitsBase64: true })
+    ) {
       throw error
     }
 
@@ -291,19 +305,5 @@ async function saveProgress(id: string, progress: number): Promise<void> {
     }
 
     return { ...record, submit: { ...record.submit, progress } }
-  })
-}
-
-async function markBase64(id: string): Promise<void> {
-  await updateSubmit(id, (record) => {
-    const transport = { transport: 'base64' as const }
-
-    const inputsSnapshot = Object.fromEntries(
-      Object.entries(record.inputsSnapshot).map(([key, item]) => {
-        return [key, { ...item, ...transport }]
-      }),
-    )
-
-    return { ...record, inputsSnapshot }
   })
 }

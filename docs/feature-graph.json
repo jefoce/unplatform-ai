@@ -17,6 +17,7 @@
         "viewers",
         "preview",
         "player",
+        "scene",
         "shared",
         "tools"
       ]
@@ -34,8 +35,12 @@
       "mayImport": ["generator", "media-picker", "preview", "shared", "tools"]
     },
     {
+      "from": ["features/scene"],
+      "mayImport": ["generator", "image-generator", "media-picker", "player", "shared", "tools"]
+    },
+    {
       "from": ["features/workspace"],
-      "mayImport": ["generator", "history", "settings", "shared", "tools"]
+      "mayImport": ["generator", "history", "scene", "settings", "shared", "tools"]
     },
     {
       "from": ["features/viewers"],
@@ -64,6 +69,10 @@
     {
       "from": ["features/player"],
       "mayImport": []
+    },
+    {
+      "from": ["features/editor"],
+      "mayImport": ["generator", "media-picker", "models", "shared", "tools"]
     },
     {
       "from": ["features/updates"],

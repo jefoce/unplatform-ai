@@ -10,10 +10,10 @@ import { IMAGE_PROMPT_PLACEHOLDER, PromptField } from '@/features/generator/prom
 import { PromptOverlay } from '@/features/generator/prompt/PromptOverlay'
 import { ClearDraftButton } from '@/features/shared/ClearDraftButton'
 import type { ErrorIndicatorMessage } from '@/features/shared/ErrorIndicatorRow'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import type { QuotePriceValues } from '@/ui/Price'
 
 import { imagePickerModels } from './image-picker-models'
+import { useImageToolModeStore } from './image-tool-mode-store'
 import { ImageCountStepper } from './ImageCountStepper'
 import { ImagePromptAddButtons } from './ImagePromptAddButtons'
 import { LiquidGenerate } from './LiquidGenerate'
@@ -72,7 +72,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
     return state.setPrompt
   })
 
-  const enterTool = useToolModeStore((state) => {
+  const enterTool = useImageToolModeStore((state) => {
     return state.enter
   })
 
@@ -88,7 +88,7 @@ export function ImagePromptControls(props: ImagePromptControlsProps) {
       <LiquidGenerate />
       <div
         data-image-prompt-input
-        className="relative concentric glass-control px-3 py-1 [--concentric-min:0px] [--glass-control-rim:0_0_transparent] [--inset:1rem]"
+        className="relative concentric rounded-br-none glass-control px-3 py-1 [--concentric-min:0px] [--glass-control-rim:0_0_transparent] [--inset:1rem]"
         data-landmark="prompt-input"
       >
         <PromptField

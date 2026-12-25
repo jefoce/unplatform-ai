@@ -9,6 +9,7 @@ import { errorResponse, jsonError, jsonResponse, parseKinds } from '@/server/htt
 import { STORAGE_TMP_DIR } from '@/server/paths'
 import { listUploads } from '@/server/repos/uploads'
 import { assertLocalRequest } from '@/server/request-guard'
+import { lightUploads } from '@/server/services/light-records'
 import { createStagedUpload } from '@/server/services/upload-staged'
 
 export const dynamic = 'force-dynamic'
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
 
     const items = await listUploads({ kinds: parseKinds(query.get('kind')), ids })
 
-    return jsonResponse(items)
+    return jsonResponse(lightUploads(items))
   } catch (error) {
     return errorResponse(error)
   }

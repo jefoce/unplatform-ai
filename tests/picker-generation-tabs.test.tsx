@@ -6,7 +6,6 @@ import { GenerationTile } from '@/features/media-picker/picker/GenerationTile'
 import { pickerTabList } from '@/features/media-picker/picker/picker-tab-list'
 import { PickerTabs } from '@/features/media-picker/picker/PickerTabs'
 import {
-  outputKey,
   type PickerOutputMode,
   type PickerRequest,
   useMediaPickerStore,
@@ -56,7 +55,7 @@ class Observer {
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', Observer)
 
-  useMediaPickerStore.setState({ outputUploads: {} })
+  useMediaPickerStore.setState({ versionIds: {} })
 })
 
 afterEach(() => {
@@ -201,22 +200,28 @@ describe('GenerationTile', () => {
     })
   })
 
-  it('rings a selected generation tile', () => {
-    const candidate = {
-      recordId: 'record-1',
-      outputId: 'output-1',
-      recordKind: 'image' as const,
-      favorite: true,
+  it('rings a selected generation tile and keeps it clickable at the limit', () => {
+    const output: PickerOutputMode = {
+      selection: {
+        useIds: () => {
+          return ['upload-1']
+        },
+        attachedId: () => {
+          return 'upload-1'
+        },
+      },
+      canAdd: () => {
+        return 'Reference limit reached'
+      },
     }
 
-    useMediaPickerStore.setState({ outputUploads: { [outputKey(candidate)]: 'upload-1' } })
-
-    render(<GenerationTile item={ITEM} modeKind="toggle" output={{}} />)
+    render(<GenerationTile item={ITEM} modeKind="toggle" output={output} />)
 
     const tile = screen.getByRole('button', { name: /Use Fixture generation/ })
 
     expect(tile.parentElement?.className).toContain('ring-2')
     expect(tile.getAttribute('aria-pressed')).toBe('true')
+    expect(tile).toHaveProperty('disabled', false)
   })
 
   it('disables the tile with the caller canAdd reason', () => {

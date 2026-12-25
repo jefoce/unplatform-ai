@@ -10,12 +10,21 @@ import { VIDEO_FRAME_WINDOW } from '@/core/constants'
 import { assertFfmpeg, FfmpegError, trackFfmpeg } from '../../media/ffmpeg'
 import { ENGINE_THREAD_CAP } from '../onnx/execution-providers.mjs'
 import { lowerProcessPriority, niceSpawnPlan } from '../onnx/process-priority'
+import { decodeColorArgs, type VideoColor } from './color'
+import { type FramePart, paceArgs } from './frame-pace'
 import { rawEncoderArgs, type RawEncoderParams } from './raw-encoder-args'
 
 export interface RawFramesParams {
   sourcePath: string
   width: number
   height: number
+  color: VideoColor
+
+  /** Even rate for the frames. Without it every frame comes as it is, whatever its time. */
+  fps?: number
+
+  /** A part of the clip at a rate of its own. */
+  part?: FramePart
   signal: AbortSignal
 }
 
@@ -73,26 +82,35 @@ function windowFrame(params: WindowFrameParams): Buffer {
   return frame
 }
 
+function seekArgs(part: FramePart | undefined): string[] {
+  if (isNil(part) || part.fromSec <= 0) {
+    return []
+  }
+
+  return ['-ss', String(part.fromSec)]
+}
+
 /**
  * Decodes the source into rgb24 frames of one fixed size.
  * The caller gets whole frames, never partial reads.
  */
 export async function* readRawFrames(params: RawFramesParams): AsyncGenerator<Buffer> {
-  const { sourcePath, width, height, signal } = params
+  const { sourcePath, width, height, color, part, signal } = params
   const frameBytes = width * height * 3
 
   const child = spawnRawFfmpeg(
     [
       '-threads',
       String(ENGINE_THREAD_CAP),
+      ...seekArgs(part),
       '-i',
       sourcePath,
+      ...decodeColorArgs(color),
       '-f',
       'rawvideo',
       '-pix_fmt',
       'rgb24',
-      '-fps_mode',
-      'passthrough',
+      ...paceArgs(params),
       'pipe:1',
     ],
     signal,

@@ -40,8 +40,29 @@ interface FacetSource {
   subscribe: (listener: (change: JsonDirChange) => void) => () => void
 }
 
+/**
+ * An edit of another video has no card, so it never adds a filter option.
+ */
+async function listCardGenerations(): Promise<GenerationRecord[]> {
+  const records = await listGenerations()
+
+  return records.filter((record) => {
+    return isNil(record.attachedTo)
+  })
+}
+
+async function getVisibleGeneration(id: string): Promise<GenerationRecord | null> {
+  const record = await getGeneration(id)
+
+  if (isNil(record) || !isNil(record.attachedTo)) {
+    return null
+  }
+
+  return record
+}
+
 const SOURCES: Record<HistoryFacetKind, FacetSource> = {
-  video: { list: listGenerations, get: getGeneration, subscribe: onGenerationChange },
+  video: { list: listCardGenerations, get: getVisibleGeneration, subscribe: onGenerationChange },
   image: { list: listImages, get: getImage, subscribe: onImageChange },
 }
 

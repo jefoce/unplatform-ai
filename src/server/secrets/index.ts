@@ -14,7 +14,11 @@ import {
   secretsReadyForWrite as secretsReadyForWriteImpl,
   type SecretsReadyParams,
 } from './load'
-import { getSecret as readSecret, setSecrets as saveSecrets } from './save'
+import {
+  getSecret as readSecret,
+  secretsSettled as savesSettled,
+  setSecrets as saveSecrets,
+} from './save'
 import { buildSecretStatus, resetForInjectedBackend, resetSecretsFields, state } from './state'
 import {
   switchSecretStorage as switchStorageImpl,
@@ -87,9 +91,20 @@ export function getSecret(name: SecretName): string | null {
 
 /**
  * Applies changes at once (null removes). Env keys are read-only.
+ * `isWanted` is asked right before the first write. A no throws, and nothing is written.
  */
-export function setSecrets(changes: Partial<Record<SecretName, string | null>>): Promise<void> {
-  return saveSecrets(changes)
+export function setSecrets(
+  changes: Partial<Record<SecretName, string | null>>,
+  isWanted?: () => boolean,
+): Promise<void> {
+  return saveSecrets(changes, isWanted)
+}
+
+/**
+ * Resolves once every save that was already running or waiting is through.
+ */
+export function secretsSettled(): Promise<void> {
+  return savesSettled()
 }
 
 /**

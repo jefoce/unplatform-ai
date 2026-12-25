@@ -55,5 +55,9 @@ export function missingInputText(params: MissingInputParams): string | null {
     return missingFrameText('End frame')
   }
 
+  if (isNonEmptyString(input.frames.audio) && isGone(uploads, input.frames.audio)) {
+    return missingFrameText('Audio track')
+  }
+
   return null
 }

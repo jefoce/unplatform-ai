@@ -1,40 +1,20 @@
-/* eslint-disable max-lines -- one health store owns probe, status and failure writes */
 import 'server-only'
 
-import { setTimeout as delay } from 'node:timers/promises'
-
-import { isEmpty, isNil } from 'lodash-es'
+import { isNil } from 'lodash-es'
 
 import { CATALOG_CHECKING_REASON, CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
-import {
-  CUSTOM_CHECK_TIMEOUT_MS,
-  ENDPOINT_FAILURE_THRESHOLD,
-  ENDPOINT_HEALTH_MAX_AGE_MS,
-  ENDPOINT_JOB_FAILURE_THRESHOLD,
-} from '@/core/constants'
-import {
-  type EndpointHealthState,
-  type EndpointHealthStatus,
-  isOfflineHealthStatus,
-} from '@/core/endpoints'
+import { ENDPOINT_FAILURE_THRESHOLD, ENDPOINT_JOB_FAILURE_THRESHOLD } from '@/core/constants'
+import { type EndpointHealthStatus, isOfflineHealthStatus } from '@/core/endpoints'
+import { endpointText } from '@/core/mlx/mlx-text'
 import { CUSTOM_FORBIDDEN_MESSAGE, CUSTOM_TOKEN_MESSAGE } from '@/core/providers/custom-messages'
-import type { TestResult } from '@/core/types'
 
-import { isCustomEndpointMockMode } from '../config/mock-mode'
-import { globalState } from '../global-state'
-import {
-  endpointQueueKey,
-  getEndpoint,
-  getEndpointsSync,
-} from '../providers/custom/endpoint-source'
 import { healthStateOf, networkError } from '../providers/custom/errors'
-import { runHealthProbe } from '../providers/custom/health'
 import {
   type CustomHealthOutcome,
   registerCustomHealthListener,
 } from '../providers/custom/health-events'
-import { customMockCatalogForInstance } from '../providers/mock/custom-mock'
 import { ProviderError } from '../providers/provider-error'
+import { nextCapacity } from './endpoint-capacity'
 import {
   errorMessageOf,
   isTimeoutFailure,
@@ -44,13 +24,7 @@ import {
   logOnline,
   shortHealthText,
 } from './endpoint-health-report'
-import { noteEndpointInstance } from './endpoint-instance'
-
-interface HealthEntry extends EndpointHealthState {
-  maxRunning: number | null
-  verified: boolean
-  featureWarnings: readonly string[]
-}
+import { now, store } from './health-store'
 
 export interface RecordHealthOkParams {
   maxRunning?: number | null
@@ -94,23 +68,8 @@ interface WriteFailureEntryParams {
   status: EndpointHealthStatus
   message: string
   kind: string
-  maxRunning: number | null
   isVerified: boolean
   previousState: EndpointHealthStatus | undefined
-}
-
-interface EndpointHealthStore {
-  entries: Map<string, HealthEntry>
-  failures: Map<string, number>
-  isListening: boolean
-}
-
-const store = globalState<EndpointHealthStore>('endpointHealth', () => {
-  return { entries: new Map(), failures: new Map(), isListening: false }
-})
-
-function now(): string {
-  return new Date().toISOString()
 }
 
 function recordHealthOutcome(endpointId: string, outcome: CustomHealthOutcome): void {
@@ -152,7 +111,7 @@ export function recordHealthOk(endpointId: string, params: RecordHealthOkParams 
     state: 'ok',
     checkedAt: now(),
     message: null,
-    maxRunning: maxRunning ?? previous?.maxRunning ?? null,
+    ...nextCapacity(previous, maxRunning),
     verified: true,
     featureWarnings: featureWarnings ?? previous?.featureWarnings ?? [],
   })
@@ -197,7 +156,7 @@ function isOffline(endpointId: string): boolean {
 }
 
 function writeFailureEntry(params: WriteFailureEntryParams): void {
-  const { endpointId, status, message, kind, maxRunning, isVerified, previousState } = params
+  const { endpointId, status, message, kind, isVerified, previousState } = params
   const entryMessage = message === '' ? null : message
   const previous = store.entries.get(endpointId)
 
@@ -205,7 +164,7 @@ function writeFailureEntry(params: WriteFailureEntryParams): void {
     state: status,
     checkedAt: now(),
     message: entryMessage,
-    maxRunning,
+    ...nextCapacity(previous, null),
     verified: isVerified,
     featureWarnings: previous?.featureWarnings ?? [],
   })
@@ -226,7 +185,6 @@ function applyFailure(params: HealthFailureParams): boolean {
       status,
       message,
       kind,
-      maxRunning: previous?.maxRunning ?? null,
       isVerified: false,
       previousState: previous?.state,
     })
@@ -249,7 +207,6 @@ function applyFailure(params: HealthFailureParams): boolean {
     status,
     message,
     kind,
-    maxRunning: previous.maxRunning,
     isVerified: true,
     previousState: previous.state,
   })
@@ -296,7 +253,7 @@ export function setEndpointHealth(params: SetEndpointHealthParams): void {
     state: status,
     checkedAt: now(),
     message,
-    maxRunning: maxRunning ?? previous?.maxRunning ?? null,
+    ...nextCapacity(previous, maxRunning),
     verified: isVerified,
     featureWarnings: previous?.featureWarnings ?? [],
   })
@@ -340,152 +297,18 @@ export function endpointBlockReason(endpointId: string): string | null {
   }
 
   if (phase === 'checking') {
-    return CATALOG_CHECKING_REASON
+    return endpointText(endpointId, CATALOG_CHECKING_REASON)
   }
 
   if (phase === 'unauthorized') {
-    return CUSTOM_TOKEN_MESSAGE
+    return endpointText(endpointId, CUSTOM_TOKEN_MESSAGE)
   }
 
   if (phase === 'forbidden') {
-    return CUSTOM_FORBIDDEN_MESSAGE
+    return endpointText(endpointId, CUSTOM_FORBIDDEN_MESSAGE)
   }
 
-  return CATALOG_UNREACHABLE_REASON
-}
-
-/**
- * True only for an ok state inside the health max age.
- */
-function hasFreshOkHealth(endpointId: string): boolean {
-  const health = getHealth(endpointId)
-
-  if (isNil(health)) {
-    return false
-  }
-
-  return health.state === 'ok' && isHealthFresh(health)
-}
-
-/**
- * Waits up to `timeoutMs` only while the boot probe has no result yet.
- * A stale or offline state is reprobed once before the answer.
- */
-export async function awaitEndpointUsable(
-  endpointId: string,
-  timeoutMs: number = CUSTOM_CHECK_TIMEOUT_MS,
-): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-
-  while (endpointPhase(endpointId) === 'checking' && Date.now() < deadline) {
-    await delay(100)
-  }
-
-  if (hasFreshOkHealth(endpointId)) {
-    return true
-  }
-
-  if (endpointPhase(endpointId) === 'checking') {
-    return false
-  }
-
-  await checkEndpoint(endpointId)
-
-  return isEndpointUsable(endpointId)
-}
-
-/** Probes every enabled endpoint once, in parallel. */
-export async function probeEnabledEndpoints(): Promise<void> {
-  registerEndpointHealthListener()
-
-  const endpoints = getEndpointsSync().filter((endpoint) => {
-    return endpoint.enabled
-  })
-
-  if (isCustomEndpointMockMode()) {
-    for (const endpoint of endpoints) {
-      if (customMockCatalogForInstance(endpoint.id).isReachable) {
-        recordHealthOk(endpoint.id)
-      } else {
-        recordHealthFailure({
-          endpointId: endpoint.id,
-          status: 'unreachable',
-          message: CATALOG_UNREACHABLE_REASON,
-        })
-      }
-    }
-
-    return
-  }
-
-  await Promise.all(
-    endpoints.map((endpoint) => {
-      return checkEndpoint(endpoint.id)
-    }),
-  )
-}
-
-export function getHealth(endpointId: string): EndpointHealthState | null {
-  const entry = store.entries.get(endpointId)
-
-  if (isNil(entry)) {
-    return null
-  }
-
-  return { state: entry.state, checkedAt: entry.checkedAt, message: entry.message }
-}
-
-export function isHealthFresh(entry: EndpointHealthState): boolean {
-  const checkedAt = Date.parse(entry.checkedAt)
-
-  if (!Number.isFinite(checkedAt)) {
-    return false
-  }
-
-  return Date.now() - checkedAt <= ENDPOINT_HEALTH_MAX_AGE_MS
-}
-
-/** Smallest fresh cap across endpoints that report the same pack instance. */
-export function getMaxRunning(instanceKey: string): number {
-  const endpoints = getEndpointsSync().filter((endpoint) => {
-    return endpointQueueKey(endpoint) === instanceKey
-  })
-
-  const values: number[] = []
-
-  for (const endpoint of endpoints) {
-    const value = store.entries.get(endpoint.id)?.maxRunning
-
-    if (!isNil(value)) {
-      values.push(value)
-    }
-  }
-
-  if (isEmpty(values)) {
-    return 1
-  }
-
-  return Math.min(...values)
-}
-
-/** Fresh protocol check for Settings and the Generate gate. */
-export async function checkEndpoint(endpointId: string): Promise<TestResult> {
-  registerEndpointHealthListener()
-  const endpoint = await getEndpoint(endpointId)
-
-  if (isNil(endpoint)) {
-    return { ok: false, error: 'Endpoint removed' }
-  }
-
-  const probe = await runHealthProbe(endpoint)
-
-  if (!probe.ok) {
-    return { ok: false, error: probe.error.storedMessage }
-  }
-
-  await noteEndpointInstance({ endpointId, instanceId: probe.health.instance_id })
-
-  return { ok: true, label: `${probe.health.server} ${probe.health.server_version}` }
+  return endpointText(endpointId, CATALOG_UNREACHABLE_REASON)
 }
 
 export function __resetEndpointHealthForTests(): void {

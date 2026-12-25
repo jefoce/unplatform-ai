@@ -7,7 +7,7 @@ import { setFavorite } from '@/lib/api/generations'
 import { setOutputFavorite } from '@/lib/api/images'
 import { refreshImages } from '@/lib/image-feed-refresh'
 
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { handleNoop, Observer, record } from './helpers/history'
 import { imageItemsOf } from './helpers/image-history'
 import { required } from './helpers/required'

@@ -1,17 +1,27 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import { createElement, useSyncExternalStore } from 'react'
+import { Clapperboard } from 'lucide-react'
 
 import { isOneOf } from '@/core/guards'
 import { STORAGE_KEYS } from '@/lib/storage-keys'
 import type { SegmentedOption } from '@/ui/segmented-control'
 
-export const WORKSPACE_TABS = ['video', 'image'] as const
+export const WORKSPACE_TABS = ['video', 'image', '3d', 'timeline'] as const
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number]
 
 export const WORKSPACE_TAB_OPTIONS: SegmentedOption<WorkspaceTab>[] = [
   { value: 'video', label: 'Video', dataDemo: 'video' },
   { value: 'image', label: 'Image', dataDemo: 'image' },
+  { value: '3d', label: '3D', dataDemo: '3d' },
+  {
+    value: 'timeline',
+    label: 'Timeline',
+    icon: createElement(Clapperboard, { size: 15, 'aria-hidden': true }),
+    dataDemo: 'timeline',
+    hasDivider: true,
+    isIconOnly: true,
+  },
 ]
 
 const TAB_EVENT = STORAGE_KEYS.workspaceTab

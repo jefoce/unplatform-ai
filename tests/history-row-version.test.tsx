@@ -7,7 +7,7 @@ import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 import { HistoryRow } from '../src/features/history/list/HistoryRow'
 import { useHistoryVersionStore } from '../src/features/shared/history-version-store'
 import { getEditStack } from '../src/lib/api/edits'
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 import { handleNoop, record, releaseAllSlots } from './helpers/history'
 
 vi.mock('../src/lib/api/edits')

@@ -1,6 +1,6 @@
 import 'server-only'
 
-import type { PixelBuffer } from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 
 import { isDemoMode } from '../../config/mock-mode'
 import sharp, { sharpQueue } from '../../media/sharp'

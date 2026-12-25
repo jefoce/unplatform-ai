@@ -23,6 +23,7 @@ import { editRecordDir, editVersionFileName, editVersionRef } from '../fs/edit-f
 import { copyAtomic } from '../fs/export-files'
 import { resolveMediaRef } from '../fs/media-ref'
 import { saveEditStack } from '../repos/edit-stacks'
+import { saveVersionGrade } from '../repos/grades'
 import type { SourceImage } from '../tools/source'
 import type { SourceVideo } from '../tools/video/source'
 
@@ -161,6 +162,8 @@ export async function versionPair(
     label: result.label,
     sourcePath: versions.resultPath,
   })
+
+  await saveVersionGrade(v2.id, record.grade)
 
   return [v1, v2]
 }

@@ -32,6 +32,15 @@ const SIZES = {
   },
 } as const
 
+const EDIT_SIZES = [
+  { width: 1280, height: 720 },
+  { width: 720, height: 1280 },
+  { width: 720, height: 720 },
+  { width: 960, height: 720 },
+  { width: 720, height: 960 },
+  { width: 1680, height: 720 },
+] as const
+
 export const MUSE_VIDEO_2: VideoPreset = {
   ...META_VIDEO_FAMILY,
   id: 'muse-video-2',
@@ -44,6 +53,22 @@ export const MUSE_VIDEO_2: VideoPreset = {
   defaultResolution: '720p',
   refLabel: '{Kind} {n}',
   outputSizes: SIZES,
+  // Input clips total 30 s at most, at exactly 24 fps in one of the six sizes above:
+  // https://openrouter.ai/docs/guides/overview/multimodal/video-generation (read 2026-12-23).
+  // The 4 s minimum is Runway's: https://docs.dev.runwayml.com/assets/inputs (read 2026-12-23).
+  edit: {
+    task: 'edit',
+    isChecked: false,
+    clip: { minSec: 4, maxSec: 30, maxBytes: 100 * 1024 * 1024, minSidePx: 240 },
+    format: { fps: 24, isExactFps: true, sizes: EDIT_SIZES, maxSize: null },
+    inlineMaxBytes: null,
+    images: 0,
+    hasResolution: false,
+    hasSeed: false,
+    sendsDuration: false,
+    billsInput: true,
+    billsWholeSeconds: false,
+  },
   bindings: [
     {
       provider: 'openrouter',

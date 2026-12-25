@@ -3,6 +3,7 @@ import 'server-only'
 import { isEmpty, isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { localRunCount } from '@/core/active-runs'
 import { ImageListQuerySchema } from '@/core/api/image'
 import {
   HISTORY_MAX_PAGE_SIZE,
@@ -10,21 +11,26 @@ import {
   IMAGE_MAX_ACTIVE,
   MAX_IDS,
 } from '@/core/constants'
-import { countActive, paginate, sortRecords } from '@/core/feed/history-filters'
+import { paginate, sortRecords } from '@/core/feed/history-filters'
 import { type GenerationRecord, GENERATOR_TABS } from '@/core/schemas/generation-record'
 import { type ImageRecord, isImageActive } from '@/core/schemas/image-record'
+import { canStopLocalImage } from '@/core/submit-state'
 import {
   AUDIO_FILTERS,
   HISTORY_MODES,
   type HistoryFilters,
+  isGenerationActiveStatus,
   ORIGIN_FILTERS,
   STATUS_FILTERS,
 } from '@/core/types'
+import { isOpenEditRun } from '@/core/video-edit/edit-runs'
 
 import { jsonError, jsonResponse, zodError } from '../http'
-import { generationWriteCount, listGenerations } from '../repos/generations'
+import { customImageProgressOf } from '../providers/custom/image-jobs'
+import { generationWriteCount, listGenerations, listVisibleGenerations } from '../repos/generations'
 import { listImages, listVisibleImages } from '../repos/images'
 import { sortedHistory } from './history-sort-cache'
+import { lightRecords } from './light-records'
 
 const GenerationQuerySchema = z.object({
   cursor: z.string().min(1).optional(),
@@ -41,6 +47,7 @@ const GenerationQuerySchema = z.object({
   q: z.string().optional(),
   model: z.string().optional(),
   ids: z.string().optional(),
+  attached: z.enum(['1', 'true']).optional(),
 })
 
 function isFavorite(record: ImageRecord): boolean {
@@ -76,16 +83,53 @@ function tooManyIds(ids: readonly string[]): Response | null {
   return jsonError({ status: 400, error: `Too many ids (max ${MAX_IDS})` })
 }
 
-async function imageActiveResponse(activeCount: number): Promise<Response> {
+/** A remote image job reports no progress. A run on this Mac has a place in the queue, then a percent. */
+function withRunProgress(record: ImageRecord): ImageRecord {
+  if (!canStopLocalImage(record)) {
+    return record
+  }
+
+  const progress = customImageProgressOf(record.id)
+
+  if (isNil(progress)) {
+    return record
+  }
+
+  const { percent, queueAhead } = progress
+
+  if (isNil(queueAhead)) {
+    return { ...record, runPercent: percent }
+  }
+
+  return { ...record, queueAhead }
+}
+
+interface ActiveCounts {
+  activeCount: number
+  localActiveCount: number
+}
+
+function activeCounts(records: readonly GenerationRecord[]): ActiveCounts {
+  const active = records.filter((record) => {
+    return isGenerationActiveStatus(record.status)
+  })
+
+  return { activeCount: active.length, localActiveCount: localRunCount(active) }
+}
+
+async function imageActiveResponse(counts: ActiveCounts): Promise<Response> {
   // Attached runs still need a poll target while they finish, even though
   // they never become cards.
   const all = await listImages()
-  const items = sortRecords(all.filter(isImageActive)).slice(0, IMAGE_MAX_ACTIVE)
 
-  return jsonResponse({ items, nextCursor: null, activeCount })
+  const items = sortRecords(all.filter(isImageActive))
+    .slice(0, IMAGE_MAX_ACTIVE)
+    .map(withRunProgress)
+
+  return jsonResponse({ items: lightRecords(items), nextCursor: null, ...counts })
 }
 
-async function imageIdsResponse(ids: readonly string[], activeCount: number): Promise<Response> {
+async function imageIdsResponse(ids: readonly string[], counts: ActiveCounts): Promise<Response> {
   // Polling looks records up by id, attached ones included, so their
   // progress can reach the source card.
   const all = await listImages()
@@ -96,7 +140,9 @@ async function imageIdsResponse(ids: readonly string[], activeCount: number): Pr
     }),
   )
 
-  return jsonResponse({ items: found, nextCursor: null, activeCount })
+  const items = lightRecords(found.map(withRunProgress))
+
+  return jsonResponse({ items, nextCursor: null, ...counts })
 }
 
 export async function listImageHistory(request: Request): Promise<Response> {
@@ -110,7 +156,13 @@ export async function listImageHistory(request: Request): Promise<Response> {
 
   const records = await listVisibleImages()
   const ids = idsOf(query.data.ids)
-  const activeCount = records.filter(isImageActive).length
+  const active = records.filter(isImageActive)
+
+  const counts: ActiveCounts = {
+    activeCount: active.length,
+    localActiveCount: localRunCount(active),
+  }
+
   const capError = tooManyIds(ids)
 
   if (!isNil(capError)) {
@@ -118,11 +170,11 @@ export async function listImageHistory(request: Request): Promise<Response> {
   }
 
   if (!isNil(query.data.active)) {
-    return imageActiveResponse(activeCount)
+    return imageActiveResponse(counts)
   }
 
   if (!isEmpty(ids)) {
-    return imageIdsResponse(ids, activeCount)
+    return imageIdsResponse(ids, counts)
   }
 
   const filtered = records.filter((record) => {
@@ -143,18 +195,20 @@ export async function listImageHistory(request: Request): Promise<Response> {
     limit: query.data.limit,
   })
 
-  return jsonResponse({ ...page, activeCount })
+  const items = lightRecords(page.items.map(withRunProgress))
+
+  return jsonResponse({ ...page, items, ...counts })
 }
 
 interface GenerationHistoryParams {
   records: GenerationRecord[]
   revision: number
   query: z.infer<typeof GenerationQuerySchema>
-  activeCount: number
+  counts: ActiveCounts
 }
 
 async function generationPageResponse(params: GenerationHistoryParams): Promise<Response> {
-  const { records, revision, query, activeCount } = params
+  const { records, revision, query, counts } = params
   const hasFavorite = !isNil(query.favorite)
   const hasFavoriteValue = hasFavorite ? true : undefined
   let isEdited: true | undefined
@@ -186,10 +240,21 @@ async function generationPageResponse(params: GenerationHistoryParams): Promise<
   })
 
   return jsonResponse({
-    items: page.items,
+    items: lightRecords(page.items),
     nextCursor: page.nextCursor,
-    activeCount,
+    ...counts,
     isStale: page.isStale,
+  })
+}
+
+/**
+ * Edits still running into another video, and failed ones nobody dismissed.
+ */
+function attachedRunsResponse(records: GenerationRecord[]): Response {
+  return jsonResponse({
+    items: sortRecords(records.filter(isOpenEditRun)),
+    nextCursor: null,
+    ...activeCounts(records),
   })
 }
 
@@ -211,24 +276,30 @@ export async function listGenerationHistory(request: Request): Promise<Response>
     return capError
   }
 
+  if (!isNil(query.data.attached)) {
+    return attachedRunsResponse(records)
+  }
+
   if (!isEmpty(ids)) {
     const wanted = new Set(ids)
 
     return jsonResponse({
-      items: sortRecords(
-        records.filter((record) => {
-          return wanted.has(record.id)
-        }),
+      items: lightRecords(
+        sortRecords(
+          records.filter((record) => {
+            return wanted.has(record.id)
+          }),
+        ),
       ),
       nextCursor: null,
-      activeCount: countActive(records),
+      ...activeCounts(records),
     })
   }
 
   return generationPageResponse({
-    records,
+    records: await listVisibleGenerations(),
     revision,
     query: query.data,
-    activeCount: countActive(records),
+    counts: activeCounts(records),
   })
 }

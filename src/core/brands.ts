@@ -3,13 +3,22 @@ import { isNil } from 'lodash-es'
 import { isCustomPresetId } from './presets/custom'
 
 export const BRAND_KEYS = [
+  'alibaba',
+  'antgroup',
+  'baidu',
   'bfl',
+  'briaai',
   'bytedance',
+  'comfyui',
   'google',
+  'ideogram',
+  'krea',
+  'lightricks',
   'meta',
   'minimax',
   'openai',
   'qwen',
+  'sensenova',
 ] as const
 
 export type BrandKey = (typeof BRAND_KEYS)[number]
@@ -27,6 +36,15 @@ const BRANDS: Record<BrandKey, Brand> = {
   qwen: { key: 'qwen', label: 'Alibaba Qwen' },
   minimax: { key: 'minimax', label: 'MiniMax' },
   meta: { key: 'meta', label: 'Meta' },
+  alibaba: { key: 'alibaba', label: 'Alibaba' },
+  antgroup: { key: 'antgroup', label: 'Ant Group' },
+  baidu: { key: 'baidu', label: 'Baidu' },
+  briaai: { key: 'briaai', label: 'Bria' },
+  comfyui: { key: 'comfyui', label: 'ComfyUI' },
+  ideogram: { key: 'ideogram', label: 'Ideogram' },
+  krea: { key: 'krea', label: 'Krea' },
+  lightricks: { key: 'lightricks', label: 'Lightricks' },
+  sensenova: { key: 'sensenova', label: 'SenseNova' },
 }
 
 const FAMILY_BRANDS: Record<string, BrandKey> = {

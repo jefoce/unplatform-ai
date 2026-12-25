@@ -36,11 +36,13 @@ Updates run in the Rust shell. It reads `latest.json` from the GitHub release ov
 | `src/core/feed`                                                                      | Sorting, filtering, pagination and layout shared by the history and picker feeds.                                                                                                                                                               |
 | `src/core/api`                                                                       | Request and response schemas shared by the image routes and the client.                                                                                                                                                                         |
 | `src/core/protocol`                                                                  | upai/1 wire schemas, error codes and job shapes, shared by client and server.                                                                                                                                                                   |
+| `src/core/comfy-convert`                                                             | Turns a saved ComfyUI workflow into a copy with UPAI nodes. No screen uses it yet. |
 | `src/core/utility-types.ts`                                                          | Shared utility types `Dict` and `HasId`.                                                                                                                                                                                                        |
 | `src/core/edits`                                                                     | Edit stacks, full outputs, parent and version-tree helpers.                                                                                                                                                                                     |
 | `src/core/mask`                                                                      | Mask areas, frames, guide text, images, prompts, regions and transport.                                                                                                                                                                         |
 | `src/core/models`                                                                    | Builtin model manifest and model constants, names, schemas and types.                                                                                                                                                                           |
 | `src/core/engines`                                                                   | Engine pack manifest and device probe types shared by the settings UI and the server.                                                                                                                                                           |
+| `src/core/mlx` | MLX models, sizes, settings, add-ons, bundles and the pinned engine release. |
 | `src/core/settings`                                                                  | Engine device settings.                                                                                                                                                                                                                         |
 | `src/core/tools`                                                                     | Tool catalog, option specs, activity rules and pipeline helpers; subfolders `mask`, `matting`, `tiling` and `upscale`.                                                                                                                          |
 | `src/core/validation`                                                                | Video, image, mask, media and reference validation rules and submit errors.                                                                                                                                                                     |
@@ -50,9 +52,10 @@ Updates run in the Rust shell. It reads `latest.json` from the GitHub release ov
 | `src/server/jobs`                                                                    | `submit-queue`, `run-submit`, `submit-media`, `submit-record`, `poller`, `download-queue`, `reconcile`, plus `image-submit-queue`, `image-run`, `image-calls`, `image-reconcile`, `image-outputs`, `image-record` and the tool job modules. |
 | `src/server/services`                                                                | Orchestration for routes and jobs: `credits`, `connection-test`, `create-generation`, `estimate-generation`, `image-create`, `image-actions`, plus pricing, export, tool and upload helpers.                                                     |
 | `src/server/services/endpoint-overview.ts`, `endpoint-save.ts`, `endpoint-tokens.ts` | Endpoint list, save, tokens and runtime counts.                                                                                                                                                                                                 |
+| `src/server/services/pack-install.ts`, `pack-manager.ts`                             | Installs the node pack through ComfyUI Manager, one install per ComfyUI, and restarts only an idle ComfyUI. |
 | `src/server/services/history-facets.ts`                                              | Incremental model, resolution and aspect facets over the record stores.                                                                                                                                                                         |
 | `src/server/health/endpoint-health.ts`                                               | Endpoint health state, fresh checks and the per-instance run limit.                                                                                                                                                                             |
-| `src/server/health`                                                                  | `endpoint-health-report.ts`, `endpoint-instance.ts` and `instance-limiter.ts` beside `endpoint-health.ts`.                                                                                                                                      |
+| `src/server/health`                                                                  | `health-store.ts` holds the entries, `endpoint-health.ts` changes them, `endpoint-capacity.ts` reads the job limit, `endpoint-probe.ts` calls the endpoint. `endpoint-health-report.ts`, `endpoint-instance.ts` and `instance-limiter.ts` sit beside them.                                                                                                                                      |
 | `src/server/catalog`                                                                 | `model-catalog`, endpoint model cache and lists, endpoint active jobs, catalog status and tool availability.                                                                                                                                   |
 | `src/server/uploads`                                                                 | `uploads`, `upload-probe`, upload cleanup, hash, in-use, source and target helpers.                                                                                                                                                             |
 | `src/server/remote`                                                                  | `remote-cap`, `remote-inputs` and `remote-listing`.                                                                                                                                                                                             |
@@ -61,6 +64,10 @@ Updates run in the Rust shell. It reads `latest.json` from the GitHub release ov
 | `src/server/mask-files.ts`                                                           | Mask PNG read, write and remove helpers at the server root.                                                                                                                                                                                     |
 | `src/server/models`                                                                  | Builtin model manifest, archive, download, install, status and sweep helpers.                                                                                                                                                                   |
 | `src/server/engines`                                                                 | Engine pack store, tgz extractor, download queue, CUDA probe, device benchmark and runtime overlay.                                                                                                                                            |
+| `src/server/mlx` | MLX engine install, model downloads, the local upai/1 server, jobs, memory guard and worker process. |
+| `src/server/connections` | Connect buttons for OpenRouter and Cloudflare R2. |
+| `src/server/sign-in` | One browser sign-in with PKCE and its way back on localhost, shared by OpenRouter and the model sites. |
+| `src/server/model-sites` | Sign-in to Hugging Face and Civitai for model downloads. |
 | `src/server/pricing`                                                                 | Live pricing adapter registry.                                                                                                                                                                                                                  |
 | `src/server/settings`                                                                | Settings store.                                                                                                                                                                                                                                 |
 | `src/server/demo`                                                                    | Demo fixtures and demo path helpers.                                                                                                                                                                                                            |
@@ -130,14 +137,17 @@ Feature allow-lists come from `docs/feature-graph.json`, which mirrors the table
 - `repos-and-fs-bottom`: repos and fs import only repos, fs, sync and the root leaves `errors`, `global-state`, `mask-files`, `paths` and `tool-log`.
 - `providers-no-upward`: providers never import tools, jobs or services.
 - `jobs-no-services`: jobs never import services.
-- `routes-call-services`: routes call services and root helpers, not server sublayers. Existing exceptions live in `docs/route-service-allowlist.json` as paths relative to `src/app/api`. They predate the rule and Phase C step 1 moves ownership to services, so the list can only shrink.
+- `jobs-never-reach-services`: jobs never reach a service through a helper either.
+- `providers-no-local-media-lookup`: providers get prepared payloads and never look up uploads.
+- `tools-no-orchestration`: tools never import jobs or services.
+- `routes-call-services`: routes call services and root helpers, not server sublayers. Existing exceptions live in `docs/route-service-allowlist.json` as paths relative to `src/app/api`, each with the imports it already had. `tests/route-service-allowlist.test.ts` rejects a new import in a listed route, so the list can only shrink.
 
 ### Lint and test exemptions
 
 - `src/server/tools/**/*.mjs` is exempt from the `server-only` import check. Those engine worker modules are copied into `engines/` and run in a child process or worker thread without the Next server runtime. Every other `.ts` and `.mjs` module under `src/server` imports `server-only` at the top. `tests/server-only.test.ts` scans both extensions and tests the exemption pattern with fixtures. Pure helpers under `src/server/tools` that the main server may load are listed in `PARENT_SHARED` in `tests/onnx-child-only.test.ts` and must not reach `onnxruntime-node`.
 - `tests/**` keeps three lint exemptions in `eslint.config.mjs`: `@typescript-eslint/max-params`, `@typescript-eslint/no-floating-promises` and `no-restricted-syntax`. Test fixtures take arbitrary argument lists, start promises whose rejection is asserted later and use raw syntax that app rules forbid. App code rules are not relaxed.
 - The `@next/next/no-img-element` override is scoped to the media components named in `eslint.config.mjs` that render server-sized `/api/thumbs` and `/api/media` sources. Other components keep the rule, and `next/image` stays forbidden.
-- `tests/eslint-disable-budget.test.ts` counts inline disable directives across `src`, `tests`, `scripts` and `eslint-rules`. The cap is 94 and can only shrink.
+- `tests/eslint-disable-budget.test.ts` counts inline disable directives across `src`, `tests`, `scripts` and `eslint-rules`. The cap is 84 and can only shrink.
 
 ## 3. Data model
 
@@ -210,11 +220,28 @@ The manifest `src/core/models/builtin-models.ts` pins one `.tar.zst` archive per
 
 The manifest `src/core/engines/engine-pack.ts` pins the Linux NVIDIA CUDA pack to the official ONNX Runtime 1.31.1 release archive, its byte count, sha256, license and the two provider files. A download resumes a `.part` under `engines/.cache/<id>/<version>/`, verifies the size and hash, extracts only the provider files (nested archive paths allowed, absolute and parent paths, links and duplicate names rejected), writes `.pack.json` with the id, version, files and archive hash, and renames the folder into place. The folder is unusable unless the marker matches the manifest version of the shipped `onnxruntime-node`. The loader overlay lives under `runtime/onnxruntime/1.31.1/` and points its provider symlinks at the pack. Storage > Engines counts installed pack folders and ignores `.cache` and temp folders. The CUDA probe runs driver, CUDA 12, cuDNN 9, pack and benchmark in order and serves the Settings > Engine device row and pack list.
 
+### MLX engine and its models (`engines/mlx/<version>/`, `engines/mlx-models/<id>/`)
+
+`src/core/mlx/engine-release.json` pins the one engine this app version works with: version, release URL, byte count and sha256. The engine is a separate download, never part of the installer. It resumes from a `.part` file, and its hash is checked before it is unpacked and renamed into place. When the app starts and finds only an older engine, it downloads the pinned one and removes the old one after. Models stay where they are. A new engine has to load the libraries of all its runtimes before it replaces the old one. Until then, clips from before the restart wait, and their card says so. While `archiveUrl` is null, `mlx-bundle.tar.gz` in the storage root stands in for the release file.
+
+Each model or LoRA is a folder with `model.json` and `files/`. `installedAt` is set after every file passed its hash.
+
+The engine is wired in as an endpoint, not as a new kind of provider. `src/server/mlx/upai-server.ts` speaks upai/1 on a loopback port, and `system-endpoint.ts` adds it to the endpoint list while a model is installed. The picker, queue, History, sizes and references then work as for any custom endpoint. `src/server/mlx/worker.ts` starts one Python process and talks to it over stdin and stdout.
+
+Before a run the app estimates its memory (`src/core/mlx/memory.ts`) and compares it with what is free, and with the limit in Settings (`mlxMemoryLimitGb` in `settings.json`, at most 75% of the Mac). A run that does not fit gets `stream` in its load message, and the engine then reads the layers from the disk while it runs. `src/core/mlx/streaming.ts` lists the models this was tried with. For any other one, and when streaming needs too much as well, the app asks before a run would swap.
+
+The MLX server adds optional fields to upai/1 that the ComfyUI pack does not send, so they are not in the vendored spec:
+
+- `icon` on a model: its brand icon key.
+- `capabilities.frames.audio`: the model takes one audio track with frames, or without any. The clip follows it and keeps it as its sound. A job sends it as one `audio_url` item in `input_references`.
+- `capabilities.loras`: LoRAs as `{ id, name, trigger }`. A job names them in `loras` as `{ id, strength }`, with a strength of 0 to 100.
+- `capabilities.presets`: saved mixes as `{ id, name, resolution, loras }`. A job names one in `preset`, and the server adds its other settings.
+
 ### Edit stack (`edits/<record-id>/`)
 
 `stack.json` holds `recordId`, `coverId` and `versions`. Each version has `id`, `parentId`, `toolId`, `file`, `width`, `height`, `hasAlpha`, `masks`, `label`, `status`, `error` and `createdAt`. Version files and their masks sit beside the stack. The record carries only `edits`: `count`, `coverId` and `hasAlpha`. The feed reads that summary, so a card shows the cover and the version count without opening the stack. A stack change writes the summary under the record lock.
 
-Every writer calls `appendEditVersion`, which reads, patches and saves one stack under `withLock(recordId)` and seeds a missing stack from the root version. A parent id that is not already a version falls back to the cover, so a stale `fromVersionId` never forks. `detach` copies one completed version into a new image record with a single `Original` version and leaves the source stack alone.
+Every writer calls `appendEditVersion`, which reads, patches and saves one stack under `withLock(recordId)` and seeds a missing stack from the root version. A parent id that is not already a version falls back to the cover, so a stale `fromVersionId` never forks. A version can carry `sound`: the ref of its original file and one volume for voice, music and effects. `src/server/sound-mix` then keeps the version id and points `file` at the mixed copy, `soundRev` in the record summary changes the player address, and linked uploads are linked again. The boot sweep and every delete know the original file. `saveEditStack` refuses to replace a stack that is present but unreadable, and code that decides about a write uses `readEditStackStrict`. `detach` copies one completed version into a new image record with a single `Original` version and leaves the source stack alone.
 
 ### Custom endpoints (`data/endpoints.json`)
 
@@ -365,7 +392,7 @@ Adding a model:
 | Gate               | Limit                               | Purpose                                                                                                             |
 | ------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Active generations | 4 per kind                          | `MAX_ACTIVE_JOBS` for video and `IMAGE_MAX_ACTIVE` for image, each checked and inserted under one lock per kind     |
-| Custom submit      | `max_running` per endpoint instance | Submit queue keyed by `custom:<instance>`. Endpoints that report the same `instance_id` share one limit, default 1. |
+| Custom submit      | `max_running` per endpoint instance | `submitCustomJob` holds one shared slot per instance until the job id arrives, for video, image and tool jobs. Endpoints that report the same `instance_id` share one limit, default 1. |
 | `withLock(key)`    | 1 per key                           | Record, `upload:<id>`, `folders`, `secrets`, `compat:<hash>`                                                        |
 | Submit queue       | 2 active                            | Upload and send jobs                                                                                                |
 | Poller             | 3 parallel                          | OpenRouter status reads                                                                                             |
@@ -410,7 +437,7 @@ Only `src/lib/platform/desktop.ts` imports Tauri packages. Features call the `Pl
 
 ### Glass levels and the fallback probe
 
-Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms drops the effective level to `light` without changing the stored choice. Light uses an 88% tint and no blur, Full an 80% tint plus blur. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill. The perf suite compares requested Full (applied Light on Linux) with Off during a mock tool run at 1440 in `perf/linux-glass-tool-run` and reports both rows in the perf summary.
+Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers only `light` and `off`, and a stored `full` is clamped to `light` because backdrop blur renders wrong there. `full` runs a probe on load and on window focus: frame durations over `FALLBACK_PROBE_MS` = 2 s, nearest-rank p95, and a p95 above `FALLBACK_P95_MS` = 25 ms in three windows in a row drops the effective level to `light` without changing the stored choice. One smooth window ends the probe, so a page that is only slow while it opens keeps Full. Light uses an 88% tint and no blur, Full an 80% tint plus blur. Controls use a tint and rim without a backdrop filter. Controls nested inside a glass surface use `glass-control` for tint and rim, never an opaque fill. The perf suite compares requested Full (applied Light on Linux) with Off during a mock tool run at 1440 in `perf/linux-glass-tool-run` and reports both rows in the perf summary.
 
 ## 11. Bounds
 
@@ -425,6 +452,10 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CARD_COMPACT_HEIGHT`             | 220                                                  | Tiles shorter than this use compact card actions                               |
 | `CLEAN_UP_MAX_SIZE.height`        | 2880                                                 | Clean up source height                                                         |
 | `CLEAN_UP_MAX_SIZE.width`         | 5152                                                 | Clean up source width, the pixel cap is the product                            |
+| `COMFY_WORKFLOW_MAX_BYTES`        | 20000000                                             | Largest ComfyUI workflow file that can be converted                            |
+| `COMFY_WORKFLOW_MAX_DEPTH`        | 32                                                   | Subgraphs inside subgraphs in a workflow                                       |
+| `COMFY_WORKFLOW_MAX_NODES`        | 50000                                                | Nodes in a workflow, every placed subgraph counted                             |
+| `COMFY_WORKFLOW_MAX_WIRING`       | 100000                                               | Inputs, outputs and links in a workflow, counted the same way                  |
 | `CREDITS_FOCUS_STALE_MS`          | 30000                                                | Focus refresh when the last credits fetch is older                             |
 | `CREDITS_POLL_MS`                 | 60000                                                | Credit balance refresh interval                                                |
 | `CREDITS_SETTLE_MS`               | 15000                                                | Follow-up credits refresh after a job finishes                                 |
@@ -438,6 +469,8 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `CUSTOM_IMAGE_MAX_WAIT_MS`        | 900000                                               | Longest wait for one custom image job                                          |
 | `CUSTOM_MISSING_KEEP_DAYS`        | 30                                                   | Days a missing custom model stays in the cache                                 |
 | `CUSTOM_REF_TOTAL_SEC`            | 30                                                   | Combined reference seconds custom presets advertise                            |
+| `CUSTOM_TOOL_IMAGE_MAX_BYTES` | 268435456 | Largest image accepted from a custom tool |
+| `HISTORY_SORT_CACHE_MAX` | 16 | Filter sets the sorted History keeps between writes |
 | `CUSTOM_VIDEO_DOWNLOAD_MAX_BYTES` | 536870912                                            | Largest video download accepted from a custom endpoint                         |
 | `CUSTOM_VIDEO_MAX_WAIT_MS`        | 3600000                                              | Longest wait for one custom video job or video tool run                        |
 | `DEPTH_MAP_HIGH_INPUT_SCALE`      | 2                                                    | Depth High runs the model at this multiple of its standard side                |
@@ -445,9 +478,24 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `DOCKED_PANEL_EDGE_GAP`           | 16                                                   | Gap between a docked panel and the viewport edges                              |
 | `DOCKED_PANEL_WIDTH`              | 560                                                  | Default docked panel width, the video picker size                              |
 | `DOWNLOAD_STAGGER_MS`             | 300                                                  | Delay between batch download starts                                            |
+| `EDITOR_CLIPS_MAX`                | 50                                                   | Timeline clips in one project                                                  |
+| `EDITOR_CLIP_CUES_MAX`            | 2000                                                 | Captions in one timeline clip                                                  |
+| `EDITOR_EXPORT_FILES_KEPT`        | 3                                                    | Finished exports that wait for a download or for another place                  |
+| `EDITOR_ID_MAX_CHARS`             | 100                                                  | Id of a timeline clip or track                                                 |
+| `EDITOR_MAX_BODY_BYTES`           | 16777216                                             | One timeline project, preview or export request                                |
+| `EDITOR_PROJECT_CUES_MAX`         | 6000                                                 | Captions in one timeline project                                               |
+| `EDITOR_PROJECT_MAX_BYTES`        | 8388608                                              | One stored timeline project                                                    |
+| `EDITOR_PROJECT_MAX_SEC`          | 3600                                                 | Length of a timeline project                                                   |
+| `EDITOR_TITLE_CACHE_MAX_BYTES`    | 2147483648                                           | Disk space for drawn titles, kept for a day                                    |
+| `EDITOR_TITLE_FRAMES_MAX`         | 240000                                               | Frames of moving titles in one render                                          |
+| `EDITOR_TITLE_MAX_BYTES`          | 33554432                                             | One drawn title                                                                |
+| `EDITOR_TITLE_MAX_EDGE`           | 4128                                                 | Longest side of a drawn title in pixels                                        |
+| `EDITOR_TITLE_PICTURES_MAX`       | 20000                                                | Different title pictures in one render                                         |
+| `EDITOR_TRACKS_MAX`               | 8                                                    | Timeline tracks per kind                                                       |
 | `ENCODER_MAX_SIDE_PX`             | 65535                                                | Largest output side the image and video encoders store                         |
 | `ENDPOINT_FAILURE_THRESHOLD`      | 2                                                    | Consecutive failures before an idle endpoint is reported offline               |
 | `ENDPOINT_HEALTH_MAX_AGE_MS`      | 30000                                                | A health state older than this is refreshed on the next use                    |
+| `ENDPOINT_CAPACITY_MAX_AGE_MS` | 600000 | A reported `max_running` older than this counts as 1 |
 | `ENDPOINT_JOB_FAILURE_THRESHOLD`  | 3                                                    | Consecutive failures before an endpoint with a running job is reported offline |
 | `ENDPOINT_TEST_CACHE_LIMIT`       | 32                                                   | Cached server tests kept in memory, oldest insertion evicted first             |
 | `EXPORT_TOKEN_TTL_MS`             | 600000                                               | Window to use a save-dialog path                                               |
@@ -469,7 +517,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `FFMPEG_TIMEOUTS.mock`            | 60000                                                | Mock ffmpeg timeout                                                            |
 | `FFMPEG_TIMEOUTS.videoExtract`    | 900000                                               | Video tool frame extraction timeout                                            |
 | `FFMPEG_TIMEOUTS.videoEncode`     | 900000                                               | Video tool re-encode timeout                                                   |
-| `GREEN_SCREEN_ALPHA_MIN`          | 32                                                   | Matte alpha at or below this becomes pure green                                |
+| `GREEN_SCREEN_ALPHA_MIN`          | 32                                                   | Matte alpha below this becomes pure green                                      |
 | `FLATTEN_LUMINANCE`               | 0.6                                                  | Luminance threshold for flattening transparency                                |
 | `GRACE_STALE_MS`                  | 60000                                                | Grace older than this at boot is cancelled, not sent                           |
 | `HIDDEN_POLL_MS`                  | 15000                                                | Slower history tick while the page is hidden                                   |
@@ -560,6 +608,10 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `MOCK_GENERATE_MS`                | 6000                                                 | Mock generation duration                                                       |
 | `MOCK_QUEUE_MS`                   | 3000                                                 | Mock queue duration                                                            |
 | `OPENROUTER_VIDEO_MAX_BYTES`      | 2147483648                                           | Largest video download accepted from OpenRouter                                |
+| `PACK_INSTALL_WAIT_MS`            | 120000                                               | How long one click waits for ComfyUI Manager                                   |
+| `PACK_POLL_MS`                    | 1000                                                 | Pause between two questions about a running pack install                       |
+| `PACK_REQUEST_TIMEOUT_MS`         | 10000                                                | One request to ComfyUI Manager                                                 |
+| `PACK_RESTART_WAIT_MS`            | 90000                                                | How long one click waits for ComfyUI to come back                              |
 | `POLL_INTERVAL_MS`                | 8000                                                 | Job polling interval                                                           |
 | `POLL_PARALLEL`                   | 3                                                    | Parallel status polls                                                          |
 | `PREVIEW_AT_SEC`                  | 0.5                                                  | Preview frame time                                                             |
@@ -619,6 +671,7 @@ Levels are `full`, `light` and `off`. The stored default is `full`. Linux offers
 | `VIDEO_FRAME_WINDOW`              | 8                                                    | Most decoded frames the main process keeps alive for one video tool            |
 | `VIDEO_MAX_PIXELS`                | 268435456                                            | Largest output a video upscale may produce                                     |
 | `VIDEO_RAW_BATCH_FRAMES`          | 4                                                    | Frames one raw matting batch carries                                           |
+| `GRADE_VIDEO_WORKERS` | 3 | Worker threads that grade one video |
 | `VIDEO_TOOL_MAX_FRAMES`           | 7200                                                 | Frames one video tool accepts                                                  |
 | `UPDATE_CHECK_DELAY_MS`           | 15000                                                | Delay before the first automatic update check                                  |
 | `UPDATE_CHECK_INTERVAL_MS`        | 43200000                                             | Automatic update check interval                                                |
@@ -769,6 +822,22 @@ Restore is three independent rows, each its own version and its own model.
 - Faces detects with YuNet at up to `RESTORE_FACE_DETECT_MAX_SIDE_PX` = 1280 and skips a face under `RESTORE_FACE_MIN_PX` = 32. Each face is cropped to `RESTORE_MODEL_SIDE_PX` = 512, aligned to the FFHQ template, restored by GFPGAN, and pasted back through a mask shrunk by `RESTORE_FACE_ERODE_PX` = 8 and feathered by `RESTORE_FACE_FEATHER_PX` = 12. A run that finds no face adds no version and reports `No faces found`.
 - Denoise is the SIDD NAFNet row. It runs NAFNet at its fixed `RESTORE_DENOISE_MODEL_SIDE_PX` = 256 input in 512 px tiles with a 32 px overlap, and the row appears only while NAFNet SIDD is installed.
 - Colorize is DDColor. It reads a 64 px thumbnail and enables only when the mean channel spread is under `RESTORE_COLOR_LEVELS` = 2, which reads as gray. A colored source shows `The image already has color`.
+
+### Grade
+
+People see it as **Adjust**. The code, its files and its stored settings say grade.
+
+The engine is plain `.mjs` in `src/server/tools/grade/engine`. `scripts/copy-grade-engine.mjs` copies it to `public/grade`, so the preview worker in the browser and the render child run the same files, and a test fails when the copies differ. Grade opens as a second mode of the item viewer (`HistoryModalBody`, `GradeView`).
+
+The tool record keeps only `{ strength }` as inputs. The full settings live in `grades/<version-id>.json` and saved looks in `grade-looks/<uuid>.json`, because an older app drops unknown stack fields and deletes unknown files beside a stack.
+
+A grade has two parts. Colors fit into a 33-step color table and are mixed by `strength`. Film and lens effects (`GRADE_EFFECT_IDS`) change more than one pixel and are scaled by `effects`. Grain, dust, shake and flicker depend only on the film frame, 24 per second (`film-time.ts`), so every render of the same moment is the same.
+
+The Timeline shows the same grades. A clip with colors only gets the table, in the preview shader and as a `.cube` file for ffmpeg. A clip with film or lens effects is rendered by the engine itself before ffmpeg sees it (`graded-sources.ts`), so an export looks like the Grade tool. The live preview draws those effects on the graphics chip (`film-pass.ts`, `film-shader.ts`) with the formulas of the engine. Change both together. The browser test `timeline/grade-film` compares the two pictures.
+
+### Video edits
+
+An edit is a generation with the tab `edit` and an `editSource` upload. When that clip links to a History video, the record carries `attachedTo` and never becomes a card. `saveEditResult` copies the finished file into the source's edit stack before the record is saved as completed, and skips it when a version already names the run, so a restart adds no second version. If the source is gone, `attachedTo` is dropped and the result stands as its own item. `GET /api/generations?attached=1` lists running and failed edits for the source card.
 
 ### Smooth motion
 

@@ -71,4 +71,33 @@ describe('SegmentedControl', () => {
 
     expect(onChange).toHaveBeenCalledWith('grid')
   })
+
+  it('moves one pill to the selected item', () => {
+    const { container, rerender } = render(
+      <SegmentedControl options={OPTIONS} value="list" onChange={vi.fn()} />,
+    )
+
+    const pill = container.querySelector<HTMLElement>('[data-segment-pill]')
+
+    const start = pill?.style.left
+
+    rerender(<SegmentedControl options={OPTIONS} value="grid" onChange={vi.fn()} />)
+
+    expect(container.querySelector('[data-segment-pill]')).toBe(pill)
+    expect(pill?.style.left).not.toBe(start)
+  })
+
+  it('keeps the name of an icon-only item and draws its divider', () => {
+    const options = [
+      ...OPTIONS,
+      { value: 'cut', label: 'Timeline', icon: <i />, hasDivider: true, isIconOnly: true },
+    ]
+
+    const { container } = render(
+      <SegmentedControl options={options} value="list" onChange={vi.fn()} />,
+    )
+
+    expect(screen.getByRole('tab', { name: 'Timeline' })).toBeTruthy()
+    expect(container.querySelectorAll('[data-segment-divider]')).toHaveLength(1)
+  })
 })

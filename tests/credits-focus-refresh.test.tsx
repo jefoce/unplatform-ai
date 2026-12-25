@@ -36,6 +36,7 @@ function creditsAt(fetchedAt: string, balance = 1): CreditsInfo {
     balance,
     keyLimitRemaining: null,
     keyLimit: null,
+    keyExpiresAt: null,
     usageDaily: null,
     usageMonthly: null,
     localSpent: 0,
@@ -43,6 +44,7 @@ function creditsAt(fetchedAt: string, balance = 1): CreditsInfo {
     source: 'management',
     fetchedAt,
     isReachable: true,
+    isKeyRefused: false,
   }
 }
 

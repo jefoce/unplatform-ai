@@ -1,0 +1,21 @@
+'use client'
+
+import { Switch } from '@/ui/form/Switch'
+
+interface SwitchRowProps {
+  label: string
+  isOn: boolean
+  onChange: (isOn: boolean) => void
+}
+
+/** Label and switch on one line, like the choices around it. */
+export function SwitchRow(props: SwitchRowProps) {
+  const { label, isOn } = props
+
+  return (
+    <div className="flex h-9 items-center gap-1">
+      <span className="w-21 shrink-0 text-xs text-fg-2">{label}</span>
+      <Switch checked={isOn} onCheckedChange={props.onChange} aria-label={label} />
+    </div>
+  )
+}

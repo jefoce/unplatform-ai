@@ -1,50 +1,72 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
-import { referenceCapReason, referencePlan } from '@/features/history/selection/reference-plan'
+import {
+  addReferenceBatch,
+  referenceBatchText,
+  referenceCapReason,
+} from '@/features/history/selection/reference-plan'
+import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 import { imageItemsOf } from './helpers/image-history'
 
 const items = imageItemsOf(['one', 'two', 'three'])
 
-describe('reference plan', () => {
-  it('keeps selection order and adds only the free slots', () => {
-    const plan = referencePlan({ items, free: 1, max: 3, modelTitle: 'Nano Banana' })
+function outcomes(...list: ReferenceOutcome[]) {
+  const queue = [...list]
 
-    expect(
-      plan.targets.map((item) => {
-        return item.id
-      }),
-    ).toEqual(['one'])
+  return vi.fn(async () => {
+    return queue.shift() ?? 'failed'
+  })
+}
 
-    expect(plan.toast).toBe('Added 1 of 3. Nano Banana takes up to 3 references.')
+interface RunParams {
+  add: (item: HistoryItem) => Promise<ReferenceOutcome>
+  max?: number
+}
+
+async function run(params: RunParams) {
+  const { add, max = 3 } = params
+  const batch = await addReferenceBatch(items, add)
+  const text = referenceBatchText({ batch, total: items.length, max, modelTitle: 'Nano Banana' })
+
+  return { batch, text }
+}
+
+describe('reference batch', () => {
+  it('counts a full success once', async () => {
+    const { batch, text } = await run({ add: outcomes('added', 'added', 'added') })
+
+    expect(batch.doneIds).toEqual(['one', 'two', 'three'])
+    expect(text).toBe('Added 3 as references.')
   })
 
-  it('adds both images with one success toast when a 4-slot model has room', () => {
-    const pair = imageItemsOf(['one', 'two'])
-    const plan = referencePlan({ items: pair, free: 4, max: 4, modelTitle: 'Wan 2.5' })
+  it('goes on after an attached item, which takes no slot', async () => {
+    const { batch, text } = await run({ add: outcomes('already-attached', 'added', 'blocked') })
 
-    expect(
-      plan.targets.map((item) => {
-        return item.id
-      }),
-    ).toEqual(['one', 'two'])
+    expect(batch.doneIds).toEqual(['one', 'two'])
 
-    expect(plan.toast).toBe('Added 2 as references.')
+    expect(text).toBe('Added 1 of 3. 1 already attached. Nano Banana takes up to 3 references.')
   })
 
-  it('shows the cap toast when one free slot meets two images', () => {
-    const pair = imageItemsOf(['one', 'two'])
-    const plan = referencePlan({ items: pair, free: 1, max: 1, modelTitle: 'Nano Banana' })
+  it('stops at a cancel and keeps the rest selected', async () => {
+    const add = outcomes('cancelled', 'added')
+    const { batch, text } = await run({ add })
 
-    expect(
-      plan.targets.map((item) => {
-        return item.id
-      }),
-    ).toEqual(['one'])
-
-    expect(plan.toast).toBe('Added 1 of 2. Nano Banana takes up to 1 reference.')
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(batch.doneIds).toEqual([])
+    expect(text).toBeNull()
   })
 
+  it('reports failures and never claims them as added', async () => {
+    const { batch, text } = await run({ add: outcomes('failed', 'failed', 'failed') })
+
+    expect(batch.doneIds).toEqual([])
+    expect(text).toBe('Added 0 of 3. 3 failed.')
+  })
+})
+
+describe('reference cap reason', () => {
   it('reports a model that takes no references', () => {
     expect(referenceCapReason({ kind: 'image', max: 0, free: 0, isMask: false })).toBe(
       'This model does not take image references',

@@ -11,6 +11,7 @@ import {
   type MaskPromptResult,
 } from '@/core/mask/prompt'
 import type { MaskTransport } from '@/core/mask/transport'
+import type { PixelSize } from '@/core/media/geometry'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { renderRefLabel } from '@/core/prompt-tokens'
 import type { ImageGenerationInput } from '@/core/schemas/image-record'
@@ -165,6 +166,7 @@ export interface PrepareMaskImagesParams {
 export interface PreparedMaskImages {
   prompt: string | null
   masks: PreparedMask[]
+  maskSize: PixelSize | null
 }
 
 /**
@@ -178,7 +180,7 @@ export async function prepareMaskImages(
 
   // No mask primary means a plain reference submit. The prompt stays as typed.
   if (isNil(primaryId)) {
-    return { prompt: input.prompt, masks: [] }
+    return { prompt: input.prompt, masks: [], maskSize: null }
   }
 
   const transport = maskTransportOf({ preset, input })
@@ -213,5 +215,13 @@ export async function prepareMaskImages(
     areaLines: promptResult.areaLines,
   })
 
-  return { prompt: promptResult.prompt, masks }
+  let maskSize: PixelSize | null = null
+
+  if (!isEmpty(masks)) {
+    const primarySource = await resolveUploadSource(primaryId)
+
+    maskSize = { width: primarySource.width, height: primarySource.height }
+  }
+
+  return { prompt: promptResult.prompt, masks, maskSize }
 }

@@ -4,7 +4,9 @@ import { randomInt, randomUUID } from 'node:crypto'
 
 import { isNil } from 'lodash-es'
 
+import { activeLimitFor } from '@/core/active-runs'
 import type { UploadsById } from '@/core/api/uploads'
+import { PRICE_CHANGED_STATUS } from '@/core/api/video'
 import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import {
   MAX_ACTIVE_JOBS,
@@ -15,10 +17,12 @@ import {
   SUBMIT_GRACE_MS,
 } from '@/core/constants'
 import type { ReferencePlan } from '@/core/media/media-types'
+import { endpointText } from '@/core/mlx/mlx-text'
 import type { ProviderBinding } from '@/core/presets/common/binding'
 import { activeBinding, primaryBinding } from '@/core/presets/common/bindings'
 import { endpointIdFromPresetId } from '@/core/presets/custom'
 import type { VideoPreset } from '@/core/presets/video/types'
+import { formatUsd } from '@/core/pricing/format'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
 import type {
   GenerationCost,
@@ -30,20 +34,48 @@ import type {
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 
 import { HttpError } from '../errors'
-import { awaitEndpointUsable, endpointBlockReason } from '../health/endpoint-health'
+import { endpointBlockReason } from '../health/endpoint-health'
+import { awaitEndpointUsable } from '../health/endpoint-probe'
 import { startSubmit } from '../jobs/submit-queue'
 import { encodeImages } from '../media/image-data-url'
 import { getEndpoint } from '../providers/custom/endpoint-source'
 import { resolveCustomRunPrice } from '../providers/custom/pricing'
 import { customRecordSource } from '../providers/custom/record-source'
 import { getVideoProvider } from '../providers/registry'
-import { getActiveCount, saveGeneration } from '../repos/generations'
+import { listActiveGenerations, saveGeneration } from '../repos/generations'
 import { withLock } from '../sync/lock'
+import { editTargetOf } from './edit-target'
 import { estimateGeneration, loadDraft } from './estimate-generation'
 import { snapshotItem } from './upload-snapshot'
 
+/**
+ * `id` is chosen by a caller that has to know later whether the run was saved.
+ * `expectedUsd` is the price the user agreed to. A different one stops the run before
+ * anything is saved.
+ */
+interface CreateGenerationOptions {
+  id?: string
+  expectedUsd?: number
+}
+
+/**
+ * Compares the prices as the user reads them, so every change that shows is asked again.
+ */
+function assertExpectedPrice(price: PriceResult, expectedUsd: number | undefined): void {
+  if (isNil(expectedUsd)) {
+    return
+  }
+
+  if (isNil(price.estimatedUsd) || formatUsd(price.estimatedUsd) !== formatUsd(expectedUsd)) {
+    throw new HttpError(PRICE_CHANGED_STATUS, 'The price changed')
+  }
+}
+
 /** Validates, writes a grace record, then queues upload and submit in the background. */
-export async function createGeneration(raw: GenerationInput): Promise<GenerationRecord> {
+export async function createGeneration(
+  raw: GenerationInput,
+  options: CreateGenerationOptions = {},
+): Promise<GenerationRecord> {
   const { preset, input, uploads } = await loadDraft(raw)
   const endpointId = endpointIdFromPresetId(preset.id)
   let endpoint: CustomEndpoint | null = null
@@ -56,7 +88,10 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     }
 
     if (!(await awaitEndpointUsable(endpoint.id))) {
-      throw new HttpError(400, endpointBlockReason(endpoint.id) ?? CATALOG_UNREACHABLE_REASON)
+      throw new HttpError(
+        400,
+        endpointBlockReason(endpoint.id) ?? endpointText(endpoint.id, CATALOG_UNREACHABLE_REASON),
+      )
     }
   }
 
@@ -74,6 +109,8 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
     price = customPrice({ endpoint, preset, duration: input.duration })
   }
 
+  assertExpectedPrice(price, options.expectedUsd)
+
   const encoded = await encodeImages({
     uploads: Object.values(uploads),
     preset,
@@ -82,6 +119,67 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
 
   const now = new Date().toISOString()
 
+  const record: GenerationRecord = {
+    id: options.id ?? randomUUID(),
+    createdAt: now,
+    updatedAt: now,
+    status: 'submitting',
+    provider: binding.provider,
+    input: { ...input, frames: { ...input.frames }, references: [...input.references] },
+    preset: { id: preset.id, title: preset.title, slug: binding.modelId },
+    inputsSnapshot: snapshot(uploads, encoded.plan),
+    submit: {
+      stage: 'grace',
+      notBefore: new Date(Date.now() + SUBMIT_GRACE_MS).toISOString(),
+    },
+    seedUsed: input.seed ?? randomInt(0, SEED_MAX),
+    attachedTo: await editTargetOf(input, uploads),
+    favorite: false,
+    cost: costOf(price),
+  }
+
+  if (!isNil(endpoint)) {
+    record.source = customRecordSource(preset, endpoint)
+
+    record.presetSnapshot = PresetSnapshotSchema.parse({
+      id: preset.id,
+      title: preset.title,
+      family: preset.family,
+    })
+  }
+
+  const saved = await saveWithinLimit(record)
+
+  await startSubmit(saved.id)
+
+  return saved
+}
+
+async function saveWithinLimit(record: GenerationRecord): Promise<GenerationRecord> {
+  return withLock('active-generations', async () => {
+    const { count, max } = activeLimitFor({
+      presetId: record.input.presetId,
+      active: await listActiveGenerations(),
+      cloudMax: MAX_ACTIVE_JOBS,
+    })
+
+    if (count >= max) {
+      throw new HttpError(429, `${max} videos already generating. Wait for one to finish.`)
+    }
+
+    return saveGeneration(record)
+  })
+}
+
+interface PriceResult {
+  estimatedUsd: number | null
+  pricePerSec: number | null
+  priceSource: PriceSource
+  referenceSeconds: number | undefined
+  rateStamp: string | null
+}
+
+function costOf(price: PriceResult): GenerationCost {
   const cost: GenerationCost = {
     currency: 'USD',
     pricePerSec: price.pricePerSec,
@@ -96,56 +194,7 @@ export async function createGeneration(raw: GenerationInput): Promise<Generation
 
   applyRateStamp(cost, price.rateStamp)
 
-  const record: GenerationRecord = {
-    id: randomUUID(),
-    createdAt: now,
-    updatedAt: now,
-    status: 'submitting',
-    provider: binding.provider,
-    input: { ...input, frames: { ...input.frames }, references: [...input.references] },
-    preset: { id: preset.id, title: preset.title, slug: binding.modelId },
-    inputsSnapshot: snapshot(uploads, encoded.plan),
-    submit: {
-      stage: 'grace',
-      notBefore: new Date(Date.now() + SUBMIT_GRACE_MS).toISOString(),
-    },
-    seedUsed: input.seed ?? randomInt(0, SEED_MAX),
-    favorite: false,
-    cost,
-  }
-
-  if (!isNil(endpoint)) {
-    record.source = customRecordSource(preset, endpoint)
-
-    record.presetSnapshot = PresetSnapshotSchema.parse({
-      id: preset.id,
-      title: preset.title,
-      family: preset.family,
-    })
-  }
-
-  const saved = await withLock('active-generations', async () => {
-    if ((await getActiveCount()) >= MAX_ACTIVE_JOBS) {
-      throw new HttpError(
-        429,
-        `${MAX_ACTIVE_JOBS} videos already generating. Wait for one to finish.`,
-      )
-    }
-
-    return saveGeneration(record)
-  })
-
-  await startSubmit(saved.id)
-
-  return saved
-}
-
-interface PriceResult {
-  estimatedUsd: number | null
-  pricePerSec: number | null
-  priceSource: PriceSource
-  referenceSeconds: number | undefined
-  rateStamp: string | null
+  return cost
 }
 
 interface QuoteParams {

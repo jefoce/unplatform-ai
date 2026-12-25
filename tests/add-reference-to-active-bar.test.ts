@@ -9,9 +9,9 @@ import type { UploadItem } from '@/core/schemas/upload-item'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
 import { addReferenceToActiveBar } from '@/features/image-generator/add-reference-to-active-bar'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 
 import { SEEDREAM_5_FLASH } from '../src/core/presets/image/seedream/seedream-5-0-flash'
 import { item } from './helpers/history'
@@ -86,7 +86,7 @@ function linkedUpload(id: string, kind: 'image' | 'video'): UploadItem {
 }
 
 function resetStores() {
-  useToolModeStore.getState().exit()
+  useImageToolModeStore.getState().exit()
   useVideoToolModeStore.getState().exit()
   useHistoryVersionStore.getState().clear()
   setRuntimeVideoPresets([])
@@ -124,7 +124,7 @@ describe('addReferenceToActiveBar tool mode', () => {
     useVideoToolModeStore.getState().enter('upscale')
     useHistoryVersionStore.getState().openVersion({ recordId: 'second', versionId: 'v3' })
 
-    expect(await addReferenceToActiveBar(item('first'))).toBe(true)
+    expect(await addReferenceToActiveBar(item('first'))).toBe('added')
 
     expect(useVideoToolModeStore.getState().input).toEqual({
       source: { recordKind: 'video', recordId: 'first' },
@@ -134,7 +134,7 @@ describe('addReferenceToActiveBar tool mode', () => {
       versionId: null,
     })
 
-    expect(await addReferenceToActiveBar(item('second'))).toBe(true)
+    expect(await addReferenceToActiveBar(item('second'))).toBe('added')
 
     expect(useVideoToolModeStore.getState().input).toEqual({
       source: { recordKind: 'video', recordId: 'second' },
@@ -147,12 +147,12 @@ describe('addReferenceToActiveBar tool mode', () => {
 
   it('sets the image tool input at the selected output', async () => {
     mocks.tab.mockReturnValue('image')
-    useToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().enter('upscale')
     const image = imageItem()
 
-    expect(await addReferenceToActiveBar(image)).toBe(true)
+    expect(await addReferenceToActiveBar(image)).toBe('added')
 
-    expect(useToolModeStore.getState().input).toEqual({
+    expect(useImageToolModeStore.getState().input).toEqual({
       source: { recordKind: 'image', recordId: image.recordId, outputId: image.id },
       title: 'Saved image',
       mediaKind: 'image',
@@ -163,10 +163,10 @@ describe('addReferenceToActiveBar tool mode', () => {
 
   it('rejects a video for an image tool', async () => {
     mocks.tab.mockReturnValue('image')
-    useToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().enter('upscale')
 
-    expect(await addReferenceToActiveBar(item('video'))).toBe(false)
-    expect(useToolModeStore.getState().input).toBeNull()
+    expect(await addReferenceToActiveBar(item('video'))).toBe('blocked')
+    expect(useImageToolModeStore.getState().input).toBeNull()
     expect(mocks.error).toHaveBeenCalledWith('This tool takes images')
   })
 
@@ -174,7 +174,7 @@ describe('addReferenceToActiveBar tool mode', () => {
     mocks.tab.mockReturnValue('video')
     useVideoToolModeStore.getState().enter('upscale')
 
-    expect(await addReferenceToActiveBar(imageItem())).toBe(false)
+    expect(await addReferenceToActiveBar(imageItem())).toBe('blocked')
     expect(useVideoToolModeStore.getState().input).toBeNull()
     expect(mocks.error).toHaveBeenCalledWith('This tool takes videos')
   })
@@ -186,7 +186,7 @@ describe('addReferenceToActiveBar model mode', () => {
     mocks.linkGenerationFile.mockResolvedValue(linkedUpload('linked-video', 'video'))
     useHistoryVersionStore.getState().openVersion({ recordId: 'record-1', versionId: 'v3' })
 
-    expect(await addReferenceToActiveBar(item('record-1'))).toBe(true)
+    expect(await addReferenceToActiveBar(item('record-1'))).toBe('added')
 
     expect(mocks.linkGenerationFile).toHaveBeenCalledWith({
       generationId: 'record-1',
@@ -210,7 +210,7 @@ describe('addReferenceToActiveBar model mode', () => {
     setRuntimeVideoPresets([noVideo])
     useGeneratorStore.setState({ presetId: noVideo.id })
 
-    expect(await addReferenceToActiveBar(item('record-1'))).toBe(false)
+    expect(await addReferenceToActiveBar(item('record-1'))).toBe('blocked')
 
     expect(mocks.error).toHaveBeenCalledWith('This model does not take video references')
     expect(mocks.linkGenerationFile).not.toHaveBeenCalled()
@@ -229,7 +229,7 @@ describe('addReferenceToActiveBar model mode', () => {
       ),
     })
 
-    expect(await addReferenceToActiveBar(item('record-1'))).toBe(false)
+    expect(await addReferenceToActiveBar(item('record-1'))).toBe('blocked')
 
     expect(mocks.error).toHaveBeenCalledWith('This model takes up to 5 references.')
     expect(mocks.linkGenerationFile).not.toHaveBeenCalled()
@@ -239,9 +239,9 @@ describe('addReferenceToActiveBar model mode', () => {
     mocks.tab.mockReturnValue('image')
     mocks.createUpload.mockResolvedValue(linkedUpload(REFERENCE, 'image'))
 
-    expect(await addReferenceToActiveBar(imageItem())).toBe(true)
+    expect(await addReferenceToActiveBar(imageItem())).toBe('added')
     expect(useImageGeneratorStore.getState().references).toEqual([REFERENCE])
-    expect(useToolModeStore.getState().input).toBeNull()
+    expect(useImageToolModeStore.getState().input).toBeNull()
   })
 
   it('asks before replacing a mask with an image reference', async () => {
@@ -258,7 +258,7 @@ describe('addReferenceToActiveBar model mode', () => {
       masks: ['data:image/png;base64,AA=='],
     })
 
-    expect(await addReferenceToActiveBar(imageItem())).toBe(true)
+    expect(await addReferenceToActiveBar(imageItem())).toBe('added')
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     expect(useImageGeneratorStore.getState().maskPrimaryImageId).toBeNull()
     expect(useImageGeneratorStore.getState().references).toEqual([REFERENCE])

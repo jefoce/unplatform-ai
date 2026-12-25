@@ -6,9 +6,8 @@ import { isOneOf } from '@/core/guards'
 import type { PricingInfo } from '@/core/pricing/types'
 import { TERMINAL_STATUSES } from '@/core/types'
 import { useHistoryVersionStore } from '@/features/shared/history-version-store'
-import { useActiveToolRunFor, useSelectedToolRunFor } from '@/features/tools/tool-run-hooks'
 import { useModelEntry } from '@/lib/api/catalog'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import type { CardAction } from '../actions/card-action'
 import { HOVER_REVEAL_CLASSES } from '../actions/card-action-styles'
@@ -20,6 +19,7 @@ import { imageCardActions } from '../actions/image-card-actions'
 import { MoreMenu } from '../actions/MoreMenu'
 import { toggleFavoriteId } from '../actions/record-actions'
 import { videoCardActions } from '../actions/video-card-actions'
+import { useCardRun, useSelectedCardRun } from '../edit-runs/card-run-hooks'
 import { CardVignette } from './CardVignette'
 import { EditBadge } from './EditBadge'
 import { RunBadge } from './RunBadge'
@@ -75,8 +75,8 @@ export function HistoryTileChrome(props: HistoryTileChromeProps) {
     return state.viewed
   })
 
-  const run = useActiveToolRunFor(item.recordId)
-  const selectedRun = useSelectedToolRunFor(item.recordId, viewed)
+  const run = useCardRun(item.recordId)
+  const selectedRun = useSelectedCardRun(item.recordId, viewed)
 
   if (isSelecting) {
     return null

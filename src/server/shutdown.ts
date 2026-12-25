@@ -14,6 +14,7 @@ import { stopPoller } from './jobs/poller'
 import { stopSubmits, waitForSendingDone } from './jobs/submit-queue'
 import { shutdownToolQueue, stopToolQueue } from './jobs/tool-queue'
 import { stopAllFfmpeg } from './media/ffmpeg'
+import { stopMlx } from './mlx/service'
 import { cancelActiveCustomImageJobs } from './providers/custom/image-jobs'
 import { modelPool } from './tools/onnx/model-pool'
 
@@ -50,6 +51,7 @@ export async function shutdownServer(): Promise<void> {
     stopToolQueue()
     await modelPool.close()
     stopAllFfmpeg()
+    stopMlx()
     releaseInstanceLock()
     process.exit(0)
   }

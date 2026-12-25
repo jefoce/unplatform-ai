@@ -14,6 +14,7 @@ import { ApiError } from '@/lib/fetcher'
 import { toastError } from '@/lib/notify'
 
 import type { EndpointsDraft } from './endpoint-draft'
+import { ensureKeyStorage, needsFileConsent } from './ensure-key-storage'
 import { confirmFileStorageSave } from './file-storage-confirm'
 import type { Edits } from './settings-draft-edits'
 
@@ -48,18 +49,10 @@ function isFileStorageRequiredError(error: unknown): boolean {
 
 async function saveSecretDraft(params: SaveSecretDraftParams): Promise<boolean> {
   const { edits, status } = params
-  const shouldConfirmFile = status?.requiresFileConsent === true && status.storageChoice !== 'file'
-  let didConsent = false
+  const didConsent = needsFileConsent(status)
 
-  if (shouldConfirmFile) {
-    const isConfirmed = await confirmFileStorageSave()
-
-    if (!isConfirmed) {
-      return false
-    }
-
-    await switchSecretStorage('file')
-    didConsent = true
+  if (!(await ensureKeyStorage(status))) {
+    return false
   }
 
   try {

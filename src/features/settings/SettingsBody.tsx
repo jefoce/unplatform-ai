@@ -3,6 +3,7 @@
 import { type ReactNode, type RefObject } from 'react'
 import { isEmpty } from 'lodash-es'
 
+import { OPENROUTER_DESCRIPTOR } from '@/core/providers/openrouter'
 import { PROVIDERS } from '@/core/providers/registry'
 import type { ProviderKindId } from '@/core/providers/types'
 import type { CreditsInfo, SecretStatus } from '@/core/types'
@@ -14,6 +15,10 @@ import { EngineSection } from './EngineSection'
 import { KeyLimitHint } from './KeyLimitHint'
 import { KeysDeniedPanel } from './KeysDeniedPanel'
 import { KeysStorageSection } from './KeysStorageSection'
+import { MlxSection } from './MlxSection'
+import { ModelSitesSection } from './ModelSitesSection'
+import { OpenRouterConnect } from './OpenRouterConnect'
+import { dropPendingKeys, hasPendingKeys } from './pending-key-edits'
 import { SecretSection } from './SecretSection'
 import type { SettingsSection } from './settings-store'
 import { SettingsStorageSections } from './SettingsStorageSections'
@@ -55,6 +60,10 @@ export function SettingsBody(props: SettingsBodyProps) {
     onTest: handleTest,
   } = draft
 
+  const handleConnected = () => {
+    dropPendingKeys(draft, OPENROUTER_DESCRIPTOR.fields)
+  }
+
   if (status?.denied === true) {
     return <KeysDeniedPanel status={status} isRetrying={isRetrying} onRetry={draft.onRetry} />
   }
@@ -86,6 +95,16 @@ export function SettingsBody(props: SettingsBodyProps) {
             key={entry.descriptor.id}
             sectionRef={sectionRefs[entry.section]}
             descriptor={entry.descriptor}
+            connect={
+              entry.descriptor.id === 'openrouter' && (
+                <OpenRouterConnect
+                  status={status}
+                  credits={credits}
+                  hasEdits={hasPendingKeys(edits, entry.descriptor.fields)}
+                  onConnected={handleConnected}
+                />
+              )
+            }
             keys={status.keys}
             values={edits}
             onChange={handleFieldChange}
@@ -112,6 +131,10 @@ export function SettingsBody(props: SettingsBodyProps) {
       <StorageSection sectionRef={sectionRefs.storage} />
 
       <EngineSection sectionRef={sectionRefs.engine} draft={draft} />
+
+      <MlxSection />
+
+      <ModelSitesSection keys={status.keys} values={edits} onChange={handleFieldChange} />
 
       {appSection}
     </>

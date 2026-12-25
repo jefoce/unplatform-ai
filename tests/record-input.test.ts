@@ -58,9 +58,9 @@ describe('applyRecordToGenerator', () => {
     mocks.captureGenerationFrame.mockResolvedValue(frame)
     useGeneratorStore.setState({ tab: 'frames' })
 
-    const isApplied = await applyRecordToGenerator(record('history-record'))
+    const outcome = await applyRecordToGenerator(record('history-record'))
 
-    expect(isApplied).toBe(true)
+    expect(outcome).toBe('added')
     expect(mocks.captureGenerationFrame).toHaveBeenCalledWith('history-record', 'last')
     expect(mocks.linkGenerationFile).not.toHaveBeenCalled()
     expect(useGeneratorStore.getState().frames.start).toBe(frame.id)
@@ -71,9 +71,9 @@ describe('applyRecordToGenerator', () => {
 
     mocks.linkGenerationFile.mockResolvedValue(linked)
 
-    const isApplied = await applyRecordToGenerator(record('history-record'))
+    const outcome = await applyRecordToGenerator(record('history-record'))
 
-    expect(isApplied).toBe(true)
+    expect(outcome).toBe('added')
     expect(mocks.linkGenerationFile).toHaveBeenCalledWith({ generationId: 'history-record' })
     expect(mocks.captureGenerationFrame).not.toHaveBeenCalled()
     expect(useGeneratorStore.getState().references).toEqual([linked.id])

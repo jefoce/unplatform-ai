@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { UPSCALE_SCALES, upscaleTargetsFor } from '@/core/edits/tool-availability'
 import type { ToolAvailabilityEntry } from '@/core/tools/tool-types'
-import { blurLabel } from '@/features/generator/generate/tool-bar-option-chips'
+import { blurLabel } from '@/features/generator/generate/blur-label'
 import { sourcesForTool } from '@/features/generator/generate/tool-bar-sources'
-import { ToolBarOptions } from '@/features/generator/generate/ToolBarOptions'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
+import { ToolBarOptions } from '@/features/image-generator/ToolBarOptions'
 import type { ToolSources } from '@/features/tools/use-tool-sources'
 
 import { modelDownloadStub } from './helpers/model-download-stub'
@@ -170,7 +170,7 @@ describe('tool bar option state', () => {
 
     const changes: unknown[] = []
 
-    useToolModeStore.setState({ optionValuesBySource: {} })
+    useImageToolModeStore.setState({ optionValuesBySource: {} })
     listSources.upscaleSources = [engine]
 
     render(
@@ -197,13 +197,13 @@ describe('tool bar option state', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Quality' }))
     fireEvent.click(screen.getByRole('radio', { name: 'high' }))
 
-    expect(useToolModeStore.getState().optionValuesBySource).toEqual({
+    expect(useImageToolModeStore.getState().optionValuesBySource).toEqual({
       'custom:endpoint-one:seedvr2-3b': { quality: 'high' },
     })
   })
 
   it('keeps the full depth labels on the image bar', () => {
-    useToolModeStore.setState({ optionValuesBySource: {} })
+    useImageToolModeStore.setState({ optionValuesBySource: {} })
     listSources.depthSources = []
 
     render(

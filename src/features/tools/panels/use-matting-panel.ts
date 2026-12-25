@@ -9,7 +9,7 @@ import type { ToolEdgeMode } from '@/core/tools/tool-inputs'
 import { EDGE_SPEC } from '@/core/tools/tool-option-choice-specs'
 import { resolvedChoices } from '@/core/tools/tool-option-resolve'
 import type { ToolAvailabilityEntry, ToolRole } from '@/core/tools/tool-types'
-import { type HistoryItem, isVideoItem } from '@/lib/feed/output-items'
+import { type HistoryItem, isVideoItem } from '@/lib/feed/history-item'
 
 import { openMaskEditor } from '../mask/mask-editor-store'
 import { pickToolSource } from '../tool-sources'

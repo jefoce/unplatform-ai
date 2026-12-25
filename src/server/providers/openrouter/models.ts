@@ -21,5 +21,6 @@ function toModel(model: VideoModel): ProviderModel {
     frameImages: model.supported_frame_images ?? null,
     generatesAudio: model.generate_audio ?? null,
     hasSeed: model.seed ?? null,
+    tasks: model.supported_tasks ?? null,
   }
 }

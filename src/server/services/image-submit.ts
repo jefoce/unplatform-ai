@@ -2,6 +2,7 @@ import 'server-only'
 
 import { isEmpty, isNil } from 'lodash-es'
 
+import { activeLimitFor } from '@/core/active-runs'
 import { ImageSubmitSchema } from '@/core/api/image'
 import { IMAGE_MAX_ACTIVE } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
@@ -73,13 +74,14 @@ export async function submitImage(request: Request): Promise<Response> {
       const price = await priceImage({ preset, input: body.data })
 
       return withLock('active-images', async () => {
-        const activeCount = (await listImages()).filter(isImageActive).length
+        const { count, max } = activeLimitFor({
+          presetId: body.data.presetId,
+          active: (await listImages()).filter(isImageActive),
+          cloudMax: IMAGE_MAX_ACTIVE,
+        })
 
-        if (activeCount >= IMAGE_MAX_ACTIVE) {
-          throw new HttpError(
-            429,
-            `${IMAGE_MAX_ACTIVE} images already generating. Wait for one to finish.`,
-          )
+        if (count >= max) {
+          throw new HttpError(429, `${max} images already generating. Wait for one to finish.`)
         }
 
         return createImage({ preset, input: body.data, price })

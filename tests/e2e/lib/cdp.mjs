@@ -1239,7 +1239,12 @@ export async function grantClipboardPermissions(driver, origin) {
  * Attached shards get their own isolated page target, never a second browser.
  */
 export async function startBrowser(width, height, options = {}) {
-  const { mediaFlags = HOVER_MEDIA_FLAGS, forceLaunch = false, appUrl } = options
+  const {
+    mediaFlags = HOVER_MEDIA_FLAGS,
+    chromeFlags = BASE_CHROME_FLAGS,
+    forceLaunch = false,
+    appUrl,
+  } = options
   const attachedPort = process.env.E2E_CDP_PORT?.trim()
 
   if (!forceLaunch && attachedPort !== undefined && attachedPort !== '') {
@@ -1260,7 +1265,7 @@ export async function startBrowser(width, height, options = {}) {
   const port = await freePort()
   const profile = await fs.mkdtemp(path.join(TEMP_BASE, 'chrome-'))
   const args = [
-    ...BASE_CHROME_FLAGS,
+    ...chromeFlags,
     mediaFlags,
     `--remote-debugging-port=${String(port)}`,
     `--user-data-dir=${profile}`,

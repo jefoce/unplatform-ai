@@ -186,7 +186,7 @@ describe('clear image draft', () => {
       maskSavedPrompt: 'a fox',
     })
 
-    const undo = clearImageDraft()
+    const { undo } = clearImageDraft()
     const cleared = useImageGeneratorStore.getState()
 
     expect(cleared.prompt).toBe('')

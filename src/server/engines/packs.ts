@@ -9,7 +9,7 @@ import { z } from 'zod'
 
 import { type EnginePack, enginePackIsCompatible } from '@/core/engines/engine-pack'
 
-import { commitFile, renameDir } from '../fs/atomic-file'
+import { commitFile, renamePath } from '../fs/atomic-file'
 import { removeTreeIn } from '../fs/remove-tree'
 import { folderBytes, sizeOrNull } from '../models/store'
 import { ENGINES_DIR } from '../paths'
@@ -196,14 +196,14 @@ export async function commitPackDir(params: CommitPackDirParams): Promise<void> 
   const hasTarget = await statIsDir(target)
 
   if (hasTarget) {
-    await renameDir(target, backup)
+    await renamePath(target, backup)
   }
 
   try {
-    await renameDir(tempDir, target)
+    await renamePath(tempDir, target)
   } catch (error) {
     if (hasTarget) {
-      await renameDir(backup, target)
+      await renamePath(backup, target)
     }
 
     throw error

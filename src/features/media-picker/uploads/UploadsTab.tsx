@@ -11,7 +11,8 @@ import { fetchUploads } from '@/lib/api/uploads'
 import { getPlatform } from '@/lib/platform'
 import { useLatest } from '@/lib/use-latest'
 
-import { closeMediaPicker, type PickerMode } from '../picker/store'
+import { pickUpload } from '../picker/picker-run'
+import type { PickerMode } from '../picker/store'
 import { selectionNumbers } from '../tiles/selection-order'
 import type { UploadProgressItem } from './UploadProgressTile'
 import { UploadsGrid } from './UploadsGrid'
@@ -111,8 +112,7 @@ function selectUpload(mode: PickerMode, item: UploadItem): void {
     return
   }
 
-  mode.onPick(item)
-  closeMediaPicker()
+  pickUpload(mode, item)
 }
 
 /** Uploads for a kinds key, keeping previous data during revalidation. */

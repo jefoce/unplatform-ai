@@ -1,17 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  axisWeights,
-  blendTiles,
-  type PixelBuffer,
-  type WeightedTile,
-} from '@/core/tools/tiling/seam'
+import type { PixelBuffer } from '@/core/tools/tiling/pixel-buffer'
 import {
   planTiles,
   type TilePlan,
   type TileSpan,
   type UpscaleScale,
 } from '@/core/tools/tiling/tile-plan'
+import { axisWeights, blendTiles, type WeightedTile } from '@/server/tools/onnx/tiling.mjs'
 
 interface WeightedTilesParams {
   plan: TilePlan

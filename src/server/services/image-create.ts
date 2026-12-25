@@ -8,22 +8,20 @@ import { CATALOG_UNREACHABLE_REASON } from '@/core/catalog'
 import { PRICING_VERSION, SEED_MAX, SUBMIT_GRACE_MS } from '@/core/constants'
 import { isNonEmptyString } from '@/core/guards'
 import { maskTransportOf } from '@/core/mask/input-images'
+import { endpointText } from '@/core/mlx/mlx-text'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import type { ImagePreset } from '@/core/presets/image/types'
 import { imageUnitOf } from '@/core/pricing/quote'
+import type { AttachedTo } from '@/core/schemas/attached-to'
 import type { CustomEndpoint } from '@/core/schemas/custom-endpoint'
-import type {
-  AttachedTo,
-  ImageCost,
-  ImageGenerationInput,
-  ImageRecord,
-} from '@/core/schemas/image-record'
+import type { ImageCost, ImageGenerationInput, ImageRecord } from '@/core/schemas/image-record'
 import { PresetSnapshotSchema } from '@/core/schemas/preset-snapshot'
 import type { UploadItem } from '@/core/schemas/upload-item'
 import { missingReferenceText } from '@/core/validation/references'
 
 import { HttpError } from '../errors'
-import { awaitEndpointUsable, endpointBlockReason } from '../health/endpoint-health'
+import { endpointBlockReason } from '../health/endpoint-health'
+import { awaitEndpointUsable } from '../health/endpoint-probe'
 import { startImageSubmit } from '../jobs/image-submit-queue'
 import { customRecordSource } from '../providers/custom/record-source'
 import { saveImage } from '../repos/images'
@@ -180,7 +178,10 @@ export async function createImage(params: CreateImageParams): Promise<ImageRecor
   const endpoint = await customEndpointOrNull(preset.id)
 
   if (!isNil(endpoint) && !(await awaitEndpointUsable(endpoint.id))) {
-    throw new HttpError(400, endpointBlockReason(endpoint.id) ?? CATALOG_UNREACHABLE_REASON)
+    throw new HttpError(
+      400,
+      endpointBlockReason(endpoint.id) ?? endpointText(endpoint.id, CATALOG_UNREACHABLE_REASON),
+    )
   }
 
   const attachedTo = await attachedToOf(input)

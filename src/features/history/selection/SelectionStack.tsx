@@ -1,4 +1,5 @@
-import { type HistoryItem, posterSrc } from '@/lib/feed/output-items'
+import { type HistoryItem } from '@/lib/feed/history-item'
+import { posterSrc } from '@/lib/feed/record-media'
 import { RetryImage } from '@/ui/RetryImage'
 
 import { StackIcon } from './StackIcon'

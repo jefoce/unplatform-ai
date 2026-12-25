@@ -7,6 +7,10 @@ export const MODEL_ROLES = [
   'face_detect',
   'depth',
   'interpolate',
+  'speech',
+  'separate',
+  'lip_sync',
+  'text_to_speech',
 ] as const
 
 export type ModelRole = (typeof MODEL_ROLES)[number]
@@ -36,6 +40,10 @@ export const MODEL_TIER_IDS_BY_ROLE: Record<ModelRole, readonly ModelTier[]> = {
   face_detect: [],
   depth: [],
   interpolate: ['balanced'],
+  speech: [],
+  separate: [],
+  lip_sync: [],
+  text_to_speech: [],
 }
 
 export const DEPTH_MODES = ['inverse', 'metric'] as const
@@ -60,7 +68,7 @@ export type MattingKernel = (typeof MATTING_KERNELS)[number]
 
 export const DEFAULT_MATTING_KERNEL: MattingKernel = 'lanczos3'
 
-const SPDX_LICENSE_IDS = ['MIT', 'Apache-2.0', 'BSD-3-Clause'] as const
+const SPDX_LICENSE_IDS = ['MIT', 'Apache-2.0', 'BSD-3-Clause', 'CC-BY-4.0'] as const
 
 /**
  * Maps an older lower-case license id to its exact SPDX case.

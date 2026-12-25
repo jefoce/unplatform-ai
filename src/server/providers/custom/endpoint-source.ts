@@ -6,6 +6,7 @@ import path from 'node:path'
 import { isNil } from 'lodash-es'
 import { z } from 'zod'
 
+import { MLX_ENDPOINT_ID } from '@/core/endpoints'
 import { messageOf } from '@/core/errors'
 import { isNonEmptyString, isRecord } from '@/core/guards'
 import {
@@ -16,6 +17,7 @@ import {
 
 import { isCustomEndpointMockMode } from '../../config/mock-mode'
 import { readJsonStrict } from '../../fs/json-file'
+import { mlxSystemEndpoint, withMlxEndpoint } from '../../mlx/system-endpoint'
 import { STORAGE_ROOT } from '../../paths'
 import { getSecret } from '../../secrets'
 import { customMockEndpoints } from '../mock/custom-mock'
@@ -92,7 +94,7 @@ export async function getEndpoints(): Promise<readonly CustomEndpoint[]> {
 
   const file = await getEndpointFile()
 
-  return file?.endpoints ?? []
+  return withMlxEndpoint(file?.endpoints ?? [])
 }
 
 export async function getEndpoint(id: string): Promise<CustomEndpoint | null> {
@@ -113,6 +115,10 @@ export function getEndpointsSync(): readonly CustomEndpoint[] {
     return customMockEndpoints()
   }
 
+  return withMlxEndpoint(readEndpointsSync())
+}
+
+function readEndpointsSync(): readonly CustomEndpoint[] {
   let text: string
 
   try {
@@ -148,6 +154,10 @@ export function getEndpointSync(id: string): CustomEndpoint | null {
 
 /** Compact JSON map keyed by endpoint id. Missing or malformed reads as no token. */
 export function getEndpointToken(endpointId: string): string | null {
+  if (endpointId === MLX_ENDPOINT_ID) {
+    return mlxSystemEndpoint.token
+  }
+
   const raw = getSecret('CUSTOM_ENDPOINT_TOKENS')
 
   if (!isNonEmptyString(raw)) {

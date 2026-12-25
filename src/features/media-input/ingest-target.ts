@@ -4,12 +4,13 @@ import type { KindExtensions } from '@/core/media/media-kinds'
 import { MEDIA_KINDS, type MediaKind } from '@/core/media/media-types'
 import { getPreset } from '@/core/presets'
 import { referenceSlots } from '@/core/prompt-tokens'
+import { presetForTab } from '@/core/video-edit/edit-preset'
 import { useVideoToolModeStore } from '@/features/generator/panel/video-tool-mode-store'
 import { useGeneratorStore } from '@/features/generator/store/store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { currentImagePreset } from '@/features/image-generator/preset'
 import { useImageGeneratorStore } from '@/features/image-generator/store'
 import { extensionsFromLimits, useMediaPickerStore } from '@/features/media-picker/picker/store'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
 import { currentWorkspaceTab } from '@/features/shared/use-workspace-tab'
 
 export interface IngestTarget {
@@ -24,17 +25,25 @@ export interface IngestTarget {
 function allowedKinds(): MediaKind[] {
   const state = useGeneratorStore.getState()
 
-  if (state.tab !== 'references') {
+  if (state.tab === 'frames') {
+    if (getPreset(state.presetId).frames.audio === true) {
+      return ['image', 'audio']
+    }
+
     return ['image']
   }
 
-  const preset = getPreset(state.presetId)
+  const preset = presetForTab(getPreset(state.presetId), state.tab)
 
   const { counts } = referenceSlots(state.references, (id) => {
     return state.uploadsById[id]?.kind
   })
 
   return MEDIA_KINDS.filter((kind) => {
+    if (state.tab === 'edit' && kind === 'video') {
+      return true
+    }
+
     return counts[kind] < preset.references[kind]
   })
 }
@@ -57,7 +66,7 @@ export function ingestTarget(): IngestTarget {
   }
 
   const tab = currentWorkspaceTab()
-  const toolStore = tab === 'image' ? useToolModeStore : useVideoToolModeStore
+  const toolStore = tab === 'image' ? useImageToolModeStore : useVideoToolModeStore
 
   if (!isNil(toolStore.getState().toolKind)) {
     const kind: MediaKind = tab === 'image' ? 'image' : 'video'

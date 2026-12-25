@@ -11,8 +11,10 @@ import { graceDelayMs, inputIds, transportsFor, withTransports } from '@/core/su
 import type { ResolvedTransport } from '@/core/transport'
 import type { Dict } from '@/core/utility-types'
 import { missingInputText } from '@/core/validation/references'
+import { editClipOf } from '@/core/video-edit/edit-input'
 
 import { findVideoPresetAny } from '../catalog/model-catalog'
+import { convertEditClip, type EditClipCopy, removeEditClip } from '../media/edit-clip'
 import { missingPresetError } from '../providers/custom/record-instance'
 import { ProviderError, providerStatusOf } from '../providers/provider-error'
 import type { SubmittedJob } from '../providers/types'
@@ -87,6 +89,7 @@ async function beginUpload(id: string): Promise<Prepared | null> {
       uploads,
       preset,
       remoteConfigured: !isNil(getObjectStore()),
+      editSourceId: record.input.editSource,
     })
 
     const hasUploads = !isEmpty(inputIds(record.input))
@@ -105,7 +108,46 @@ async function beginUpload(id: string): Promise<Prepared | null> {
 }
 
 async function uploadAndSend(params: Prepared, signal?: AbortSignal): Promise<void> {
-  const { record, uploads, transports } = params
+  const copy = await editCopyOf(params, signal)
+
+  try {
+    await uploadThenSend({ ...params, copy }, signal)
+  } finally {
+    await removeEditClip(copy)
+  }
+}
+
+/**
+ * Converted copy of the clip an edit changes, or null when it can go as it is.
+ */
+async function editCopyOf(params: Prepared, signal?: AbortSignal): Promise<EditClipCopy | null> {
+  const { record, uploads } = params
+  const clip = editClipOf(record.input, uploads)
+  const preset = await findVideoPresetAny(record.input.presetId)
+
+  if (isNil(clip) || clip.missing === true || isNil(preset?.edit)) {
+    return null
+  }
+
+  return convertEditClip({ upload: clip, edit: preset.edit, signal })
+}
+
+function copiesOf(record: GenerationRecord, copy: EditClipCopy | null): Dict<EditClipCopy> {
+  const { editSource } = record.input
+
+  if (isNil(copy) || isNil(editSource)) {
+    return {}
+  }
+
+  return { [editSource]: copy }
+}
+
+interface UploadThenSendParams extends Prepared {
+  copy: EditClipCopy | null
+}
+
+async function uploadThenSend(params: UploadThenSendParams, signal?: AbortSignal): Promise<void> {
+  const { record, uploads, transports, copy } = params
 
   throwIfStopped(signal)
 
@@ -121,7 +163,14 @@ async function uploadAndSend(params: Prepared, signal?: AbortSignal): Promise<vo
     throw missingPresetError(record)
   }
 
-  await uploadUrls({ id: record.id, uploads, transports, signal })
+  await uploadUrls({
+    id: record.id,
+    uploads,
+    transports,
+    copies: copiesOf(record, copy),
+    signal,
+  })
+
   throwIfStopped(signal)
 
   const built = await buildMedia({

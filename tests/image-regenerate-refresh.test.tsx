@@ -9,7 +9,7 @@ import { resetReuseSwaps } from '@/features/shared/reuse-swap'
 import type * as ToolsModule from '@/lib/api/tools'
 
 import type { ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { required } from './helpers/required'
 
 const mocks = vi.hoisted(() => {

@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PixelSize } from '@/core/media/geometry'
 import type { UpscaleResultSize } from '@/core/tools/upscale/result-size'
 import { useBatchTools } from '@/features/history/selection/use-batch-tools'
-import { useToolModeStore } from '@/features/shared/tool-mode-store'
+import { useImageToolModeStore } from '@/features/image-generator/image-tool-mode-store'
 import { UpscaleSummary } from '@/features/tools/UpscaleSummary'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { mixedImageItems } from './helpers/image-history'
 
@@ -51,7 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   window.history.replaceState({}, '', '/')
-  useToolModeStore.getState().exit()
+  useImageToolModeStore.getState().exit()
 })
 
 function resultSize(
@@ -119,7 +119,7 @@ describe('batch upscale targets', () => {
 
 describe('batch reference gate', () => {
   it('blocks reference while a tool media input is active', () => {
-    useToolModeStore.getState().enter('upscale')
+    useImageToolModeStore.getState().enter('upscale')
 
     const { result } = renderHook(() => {
       return useBatchTools(mixedImageItems())

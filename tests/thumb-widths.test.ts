@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { THUMB_ENCODER_VERSION } from '../src/core/constants'
-import { imageThumbForWidth, posterForWidth } from '../src/lib/feed/output-items'
+import { imageThumbForWidth, posterForWidth } from '../src/lib/feed/record-media'
 import { posterWidthFor } from '../src/server/media/poster-width'
 import { thumbCacheKey } from '../src/server/media/thumbs'
 import { record } from './helpers/history'

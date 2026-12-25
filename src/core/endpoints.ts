@@ -1,5 +1,11 @@
 import { isNil } from 'lodash-es'
 
+/**
+ * The Apple Silicon engine acts as an endpoint the app runs itself.
+ * It is never listed or saved with the user's endpoints.
+ */
+export const MLX_ENDPOINT_ID = 'mlx'
+
 export const ENDPOINT_HEALTH_STATES = [
   'ok',
   'unreachable',

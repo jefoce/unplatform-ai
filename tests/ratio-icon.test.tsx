@@ -9,7 +9,7 @@ import { RatioIcon } from '@/ui/RatioIcon'
 
 import type { AspectRatio } from '../src/core/presets/video/types'
 import type { GenerationRecord } from '../src/core/schemas/generation-record'
-import { videoItem } from '../src/lib/feed/output-items'
+import { videoItem } from '../src/lib/feed/video-item'
 
 vi.mock('@/lib/api/tools', async () => {
   const actual = await vi.importActual('@/lib/api/tools')
@@ -89,7 +89,7 @@ beforeEach(() => {
   useGeneratorStore.setState({
     presetId: 'wan-3.0',
     tab: 'frames',
-    prompts: { frames: '', references: '', unknown: '' },
+    prompts: { frames: '', references: '', edit: '', unknown: '' },
     audio: true,
     duration: 5,
     aspectRatio: '16:9',

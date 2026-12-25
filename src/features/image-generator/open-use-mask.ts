@@ -1,7 +1,7 @@
 'use client'
 
 import { openMaskEditorForImage } from '@/features/tools/mask/open-mask-editor-for-image'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 import { prepareMaskMode } from './prepare-mask-mode'
 

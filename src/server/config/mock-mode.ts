@@ -19,6 +19,14 @@ export function isMockMode(): boolean {
 }
 
 /**
+ * Edit models nobody ran for real stay hidden. The mock shows them, and
+ * `EDIT_UNCHECKED=1` does for a run with a real key.
+ */
+export function allowsUncheckedEdit(): boolean {
+  return isMockMode() || process.env.EDIT_UNCHECKED === '1'
+}
+
+/**
  * In-process custom endpoint mock, driven by the upai/1 fixtures.
  */
 export function isCustomEndpointMockMode(): boolean {

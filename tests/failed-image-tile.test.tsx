@@ -6,7 +6,7 @@ import { HistoryTile } from '@/features/history/list/HistoryTile'
 
 import { ZOOM_DEFAULT } from '../src/core/constants'
 import type { ImageOutput, ImageRecord } from '../src/core/schemas/image-record'
-import { imageItems } from '../src/lib/feed/output-items'
+import { imageItems } from '../src/lib/feed/image-items'
 import { handleNoop } from './helpers/history'
 import { required } from './helpers/required'
 

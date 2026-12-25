@@ -2,7 +2,7 @@
 
 import { create } from 'zustand'
 
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 export interface UseMaskRequest {
   item: ImageGridItem

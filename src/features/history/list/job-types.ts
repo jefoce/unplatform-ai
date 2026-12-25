@@ -4,6 +4,8 @@ import type { ProgressPhase } from '@/core/progress'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
 import type { ToolKind } from '@/core/tools/tool-kind'
+import type { Transfer, TransferStop } from '@/features/models/transfers'
+import type { TimelineExportJob } from '@/features/shared/timeline-export-job'
 import type { ToolRunView } from '@/features/tools/tool-run-types'
 
 export const JOB_CATEGORIES = ['video', 'image', 'tools', 'downloads'] as const
@@ -65,7 +67,18 @@ interface DownloadJobCancel {
   modelId: string
 }
 
+interface TransferJobCancel {
+  kind: 'transfer'
+  stop: TransferStop
+}
+
+export interface TimelineJobCancel {
+  kind: 'timeline'
+}
+
 export type JobCancel =
+  | TimelineJobCancel
+  | TransferJobCancel
   | VideoJobCancel
   | ImageJobCancel
   | ToolJobCancel
@@ -85,9 +98,14 @@ interface MaskJobRetry {
 
 export type JobRetry = ToolJobRetry | MaskJobRetry
 
+export type JobLine = JobCategory | 'mlx' | 'mlx-downloads'
+
 export interface JobEntry {
   id: string
   category: JobCategory
+
+  /** Waiting jobs of one line start one after the other. */
+  line: JobLine
   group: JobGroup
   title: string
   statusText: string
@@ -120,4 +138,10 @@ export interface JobSources {
   imageRecords: ImageRecord[]
   toolRuns: ToolJobSource[]
   downloads: ModelInstallView[]
+
+  /** Every other download, such as MLX models and engine packs. */
+  transfers?: readonly Transfer[]
+
+  /** The export of the timeline, while it runs. */
+  timelineExport?: TimelineExportJob | null
 }

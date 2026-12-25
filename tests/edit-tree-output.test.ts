@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
+import { editStackSummary } from '../src/core/edits/stack-summary'
 import { editDeleteRules, removeEditVersion } from '../src/core/edits/version-delete'
-import {
-  editStackSummary,
-  flattenVersionTree,
-  versionNumberFor,
-} from '../src/core/edits/version-tree'
+import { flattenVersionTree, versionNumberFor } from '../src/core/edits/version-tree'
 import type { EditStack, EditVersion } from '../src/core/schemas/edit-stack'
 
 interface VersionParams {

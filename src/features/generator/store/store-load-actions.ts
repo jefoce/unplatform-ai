@@ -8,7 +8,7 @@ import { DEFAULT_VIDEO_PRESET_ID, findPreset, getPreset } from '@/core/presets'
 import { isCustomPresetId } from '@/core/presets/custom'
 import { canonicalizePrompt, referenceSlots } from '@/core/prompt-tokens'
 
-import { inputFromState } from './store-draft'
+import { inputFromState, sideFor } from './store-draft'
 import { clampReferenceDuration } from './store-helpers'
 import type { GeneratorGetState, GeneratorSetState, GeneratorState } from './store-state'
 
@@ -24,6 +24,7 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
       if (isNil(found) && isCustomPresetId(input.presetId)) {
         set((state) => {
           return {
+            ...sideFor(state, input.tab),
             ...omit(input, 'prompt'),
             prompts: { ...state.prompts, [input.tab]: input.prompt },
             uploadsById: cache,
@@ -44,6 +45,7 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
 
       set((state) => {
         return {
+          ...sideFor(state, input.tab),
           ...omit(normalized, 'prompt'),
           duration,
           prompts: { ...state.prompts, [input.tab]: input.prompt },
@@ -79,8 +81,10 @@ export function createLoadActions(set: GeneratorSetState, get: GeneratorGetState
         return state.uploadsById[id]?.kind
       })
 
-      const references = canonicalizePrompt(state.prompts.references, counts)
-      const next = omit({ ...input, duration, prompts: { ...state.prompts, references } }, 'prompt')
+      // The images belong to the side on show, so only its prompt can name them.
+      const tab = state.tab === 'edit' ? 'edit' : 'references'
+      const prompts = { ...state.prompts, [tab]: canonicalizePrompt(state.prompts[tab], counts) }
+      const next = omit({ ...input, duration, prompts }, 'prompt')
 
       if (!isEqual(pick(state, Object.keys(next)), next)) {
         set(next)

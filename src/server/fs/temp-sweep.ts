@@ -8,7 +8,7 @@ import { isNil } from 'lodash-es'
 
 import { UPLOAD_CLEANUP_MS } from '@/core/constants'
 import { EDIT_STACK_FILE_NAME } from '@/core/edits/edit-stack-types'
-import { EditStackSchema } from '@/core/schemas/edit-stack'
+import { type EditStack, EditStackSchema } from '@/core/schemas/edit-stack'
 
 import {
   COMPAT_DIR,
@@ -23,7 +23,7 @@ import {
   UPLOADS_DIR,
   VIDEOS_DIR,
 } from '../paths'
-import { isOwnedName, readJson, removeOwnedFile } from './json-file'
+import { isOwnedName, readJsonStrict, removeOwnedFile } from './json-file'
 import { isUuid } from './media-ref'
 import { removeStaleTempDir } from './temp-dir'
 
@@ -45,23 +45,28 @@ export const SWEEP_DIRS = [
   MASKS_DIR,
 ]
 
+/** Records whose unused edit files stay, because something may still point at them. */
+export type KeptEdits = ReadonlySet<string> | 'all'
+
+const NO_EDITS: KeptEdits = new Set()
+
 /**
  * Deletes files a killed write left behind. Runs once at boot, before any job starts.
  */
-export async function sweepInterruptedTemps(): Promise<number> {
+export async function sweepInterruptedTemps(keptEdits = NO_EDITS): Promise<number> {
   let removed = 0
 
   for (const dir of SWEEP_DIRS) {
     removed += await removeTemps(dir, dir === STORAGE_TMP_DIR)
   }
 
-  return removed + (await sweepEditStacks())
+  return removed + (await sweepEditStacks(keptEdits))
 }
 
 /**
  * Edit stacks keep their temp files inside one folder per record.
  */
-async function sweepEditStacks(): Promise<number> {
+async function sweepEditStacks(keptEdits: KeptEdits): Promise<number> {
   let removed = await removeTemps(EDITS_DIR)
 
   const entries = await fs.readdir(EDITS_DIR, { withFileTypes: true }).catch(() => {
@@ -74,6 +79,11 @@ async function sweepEditStacks(): Promise<number> {
     }
 
     removed += await removeTemps(path.join(EDITS_DIR, entry.name))
+
+    if (keptEdits === 'all' || keptEdits.has(entry.name)) {
+      continue
+    }
+
     removed += await removeUnreferencedEditFiles(entry.name, path.join(EDITS_DIR, entry.name))
   }
 
@@ -82,14 +92,14 @@ async function sweepEditStacks(): Promise<number> {
 
 /**
  * Removes an edit file written just before the stack entry that never landed.
- * A stack file that exists but does not parse is left alone, so a bad read never deletes media.
+ * A stack file that can not be read or parsed is left alone, so a bad read never deletes media.
  */
 async function removeUnreferencedEditFiles(recordId: string, dir: string): Promise<number> {
   if (!isUuid(recordId)) {
     return 0
   }
 
-  const kept = await editFilesInUse(recordId, dir)
+  const kept = await editFilesInUse(dir)
 
   if (isNil(kept)) {
     return 0
@@ -114,23 +124,15 @@ async function removeUnreferencedEditFiles(recordId: string, dir: string): Promi
 }
 
 /**
- * Names the stack references, or null when a present stack file did not parse.
+ * Names the stack references, or null when nobody can tell. Only a list that is missing for
+ * sure makes its files orphans.
  */
-async function editFilesInUse(recordId: string, dir: string): Promise<Set<string> | null> {
-  const stackFile = path.join(dir, EDIT_STACK_FILE_NAME)
+async function editFilesInUse(dir: string): Promise<Set<string> | null> {
+  let stack: EditStack | null
 
-  const hasStackFile = await fs.access(stackFile).then(
-    () => {
-      return true
-    },
-    () => {
-      return false
-    },
-  )
-
-  const stack = await readJson(stackFile, EditStackSchema)
-
-  if (hasStackFile && isNil(stack)) {
+  try {
+    stack = await readJsonStrict(path.join(dir, EDIT_STACK_FILE_NAME), EditStackSchema)
+  } catch {
     return null
   }
 
@@ -138,6 +140,7 @@ async function editFilesInUse(recordId: string, dir: string): Promise<Set<string
 
   for (const version of stack?.versions ?? []) {
     kept.add(path.basename(version.file))
+    kept.add(path.basename(version.sound?.original ?? version.file))
 
     for (const mask of version.masks ?? []) {
       kept.add(path.basename(mask))

@@ -47,7 +47,7 @@ const DEPCRUISE = path.join(
 
 const ALLOWLIST = path.join(process.cwd(), 'docs', 'route-service-allowlist.json')
 
-const RouteAllowlistSchema = z.array(z.string())
+const RouteAllowlistSchema = z.record(z.string(), z.array(z.string()))
 
 const ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'cf-depcruise-layers-'))
 
@@ -57,6 +57,9 @@ const SERVER_FORBIDDEN: ServerFixture[] = [
   { rule: 'providers-no-upward', from: 'providers', to: 'jobs' },
   { rule: 'providers-no-upward', from: 'providers', to: 'services' },
   { rule: 'jobs-no-services', from: 'jobs', to: 'services' },
+  { rule: 'providers-no-local-media-lookup', from: 'providers', to: 'uploads' },
+  { rule: 'tools-no-orchestration', from: 'tools', to: 'jobs' },
+  { rule: 'tools-no-orchestration', from: 'tools', to: 'services' },
 ]
 
 const SERVER_ALLOWED: ServerFixture[] = [{ rule: 'repos-and-fs-bottom', from: 'repos', to: 'fs' }]
@@ -76,7 +79,7 @@ function readAllowlist(): string[] {
     return []
   }
 
-  return RouteAllowlistSchema.parse(JSON.parse(fs.readFileSync(ALLOWLIST, 'utf8')))
+  return Object.keys(RouteAllowlistSchema.parse(JSON.parse(fs.readFileSync(ALLOWLIST, 'utf8'))))
 }
 
 function writeFile(relative: string, content: string): void {

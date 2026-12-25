@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => {
     isLearned: false,
   }
 
-  return { isUnknown: false, unknown }
+  return { isUnknown: false, usd: null as number | null, unknown }
 })
 
 vi.mock('@/server/services/estimate-generation', async (importOriginal) => {
@@ -39,7 +39,9 @@ vi.mock('@/server/services/estimate-generation', async (importOriginal) => {
         return mocks.unknown
       }
 
-      return actual.estimateGeneration(draft)
+      const estimate = await actual.estimateGeneration(draft)
+
+      return { ...estimate, estimatedUsd: mocks.usd ?? estimate.estimatedUsd }
     },
   }
 })
@@ -85,6 +87,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   mocks.isUnknown = false
+  mocks.usd = null
   vi.stubEnv('OPENROUTER_MOCK', '1')
 })
 
@@ -148,6 +151,29 @@ describe('unpriceable video estimate', () => {
     })
 
     expect(await listGenerations()).toHaveLength(before.length)
+  })
+
+  it('refuses a price the user did not agree to and writes no record', async () => {
+    const { createGeneration } = await import('@/server/services/create-generation')
+    const { listGenerations } = await import('@/server/repos/generations')
+    const before = await listGenerations()
+
+    await expect(
+      createGeneration(inputFor(getPreset('wan-3.0')), { expectedUsd: 0.01 }),
+    ).rejects.toMatchObject({ status: 412 })
+
+    expect(await listGenerations()).toHaveLength(before.length)
+  })
+
+  it('compares the prices as they are shown', async () => {
+    const { createGeneration } = await import('@/server/services/create-generation')
+    const input = inputFor(getPreset('wan-3.0'))
+
+    mocks.usd = 0.15051
+
+    await expect(createGeneration(input, { expectedUsd: 0.15049 })).rejects.toMatchObject({
+      status: 412,
+    })
   })
 
   it('returns the null price unchanged from the estimate route', async () => {

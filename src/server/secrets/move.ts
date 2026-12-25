@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { isNil } from 'lodash-es'
+import { isEmpty, isNil } from 'lodash-es'
 
 import { isNonEmptyString } from '@/core/guards'
 import { SECRET_NAMES, type SecretName } from '@/core/secret-names'
@@ -10,6 +10,13 @@ import { DENIED_LOAD_ERROR } from './access'
 import type { SecretBackend } from './types'
 
 type Values = Partial<Record<SecretName, string>>
+
+export interface SecretCopy {
+  values: Values
+
+  /** Puts the target back as it was before the copy. */
+  undo: () => Promise<void>
+}
 
 function storedValues(raw: Partial<Record<SecretName, string>>): Values {
   const values: Values = {}
@@ -29,30 +36,6 @@ function sameStoredValues(left: Values, right: Values): boolean {
   return SECRET_NAMES.every((name) => {
     return (left[name] ?? '') === (right[name] ?? '')
   })
-}
-
-interface RestoreSourceParams {
-  source: SecretBackend
-  oldValues: Values
-  names: SecretName[]
-}
-
-async function restoreSource(params: RestoreSourceParams): Promise<void> {
-  const { source, oldValues, names } = params
-
-  for (const name of names) {
-    const value = oldValues[name]
-
-    if (!isNonEmptyString(value)) {
-      continue
-    }
-
-    try {
-      await source.set(name, value)
-    } catch {
-      // Best effort while the original delete error surfaces.
-    }
-  }
 }
 
 interface CleanupTargetParams {
@@ -111,34 +94,15 @@ async function writeTarget(params: TargetWriteParams): Promise<void> {
   }
 }
 
-interface SourceDeleteParams {
-  source: SecretBackend
-  oldValues: Values
-  deleted: SecretName[]
-}
-
-async function deleteSourceEntries(params: SourceDeleteParams): Promise<void> {
-  const { source, oldValues, deleted } = params
-
-  for (const name of SECRET_NAMES) {
-    if (!isNonEmptyString(oldValues[name])) {
-      continue
-    }
-
-    deleted.push(name)
-    await source.remove(name)
-  }
-}
-
 /**
- * Copies every stored key to the target, verifies the result, then deletes the source.
- * Any failure restores both sides to the source values and leaves the source untouched.
+ * Copies every stored key to the target and verifies the copy by reading it back.
+ * The source is never changed. A failure puts the target back as it was.
  */
-export async function moveStoredSecrets(
+export async function copyStoredSecrets(
   source: SecretBackend,
   target: SecretBackend,
-): Promise<Values> {
-  let raw: Partial<Record<SecretName, string>>
+): Promise<SecretCopy> {
+  let raw: Values
 
   try {
     raw = await source.getAll()
@@ -150,36 +114,52 @@ export async function moveStoredSecrets(
     throw error
   }
 
-  const oldValues = storedValues(raw)
+  const values = storedValues(raw)
   const targetBefore = storedValues(await target.getAll())
   const touched: SecretName[] = []
-  const deleted: SecretName[] = []
+
+  const undo = async () => {
+    await cleanupTarget({ target, targetBefore, touched })
+  }
 
   try {
-    await writeTarget({ target, targetBefore, oldValues, touched })
+    await writeTarget({ target, targetBefore, oldValues: values, touched })
 
     const after = storedValues(await target.getAll())
 
-    if (!sameStoredValues(after, oldValues)) {
+    if (!sameStoredValues(after, values)) {
       throw new HttpError(500, 'Secret storage verification failed')
     }
 
-    try {
-      await deleteSourceEntries({ source, oldValues, deleted })
-    } catch (error) {
-      await restoreSource({ source, oldValues, names: deleted })
-
-      throw error
-    }
-
-    return oldValues
+    return { values, undo }
   } catch (error) {
-    await cleanupTarget({ target, targetBefore, touched })
+    await undo()
 
     if (error instanceof HttpError) {
       throw error
     }
 
     throw new HttpError(500, 'Could not move keys between storage backends')
+  }
+}
+
+/**
+ * Deletes every key from a store that is no longer in use.
+ * Call it only after the other store holds a verified copy and the choice points at it.
+ * False when a key may still be there. The read back decides, not the delete result.
+ */
+export async function clearStoredSecrets(source: SecretBackend): Promise<boolean> {
+  for (const name of SECRET_NAMES) {
+    try {
+      await source.remove(name)
+    } catch {
+      // The read back below reports what is left.
+    }
+  }
+
+  try {
+    return isEmpty(storedValues(await source.getAll()))
+  } catch {
+    return false
   }
 }

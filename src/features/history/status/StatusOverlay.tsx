@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn'
 import { ActiveStatus } from './ActiveStatus'
 import { FailedStatus } from './FailedStatus'
 import { PendingEffect } from './PendingEffect'
+import { labelWithPercent } from './status-tone'
 import type { StatusView } from './status-view'
 
 function menuLayer(menu: ReactNode | undefined) {
@@ -50,7 +51,16 @@ function statusViewWithPercent(view: StatusView, percent: number | undefined): S
     return view
   }
 
-  return { ...view, progressPercent: percent }
+  if (isNil(view.percentLabel)) {
+    return { ...view, progressPercent: percent }
+  }
+
+  // The bar and the label show one number. The record behind the label can be older.
+  return {
+    ...view,
+    label: labelWithPercent(view.percentLabel, percent),
+    progressPercent: percent,
+  }
 }
 
 function effectivePercent(view: StatusView, livePercent: number | undefined): number | undefined {
@@ -74,7 +84,9 @@ interface StatusOverlayProps {
 export function StatusOverlay(props: StatusOverlayProps) {
   const { view, recordId, boxAspect, fill: isFill = false, hasEdgeProgress = true } = props
 
-  const livePercent = useLivePercent(recordId)
+  const isEnded = view.tone === 'red'
+  const liveId = isEnded ? undefined : recordId
+  const livePercent = useLivePercent(liveId)
   const statusView = statusViewWithPercent(view, livePercent)
   const percent = effectivePercent(view, livePercent)
   const aspectStyle = { aspectRatio: boxAspect ?? view.aspect ?? '1 / 1', margin: '0 auto' }

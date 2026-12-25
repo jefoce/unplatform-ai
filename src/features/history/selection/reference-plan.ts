@@ -1,10 +1,11 @@
 import type { MediaKind } from '@/core/media/media-types'
+import type { ReferenceOutcome } from '@/features/shared/reference-outcome'
 import {
   referenceLimitClause,
   referenceLimitText,
   referenceNoneText,
 } from '@/features/shared/reference-text'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 
 interface ReferenceCapReasonParams {
   kind: MediaKind
@@ -30,34 +31,94 @@ export function referenceCapReason(params: ReferenceCapReasonParams): string | n
   return null
 }
 
-interface ReferencePlanParams {
-  items: HistoryItem[]
-  free: number
+/**
+ * What a batch did. `doneIds` need nothing more: added now, or attached before.
+ */
+export interface ReferenceBatch {
+  doneIds: string[]
+  added: number
+  attached: number
+  failed: number
+
+  /** True when the model had no room for the next item. */
+  isFull: boolean
+}
+
+/**
+ * Adds the items one by one, in selection order.
+ * An attached item takes no slot. A full model or a cancel stops the batch.
+ */
+export async function addReferenceBatch(
+  items: readonly HistoryItem[],
+  add: (item: HistoryItem) => Promise<ReferenceOutcome>,
+): Promise<ReferenceBatch> {
+  const batch: ReferenceBatch = { doneIds: [], added: 0, attached: 0, failed: 0, isFull: false }
+
+  for (const item of items) {
+    const outcome = await add(item)
+
+    if (outcome === 'cancelled') {
+      break
+    }
+
+    if (outcome === 'blocked') {
+      batch.isFull = true
+      break
+    }
+
+    if (outcome === 'failed') {
+      batch.failed += 1
+      continue
+    }
+
+    batch.doneIds.push(item.id)
+
+    if (outcome === 'added') {
+      batch.added += 1
+    } else {
+      batch.attached += 1
+    }
+  }
+
+  return batch
+}
+
+interface ReferenceBatchTextParams {
+  batch: ReferenceBatch
+  total: number
   max: number
   modelTitle: string
 }
 
-export interface ReferencePlan {
-  targets: HistoryItem[]
-  toast: string
-}
-
 /**
- * First M selected items that fill the free slots, plus one toast for the batch.
+ * One toast for the whole batch, with what really happened. Null when nothing did.
  */
-export function referencePlan(params: ReferencePlanParams): ReferencePlan {
-  const { items, free, max, modelTitle } = params
-  const count = Math.max(0, Math.min(items.length, free))
-  const targets = items.slice(0, count)
+export function referenceBatchText(params: ReferenceBatchTextParams): string | null {
+  const { batch, total, max, modelTitle } = params
+  const { added, attached, failed, isFull } = batch
 
-  if (count === items.length) {
-    const noun = count === 1 ? 'reference' : 'references'
-
-    return { targets, toast: `Added ${count} as ${noun}.` }
+  if (added === 0 && attached === 0 && failed === 0 && !isFull) {
+    return null
   }
 
-  return {
-    targets,
-    toast: `Added ${count} of ${items.length}. ${modelTitle} ${referenceLimitClause(max)}.`,
+  const noun = added === 1 ? 'reference' : 'references'
+  const parts = [`Added ${added} of ${total}.`]
+
+  if (added === total) {
+    return `Added ${added} as ${noun}.`
   }
+
+  if (attached > 0) {
+    parts.push(`${attached} already attached.`)
+  }
+
+  if (failed > 0) {
+    parts.push(`${failed} failed.`)
+  }
+
+  if (isFull) {
+    parts.push(`${modelTitle} ${referenceLimitClause(max)}.`)
+  }
+
+  return parts.join(' ')
 }

@@ -5,7 +5,7 @@ import { chunk } from 'lodash-es'
 
 import { HISTORY_GRID_GAP } from '@/core/constants'
 import type { MasonryRow } from '@/core/feed/masonry-types'
-import type { HistoryItem } from '@/lib/feed/output-items'
+import type { HistoryItem } from '@/lib/feed/history-item'
 import { useMasonryWindow } from '@/lib/use-masonry-window'
 import { useMediaWidth } from '@/lib/use-media-width'
 

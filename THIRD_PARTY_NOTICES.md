@@ -20,6 +20,34 @@ This file lists the runtimes bundled in desktop installers. The npm section is g
 | sharp              | 0.35.5                                    | Apache-2.0        | https://github.com/lovell/sharp/tree/v0.35.5                                                                                                     |
 | @napi-rs/keyring   | 2.1.2                                     | MIT               | https://github.com/Brooooooklyn/keyring-node                                                                                                     |
 
+### 3D mannequin
+
+The head and face shapes in `public/scene/mannequin.glb` come from ICT-FaceKit Light, MIT, Copyright (c) 2020 USC Institute for Creative Technologies. The body comes from MakeHuman data (CC0).
+
+```text
+MIT License
+
+Copyright (c) 2020 USC Institute for Creative Technologies
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 The bundled libvips 8.18.7 is LGPL-3.0-or-later. Its license text is in [licenses/LICENSE.lgpl3](licenses/LICENSE.lgpl3), which incorporates the GNU GPL version 3 in [licenses/COPYING.GPLv3](licenses/COPYING.GPLv3). The libraries it bundles use the licenses below.
 
 <!-- libvips-bundle:start -->

@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { RecordSource } from '@/core/schemas/record-source'
 import { DetailsPanel } from '@/features/history/details/DetailsPanel'
 
-import { type HistoryItem, videoItem } from '../src/lib/feed/output-items'
+import { type HistoryItem } from '../src/lib/feed/history-item'
+import { videoItem } from '../src/lib/feed/video-item'
 import { record } from './helpers/history'
 import { imageItem, savedOutput } from './helpers/image-details-fixture'
 

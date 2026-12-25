@@ -1,10 +1,12 @@
 import 'server-only'
 
+import { isNil } from 'lodash-es'
+
 import { INTERRUPT_SENDING_TEXT } from '@/core/provider-errors/app'
 import type { ImageRecord } from '@/core/schemas/image-record'
 
 import { providerStatusOf } from '../providers/provider-error'
-import { loadImage, saveImage } from '../repos/images'
+import { loadImage, loadImageStrict, saveImage } from '../repos/images'
 import { withLock } from '../sync/lock'
 import { errorText, isUncertain } from './image-calls'
 
@@ -23,6 +25,32 @@ export async function updateImage(
     const next = patch(record)
 
     if (!next) {
+      return null
+    }
+
+    return saveImage(next)
+  })
+}
+
+/**
+ * Like `updateImage`, for a step that owns files of finished pictures.
+ * Null means the record is gone for sure or the patch declined. A record that cannot be read
+ * throws, so its files stay for the recovery.
+ */
+export async function updateImageStrict(
+  id: string,
+  patch: (record: ImageRecord) => ImageRecord | null,
+): Promise<ImageRecord | null> {
+  return withLock(id, async () => {
+    const record = await loadImageStrict(id)
+
+    if (isNil(record)) {
+      return null
+    }
+
+    const next = patch(record)
+
+    if (isNil(next)) {
       return null
     }
 

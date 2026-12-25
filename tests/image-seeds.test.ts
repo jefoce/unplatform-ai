@@ -86,7 +86,16 @@ describe('image seeds', () => {
   it('sends one distinct sequential seed per Seedream image', async () => {
     const preset = imagePreset('seedream-5-0-pro')
     const source = record({ presetId: preset.id, seedUsed: 1000 })
-    const prepared = { record: source, preset, references: [], masks: [], prompt: null }
+
+    const prepared = {
+      record: source,
+      preset,
+      references: [],
+      masks: [],
+      maskSize: null,
+      stopSignal: new AbortController().signal,
+      prompt: null,
+    }
 
     generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
 
@@ -114,7 +123,16 @@ describe('image seeds', () => {
     const base = imagePreset('seedream-5-0-pro')
     const preset = { ...base, id: 'custom.ep-runs.sdxl', family: 'custom' as const, maxN: 4 }
     const source = record({ presetId: preset.id, seedUsed: 2100 })
-    const prepared = { record: source, preset, references: [], masks: [], prompt: null }
+
+    const prepared = {
+      record: source,
+      preset,
+      references: [],
+      masks: [],
+      maskSize: null,
+      stopSignal: new AbortController().signal,
+      prompt: null,
+    }
 
     generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
 
@@ -142,7 +160,16 @@ describe('image seeds', () => {
   it('sends no seed for a preset without seed support', async () => {
     const preset = imagePreset('seedream-5-0-flash')
     const source = record({ presetId: preset.id, seedUsed: 5, seed: 99 })
-    const prepared = { record: source, preset, references: [], masks: [], prompt: null }
+
+    const prepared = {
+      record: source,
+      preset,
+      references: [],
+      masks: [],
+      maskSize: null,
+      stopSignal: new AbortController().signal,
+      prompt: null,
+    }
 
     generate.mockResolvedValue({ items: [{ b64: '', mediaType: 'image/png' }], costUsd: null })
 

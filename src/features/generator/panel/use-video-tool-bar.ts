@@ -2,14 +2,16 @@
 
 import { isNil } from 'lodash-es'
 
+import { toolInputsWithSource } from '@/core/tools/normalize-tool-inputs'
 import type { ToolKind } from '@/core/tools/tool-kind'
 import type { ToolModeInput } from '@/core/tools/tool-mode-input'
 import { buildToolOptions } from '@/core/tools/tool-option-request'
 import { toolEngineKey } from '@/core/tools/tool-option-specs'
 import { startToolBarRun } from '@/features/generator/generate/tool-bar-run'
 import { useGeneratorStore } from '@/features/generator/store/store'
-import { sourceBinding, toolInputsWithSource } from '@/features/shared/tool-bar-body'
+import { sourceBinding } from '@/features/shared/tool-bar-body'
 import { rememberToolEngine } from '@/features/shared/tool-engines'
+import { openGradeForInput } from '@/features/tools/grade/grade-editor-store'
 import { notifyToolQueued, toastError } from '@/lib/notify'
 
 import { useVideoToolModeStore } from './video-tool-mode-store'
@@ -44,6 +46,12 @@ export function useVideoToolBar(): VideoToolBar {
   })
 
   const run = (): void => {
+    if (toolKind === 'grade' && !isNil(input)) {
+      openGradeForInput(input)
+
+      return
+    }
+
     if (isNil(toolKind) || isNil(input) || isNil(inputs)) {
       return
     }
@@ -73,7 +81,8 @@ export function useVideoToolBar(): VideoToolBar {
       .catch(toastError)
   }
 
-  const hasRun = !isNil(toolKind) && !isNil(input) && !isNil(inputs)
+  const canStart = !isNil(inputs) || toolKind === 'grade'
+  const hasRun = !isNil(toolKind) && !isNil(input) && canStart
 
   let recordId: string | null = null
 

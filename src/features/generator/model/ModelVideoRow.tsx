@@ -5,7 +5,9 @@ import { isNil } from 'lodash-es'
 import { Clock, Monitor, Volume2 } from 'lucide-react'
 
 import type { VideoPreset } from '@/core/presets/video/types'
+import { editLengthText } from '@/core/video-edit/edit-preset'
 
+import { useGeneratorStore } from '../store/store'
 import { iconFor } from './icon-for'
 import { MODEL_BADGE_ROW_CLASSES, MODEL_REASON_CLASSES } from './model-row-classes'
 import { isBlockedEntry, type ModelRowProps } from './model-row-props'
@@ -28,6 +30,18 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
   const reason = entry?.reason ?? null
   const isBlocked = isBlockedEntry(entry)
   const badges = videoBadgeText(preset, preset.defaultAspectRatio)
+
+  const isEdit = useGeneratorStore((state) => {
+    return state.tab === 'edit'
+  })
+
+  const edit = isEdit ? preset.edit : undefined
+  let { durationText } = badges
+
+  if (!isNil(edit)) {
+    durationText = editLengthText(edit)
+  }
+
   const reasonId = useId()
   const hasReason = isBlocked && !isNil(reason)
   const describedBy = hasReason ? reasonId : undefined
@@ -51,7 +65,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
         </ModelRowTitle>
       }
       headerExtra={null}
-      price={<ModelVideoPrice preset={preset} entry={entry} />}
+      price={<ModelVideoPrice preset={preset} entry={entry} billsClip={edit?.billsInput} />}
       onSelect={props.onSelect}
     >
       {hasReason && (
@@ -61,7 +75,7 @@ export function ModelVideoRow(props: ModelVideoRowProps) {
       )}
       <span className={MODEL_BADGE_ROW_CLASSES}>
         <ModelBadge icon={Monitor} text={badges.resolutionText} />
-        <ModelBadge icon={Clock} text={badges.durationText} />
+        <ModelBadge icon={Clock} text={durationText} />
         {preset.audio.supported && <ModelBadge icon={Volume2} label="Audio" />}
       </span>
       <ProviderFailingWarning modelId={model.id} className="mt-1" />

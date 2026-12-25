@@ -6,7 +6,7 @@ import { Download, ImagePlus } from 'lucide-react'
 
 import { plural } from '@/core/text'
 import { cn } from '@/lib/cn'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 import { Tooltip } from '@/ui/Tooltip'
 
 import { ACTION_BUTTON_CLASSES } from './selection-action-classes'

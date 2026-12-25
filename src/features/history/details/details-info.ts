@@ -16,7 +16,8 @@ import {
 } from '@/core/schemas/image-record'
 import { isGenerationActiveStatus } from '@/core/types'
 import { aspectLabel } from '@/features/shared/aspect-label'
-import { type ImageGridItem, imageShareCount } from '@/lib/feed/output-items'
+import { type ImageGridItem } from '@/lib/feed/history-item'
+import { imageShareCount } from '@/lib/feed/record-selectors'
 
 export interface CostInfo {
   text: string

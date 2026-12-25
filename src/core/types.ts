@@ -66,6 +66,9 @@ export interface CreditsInfo {
   balance: number | null
   keyLimitRemaining: number | null
   keyLimit: number | null
+
+  /** When the key ends. Null when it has no end, or nobody said. */
+  keyExpiresAt: string | null
   usageDaily: number | null
   usageMonthly: number | null
   localSpent: number
@@ -73,6 +76,9 @@ export interface CreditsInfo {
   source: AccountSource
   fetchedAt: string
   isReachable: boolean
+
+  /** The API key itself is not valid. A bad management key does not count. */
+  isKeyRefused: boolean
   error?: string
 }
 
@@ -117,6 +123,9 @@ export interface SecretStatus {
   storageChoice: SecretStorageChoice
   os: string
   fileWarning: string | null
+
+  /** Previous storage that may still hold old key copies. */
+  leftover: SecretStorageChoice | null
 }
 
 /**

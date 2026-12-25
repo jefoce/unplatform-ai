@@ -109,7 +109,7 @@ describe('video draft clearing', () => {
   it('clears the frames prompt and slots, keeps the settings, and undoes', () => {
     useGeneratorStore.setState({
       tab: 'frames',
-      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', edit: '', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['keep-ref'],
       uploadsById: uploadsOf(upload('start-1', 'image'), upload('end-1', 'image')),
@@ -129,7 +129,7 @@ describe('video draft clearing', () => {
     expect(result.current.isDisabled).toBe(false)
 
     act(() => {
-      undo = result.current.clear()
+      undo = result.current.clear().undo
     })
 
     const cleared = useGeneratorStore.getState()
@@ -159,7 +159,7 @@ describe('video draft clearing', () => {
   it('clears the references prompt and ids, keeps the settings, and undoes', () => {
     useGeneratorStore.setState({
       tab: 'references',
-      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', edit: '', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['ref-1'],
       uploadsById: uploadsOf(upload('ref-1', 'image')),
@@ -177,7 +177,7 @@ describe('video draft clearing', () => {
     let undo = noopUndo
 
     act(() => {
-      undo = result.current.clear()
+      undo = result.current.clear().undo
     })
 
     const cleared = useGeneratorStore.getState()
@@ -226,7 +226,7 @@ describe('video draft clearing', () => {
   it('keeps the prompt and inputs after a submit in both tabs', async () => {
     useGeneratorStore.setState({
       tab: 'frames',
-      prompts: { frames: 'frames prompt', references: 'references prompt', unknown: '' },
+      prompts: { frames: 'frames prompt', references: 'references prompt', edit: '', unknown: '' },
       frames: { start: 'start-1', end: 'end-1' },
       references: ['ref-1'],
     })
@@ -285,7 +285,7 @@ describe('image draft clearing', () => {
     expect(result.current.isDisabled).toBe(false)
 
     act(() => {
-      undo = result.current.clear()
+      undo = result.current.clear().undo
     })
 
     const cleared = useImageGeneratorStore.getState()
@@ -331,9 +331,10 @@ describe('ClearDraftButton', () => {
     mocks.confirmAction.mockResolvedValue(true)
 
     const undo = vi.fn()
+    const finalize = vi.fn()
 
     const onClear = vi.fn(() => {
-      return undo
+      return { undo, finalize }
     })
 
     render(<ClearDraftButton isDisabled={false} onClear={onClear} />)
@@ -366,7 +367,7 @@ describe('ClearDraftButton', () => {
     mocks.confirmAction.mockResolvedValue(false)
 
     const onClear = vi.fn(() => {
-      return noopUndo
+      return { undo: noopUndo, finalize: noopUndo }
     })
 
     render(<ClearDraftButton isDisabled={false} onClear={onClear} />)

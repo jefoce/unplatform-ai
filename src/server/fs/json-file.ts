@@ -3,6 +3,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { isEmpty, isNil } from 'lodash-es'
 import type { ZodType } from 'zod'
@@ -102,8 +103,26 @@ export async function readJson<T>(file: string, schema: ZodType<T>): Promise<T |
   return null
 }
 
-/** Missing returns null. A present file that cannot be read or parsed throws. */
+/** Pauses before a strict read tries again, so a short disk hiccup fails nothing. */
+const STRICT_RETRY_DELAYS = [30, 120]
+
+/**
+ * Missing returns null. A present file that cannot be read or parsed throws.
+ * Use it before a step that writes, deletes or pays because something is not there.
+ */
 export async function readJsonStrict<T>(file: string, schema: ZodType<T>): Promise<T | null> {
+  for (const delayMs of STRICT_RETRY_DELAYS) {
+    try {
+      return await readJsonStrictOnce(file, schema)
+    } catch {
+      await sleep(delayMs)
+    }
+  }
+
+  return readJsonStrictOnce(file, schema)
+}
+
+async function readJsonStrictOnce<T>(file: string, schema: ZodType<T>): Promise<T | null> {
   const isMissing = await fs.stat(file).then(
     () => {
       return false
@@ -187,9 +206,22 @@ export async function removeOwnedFile(file: string): Promise<void> {
 }
 
 export async function listJsonFileNames(dir: string): Promise<string[]> {
-  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => {
+  return listJsonFileNamesStrict(dir).catch(() => {
     return []
   })
+}
+
+/** A missing directory is empty. One that cannot be read throws. */
+export async function listJsonFileNamesStrict(dir: string): Promise<string[]> {
+  const entries = await fs
+    .readdir(dir, { withFileTypes: true })
+    .catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') {
+        return []
+      }
+
+      throw error
+    })
 
   return entries
     .filter((entry) => {

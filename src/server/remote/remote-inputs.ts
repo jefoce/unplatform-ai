@@ -11,12 +11,19 @@ import { globalState } from '../global-state'
 import { uploadPaths } from '../paths'
 import { listUploadRecords, updateUpload } from '../repos/upload-record'
 import { secretsReady } from '../secrets'
-import { type FileHash, hashFile } from '../storage/hash'
+import { hashFile } from '../storage/hash'
 import { getObjectStore } from '../storage/registry'
 import type { ObjectInfo, ObjectStore, ProgressCallback } from '../storage/types'
 import { withLock } from '../sync/lock'
 import { deleteOrphans, deleteRemoteGroup, makeRoom, remoteKeyGroups } from './remote-cap'
 import { forgetRemoteListing } from './remote-listing'
+import { freshHead, sameDigest, sameObject } from './remote-match'
+
+export interface RemoteCopy {
+  file: string
+  ext: string
+  mime: string
+}
 
 interface SweepResult {
   deleted: number
@@ -44,17 +51,28 @@ interface PutOnceParams {
 /** Uploads when the object is missing or stale, then refreshes lastUsedAt. */
 interface EnsureRemoteParams {
   upload: UploadItem
+
+  /**
+   * Converted copy to send in place of the upload's own file.
+   */
+  copy?: RemoteCopy | null
   onProgress?: ProgressCallback
   store?: ObjectStore
   signal?: AbortSignal
 }
 
+function ownFile(upload: UploadItem): RemoteCopy {
+  const { id, ext, mime } = upload
+
+  return { file: uploadPaths(id, ext).media, ext, mime }
+}
+
 export async function ensureRemote(params: EnsureRemoteParams): Promise<UploadItem> {
-  const { upload, onProgress, store, signal } = params
+  const { upload, copy, onProgress, store, signal } = params
 
   throwIfAborted(signal)
   const remoteStore = store ?? requireStore()
-  const media = uploadPaths(upload.id, upload.ext).media
+  const { file: media, ext, mime: contentType } = copy ?? ownFile(upload)
   const stats = await fs.stat(media)
   const now = new Date().toISOString()
   const prev = upload.remote
@@ -85,7 +103,7 @@ export async function ensureRemote(params: EnsureRemoteParams): Promise<UploadIt
   }
 
   const digest = await hashFile(media)
-  const key = `refs/${digest.sha256Hex}${upload.ext}`
+  const key = `refs/${digest.sha256Hex}${ext}`
 
   // Reuse is re-read under the cap lock, so an eviction between the hash and the save wins.
   return await withLock('remoteCap', async () => {
@@ -118,7 +136,7 @@ export async function ensureRemote(params: EnsureRemoteParams): Promise<UploadIt
       key,
       file: media,
       opts: {
-        contentType: upload.mime,
+        contentType,
         sha256: digest.sha256Base64,
         onProgress,
         signal,
@@ -235,75 +253,6 @@ async function saveRemote(id: string, remote: UploadRemote): Promise<UploadItem>
   }
 
   return saved
-}
-
-interface FreshObjectParams {
-  head: ObjectInfo | null
-  cutoff: number
-  check: (head: ObjectInfo) => boolean
-}
-
-function freshHead(params: FreshObjectParams): ObjectInfo | null {
-  const { head, cutoff, check } = params
-
-  if (isNil(head)) {
-    return null
-  }
-
-  if (head.lastModified < cutoff || !check(head)) {
-    return null
-  }
-
-  return head
-}
-
-interface RemoteHead {
-  size: number
-  serverSha256: string | null
-}
-
-interface SameObjectParams {
-  head: RemoteHead
-  sha: string | null
-  size: number
-}
-
-function sameObject(params: SameObjectParams): boolean {
-  const { head, sha, size } = params
-
-  if (head.size !== size) {
-    return false
-  }
-
-  if (isNil(head.serverSha256)) {
-    return isNil(sha)
-  }
-
-  return head.serverSha256 === sha
-}
-
-interface SameDigestParams {
-  head: RemoteHead
-  digest: FileHash
-  prev?: UploadRemote
-}
-
-function sameDigest(params: SameDigestParams): boolean {
-  const { head, digest, prev } = params
-
-  if (head.size !== digest.size) {
-    return false
-  }
-
-  if (isNil(head.serverSha256)) {
-    return true
-  }
-
-  if (head.serverSha256 === digest.sha256Base64) {
-    return true
-  }
-
-  return prev?.sha256 === digest.sha256Hex && head.serverSha256 === prev.serverSha256
 }
 
 function requireStore(): ObjectStore {

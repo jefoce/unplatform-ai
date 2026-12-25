@@ -201,6 +201,7 @@ export function toolAvailability(params: ToolAvailabilityParams): ToolAvailabili
     blur_background: stateFor('blur_background', context),
     smooth_motion: stateFor('smooth_motion', context),
     depth_map: stateFor('depth_map', context),
+    grade: stateFor('grade', context),
     mask: stateFor('mask', context),
   }
 }

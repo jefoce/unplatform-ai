@@ -1,8 +1,10 @@
 import { isNil } from 'lodash-es'
 
 import { findPreset } from '@/core/presets'
+import type { ProviderBinding } from '@/core/presets/common/binding'
 import { primaryBinding } from '@/core/presets/common/bindings'
 import { findImagePreset } from '@/core/presets/image'
+import type { VideoPreset } from '@/core/presets/video/types'
 import { formatEstimate, formatUsd } from '@/core/pricing/format'
 import { imagePriceContext } from '@/core/pricing/image-context'
 import { liveQuoteInput } from '@/core/pricing/live-pricing'
@@ -14,7 +16,8 @@ import { referenceSlots } from '@/core/prompt-tokens'
 import { recordSource } from '@/core/record-source'
 import type { GenerationRecord } from '@/core/schemas/generation-record'
 import type { ImageRecord } from '@/core/schemas/image-record'
-import type { ImageGridItem } from '@/lib/feed/output-items'
+import { editPricing, editTerms } from '@/core/video-edit/edit-input'
+import type { ImageGridItem } from '@/lib/feed/history-item'
 
 function imageCountText(count: number): string {
   if (count === 1) {
@@ -69,13 +72,50 @@ function frameImageCount(record: GenerationRecord): number {
 }
 
 function referenceCounts(record: GenerationRecord) {
-  if (record.input.tab !== 'references') {
+  if (record.input.tab === 'frames') {
     return { image: 0, video: 0, audio: 0 }
   }
 
   return referenceSlots(record.input.references, (id) => {
     return record.inputsSnapshot[id]?.kind
   }).counts
+}
+
+interface BilledSeconds {
+  output: number
+  input: number
+}
+
+/**
+ * Seconds a new run of the same input bills, or null for an older edit whose record does not
+ * know how long its clip was.
+ */
+function billedSecondsOf(record: GenerationRecord, preset: VideoPreset): BilledSeconds | null {
+  const { tab, editSource, duration } = record.input
+
+  if (tab !== 'edit' || isNil(preset.edit)) {
+    return { output: duration, input: record.cost.referenceSeconds ?? 0 }
+  }
+
+  const clipSec = record.inputsSnapshot[editSource ?? '']?.durationSec
+
+  if (isNil(clipSec)) {
+    return null
+  }
+
+  const terms = editTerms(preset.edit, clipSec)
+
+  return { output: terms.billedOutputSec, input: terms.billedInputSec }
+}
+
+function videoBindingOf(record: GenerationRecord, preset: VideoPreset): ProviderBinding {
+  const binding = primaryBinding(preset)
+
+  if (record.input.tab !== 'edit' || isNil(preset.edit)) {
+    return binding
+  }
+
+  return { ...binding, pricing: editPricing(binding.pricing, preset.edit) }
 }
 
 /**
@@ -88,7 +128,11 @@ function videoQuoteUsd(record: GenerationRecord, pricing?: PricingInfo | null): 
     return { usd: record.cost.estimatedUsd, isApproximate: true }
   }
 
-  const referenceSeconds = record.cost.referenceSeconds ?? 0
+  const seconds = billedSecondsOf(record, preset)
+
+  if (isNil(seconds)) {
+    return { usd: record.cost.estimatedUsd, isApproximate: true }
+  }
 
   const ctx = videoQuoteContext({
     preset,
@@ -97,11 +141,11 @@ function videoQuoteUsd(record: GenerationRecord, pricing?: PricingInfo | null): 
       aspect: record.input.aspectRatio,
       quality: record.input.quality,
       audio: record.input.audio,
-      duration: record.input.duration,
+      duration: seconds.output,
       promptChars: record.input.prompt.length,
       references: referenceCounts(record),
       frameImages: frameImageCount(record),
-      referenceSeconds,
+      referenceSeconds: seconds.input,
     },
   })
 
@@ -109,7 +153,7 @@ function videoQuoteUsd(record: GenerationRecord, pricing?: PricingInfo | null): 
 
   const result = quote({
     preset,
-    binding: primaryBinding(preset),
+    binding: videoBindingOf(record, preset),
     ctx,
     skus: live.skus,
     lines: live.lines,

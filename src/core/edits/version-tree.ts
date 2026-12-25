@@ -1,8 +1,8 @@
-import { isNil, maxBy, sortBy } from 'lodash-es'
+import { isNil, sortBy } from 'lodash-es'
 
 import { formatEditVersionLabel, FULL_OUTPUT_LABEL } from '@/core/edits/edit-stack-types'
 import { fullOutputsByVisibleId, treeParentId } from '@/core/edits/full-output'
-import type { EditsSummary, EditStack, EditVersion } from '@/core/schemas/edit-stack'
+import type { EditStack, EditVersion } from '@/core/schemas/edit-stack'
 
 export interface EditTreeRow {
   version: EditVersion
@@ -225,23 +225,4 @@ export function setEditCover(stack: EditStack, versionId: string): EditStack | n
   }
 
   return { ...stack, coverId: version.id }
-}
-
-/**
- * Shape written into the record file next to the stack on disk.
- */
-export function editStackSummary(stack: EditStack): EditsSummary {
-  const cover = stack.versions.find((version) => {
-    return version.id === stack.coverId
-  })
-
-  const count = flattenVersionTree(stack.versions).length
-  const newest = maxBy(stack.versions, 'createdAt')
-
-  return {
-    count,
-    coverId: stack.coverId,
-    hasAlpha: cover?.hasAlpha ?? false,
-    lastVersionAt: newest?.createdAt,
-  }
 }

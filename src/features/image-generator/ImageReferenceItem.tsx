@@ -8,7 +8,7 @@ import { SortableReference } from '@/features/generator/references/SortableRefer
 import { type ActionKey, openPreview } from '@/features/preview/preview-store'
 import { openUploadVersion } from '@/features/shared/open-record-at-version'
 
-import { openImageReplacePicker } from './image-picker'
+import { openImageReplacePicker, replaceImageReference } from './image-picker'
 import { maskRefIdsOf } from './mask-doc'
 import { useImageGeneratorStore } from './store'
 
@@ -18,6 +18,11 @@ function availablePreviewActions(): ActionKey[] {
 
 function noPreviewActions(): ActionKey[] {
   return []
+}
+
+// The preview can move to another reference, so the shown item is the target.
+function handleReplaceAction(item: UploadItem): void {
+  openImageReplacePicker(item.id)
 }
 
 interface ImageReferenceItemProps {
@@ -57,12 +62,8 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
     return remove
   })
 
-  const replaceReference = useImageGeneratorStore((state) => {
-    return state.replaceReference
-  })
-
   const handleVersionReplace = (next: UploadItem): void => {
-    replaceReference(id, next)
+    replaceImageReference(id, next)
   }
 
   const handleRemove = (): void => {
@@ -75,7 +76,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
     return true
   }
 
-  const handleReplace = (): void => {
+  const handleRelink = (): void => {
     openImageReplacePicker(id)
   }
 
@@ -100,7 +101,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       allowUse: false,
       actions: {
         remove: handleRemoveAction,
-        replace: handleReplace,
+        replace: handleReplaceAction,
         available,
       },
     })
@@ -115,7 +116,7 @@ export function ImageReferenceItem(props: ImageReferenceItemProps) {
       isRemoveDisabled={isMaskExtra}
       removeHint={removeHint}
       onOpenPreview={handlePreview}
-      onRelink={handleReplace}
+      onRelink={handleRelink}
       onRemove={handleRemove}
       onVersionReplace={versionReplace}
     />

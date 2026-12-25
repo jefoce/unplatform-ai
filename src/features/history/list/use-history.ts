@@ -18,6 +18,9 @@ import { useHistoryViewStore } from './view-store'
 export interface HistoryResult {
   records: GenerationRecord[]
   activeCount: number
+
+  /** Without the runs on this Mac, which have their own limit. */
+  cloudActiveCount: number
   nextCursor: string | null
   isLoading: boolean
   isValidating: boolean
@@ -100,6 +103,7 @@ export function useHistory(): HistoryResult {
 
   // Local active records keep title and overlay honest when the server lags.
   const activeCount = Math.max(data?.[0]?.activeCount ?? 0, countActive(records))
+  const cloudActiveCount = Math.max(0, activeCount - (data?.[0]?.localActiveCount ?? 0))
   const nextCursor = data?.at(-1)?.nextCursor ?? null
 
   useHistoryPoll({ activeCount, records, mutate })
@@ -115,6 +119,7 @@ export function useHistory(): HistoryResult {
   return {
     records,
     activeCount,
+    cloudActiveCount,
     nextCursor,
     isLoading,
     isValidating,

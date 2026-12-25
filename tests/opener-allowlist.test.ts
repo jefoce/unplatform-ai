@@ -103,7 +103,7 @@ describe('opener allowlist', () => {
 
   it('allows every built-in model license url', () => {
     for (const model of BUILTIN_MODELS) {
-      assertAllowed(modelLicense(model.license).url)
+      assertAllowed(modelLicense(model.license, model.licenseUrl).url)
     }
   })
 
