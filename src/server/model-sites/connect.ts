@@ -22,7 +22,7 @@ import {
   type SignInVisit,
   startAttempt,
 } from '../sign-in/attempt'
-import { disconnectSite, keepSignIn, storedSignIn } from './access'
+import { disconnectSite, keepNewSignIn, storedSignIn } from './access'
 import { readUserName, requestToken } from './token-client'
 
 interface ConnectState {
@@ -115,7 +115,7 @@ async function finish(site: ModelSite, visit: SignInVisit): Promise<string> {
 
     const user = await readUserName(site, reply.access_token)
 
-    await keepSignIn({ site, user, reply, previous: null, isWanted: visit.isCurrent })
+    await keepNewSignIn({ site, user, reply, previous: null, isWanted: visit.isCurrent })
 
     return `${name} is connected. You can close this tab.`
   } catch (error) {

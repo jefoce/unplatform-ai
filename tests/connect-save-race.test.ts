@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { cancelOpenRouter, connectOpenRouter } from '@/server/connections/openrouter'
 import { connectR2 } from '@/server/connections/r2'
+import { siteToken, storedSignIn } from '@/server/model-sites/access'
 import { cancelConnect, connectSite } from '@/server/model-sites/connect'
 import {
   __resetSecretsForTests,
@@ -10,11 +11,28 @@ import {
   secretsReady,
   setSecrets,
 } from '@/server/secrets'
+import type * as SaveModule from '@/server/secrets/save'
 import type { SecretBackend } from '@/server/secrets/types'
 import { withLock } from '@/server/sync/lock'
 
 const mocks = vi.hoisted(() => {
-  return { probe: vi.fn() }
+  return { probe: vi.fn(), onSave: vi.fn() }
+})
+
+/** The real storage, which also says when a save was asked for. */
+vi.mock('@/server/secrets/save', async (load) => {
+  const real = await load<typeof SaveModule>()
+
+  return {
+    ...real,
+    setSecrets: (...params: Parameters<typeof real.setSecrets>) => {
+      const save = real.setSecrets(...params)
+
+      mocks.onSave(params[0])
+
+      return save
+    },
+  }
 })
 
 vi.mock('@/server/catalog/model-catalog', () => {
@@ -92,12 +110,12 @@ function holdStorage(): PromiseWithResolvers<void> {
   return held
 }
 
-function visit(page: string): Promise<string> {
+function visit(page: string, code = 'code-1'): Promise<string> {
   const { searchParams } = new URL(page)
   const back = new URL(searchParams.get('callback_url') ?? searchParams.get('redirect_uri') ?? '')
 
   back.search = new URLSearchParams({
-    code: 'code-1',
+    code,
     state: searchParams.get('state') ?? '',
   }).toString()
 
@@ -106,10 +124,10 @@ function visit(page: string): Promise<string> {
   })
 }
 
-/** Long enough for the sign-in to reach the held storage. */
-function reachStorage(): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, 100)
+/** The sign-in asked for its save, which now waits behind the held storage. */
+async function reachStorage(): Promise<void> {
+  await vi.waitFor(() => {
+    expect(mocks.onSave).toHaveBeenCalled()
   })
 }
 
@@ -119,6 +137,7 @@ beforeEach(async () => {
   __resetSecretsForTests()
   __setSecretsBackendForTests(memoryBackend())
   await secretsReady()
+  mocks.onSave.mockReset()
 
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? 'GET'} ${url}`)
@@ -159,6 +178,99 @@ describe('Cancel while the key waits for the storage', () => {
 
     expect(await answer).toContain('no longer active')
     expect(getSecret('HUGGINGFACE_SIGN_IN')).toBeNull()
+  })
+})
+
+interface SiteStub {
+  release: () => void
+
+  /** Accounts the site was asked for, in order. */
+  seen: string[]
+}
+
+/** Each code belongs to one account. `slow` waits for `release` before it gets its token. */
+function stubAccounts(slow: string, lifeSeconds: number): SiteStub {
+  const held = Promise.withResolvers<void>()
+  const seen: string[] = []
+
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/userinfo')) {
+      const account = new Headers(init?.headers).get('authorization')?.replace('Bearer ', '')
+
+      return Response.json({ preferred_username: account })
+    }
+
+    const fields = new URLSearchParams(init?.body as URLSearchParams)
+    const account = fields.get('code') ?? `${fields.get('refresh_token')}-renewed`
+
+    seen.push(account)
+
+    if (account === slow) {
+      await held.promise
+    }
+
+    return Response.json({
+      access_token: account,
+      refresh_token: account,
+      expires_in: lifeSeconds,
+    })
+  })
+
+  return { seen, release: held.resolve }
+}
+
+function sawAccount(site: SiteStub, account: string): Promise<void> {
+  return vi.waitFor(() => {
+    expect(site.seen).toContain(account)
+  })
+}
+
+describe('two accounts of one model site', () => {
+  it('never hand out the token of a cancelled sign-in', async () => {
+    const site = stubAccounts('ada', 3600)
+    const first = visit(await connectSite('huggingface'), 'ada')
+
+    await sawAccount(site, 'ada')
+    await visit(await connectSite('huggingface'), 'ben')
+    expect(await siteToken('huggingface')).toBe('ben')
+
+    mocks.onSave.mockReset()
+    const held = holdStorage()
+
+    site.release()
+    await reachStorage()
+    const token = siteToken('huggingface')
+
+    held.resolve()
+
+    expect(await token).toBe('ben')
+    expect(await first).toContain('no longer active')
+    expect(await siteToken('huggingface')).toBe('ben')
+    expect(storedSignIn('huggingface')?.user).toBe('ben')
+  })
+
+  it('keep the new one when the old one is renewed at the same time', async () => {
+    // Tokens end at once, so every read asks for a new one.
+    const site = stubAccounts('ada-renewed', 1)
+
+    await visit(await connectSite('huggingface'), 'ada')
+    const renewal = siteToken('huggingface')
+
+    await sawAccount(site, 'ada-renewed')
+    const second = visit(await connectSite('huggingface'), 'ben')
+
+    await sawAccount(site, 'ben')
+
+    // The new sign-in either saves now, or waits for the renewal.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50)
+    })
+
+    site.release()
+    await renewal
+
+    expect(await second).toContain('is connected')
+    expect(storedSignIn('huggingface')).toMatchObject({ user: 'ben', refreshToken: 'ben' })
   })
 })
 

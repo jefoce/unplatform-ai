@@ -14,7 +14,6 @@ import type { SecretName } from '@/core/secret-names'
 
 import { globalState } from '../global-state'
 import { getSecret, setSecrets } from '../secrets'
-import { ChangeDroppedError } from '../secrets/save'
 import { withLock } from '../sync/lock'
 import { requestToken, revokeToken, SignInEndedError } from './token-client'
 
@@ -148,45 +147,46 @@ interface KeepSignInParams {
   isWanted?: () => boolean
 }
 
-/** Saves what outlives the app, and keeps the short-lived token in memory. */
-export async function keepSignIn(params: KeepSignInParams): Promise<void> {
-  const { site, user, reply, previous } = params
-  const expiresAt = Date.now() + (reply.expires_in ?? DEFAULT_LIFE_SECONDS) * 1000
-  const refreshToken = reply.refresh_token ?? previous
-  const scope = reply.scope ?? params.scope ?? null
-  const signIn: StoredSignIn = { user, refreshToken, accessToken: null, expiresAt: null, scope }
-
-  if (isNil(refreshToken)) {
-    signIn.accessToken = reply.access_token
-    signIn.expiresAt = expiresAt
-  }
-
-  const before = live.get(site)
-
-  live.set(site, { token: reply.access_token, expiresAt })
-
-  const isSame = refreshToken === previous && scope === (params.scope ?? null)
-
-  if (!isSame || isNil(refreshToken)) {
-    const changes = { [MODEL_SITE_SIGN_IN[site].secret]: packSignIn(signIn) }
-
-    await setSecrets(changes, params.isWanted).catch((error: unknown) => {
-      if (error instanceof ChangeDroppedError) {
-        restoreLive(site, before)
-      }
-
-      throw error
-    })
-  }
+/** Keeps the account of a new sign-in. Waits for a running renewal, which would save the old one again. */
+export async function keepNewSignIn(params: KeepSignInParams): Promise<void> {
+  await withLock(`model-site-${params.site}`, () => {
+    return keepSignIn(params)
+  })
 }
 
-/** The token of a sign-in that was not kept must not serve the account from before. */
-function restoreLive(site: ModelSite, before: LiveToken | undefined): void {
-  if (isNil(before)) {
-    live.delete(site)
-  } else {
-    live.set(site, before)
+/** What outlives the app. The token itself is part of it only when nothing can renew it. */
+function storedOf(params: KeepSignInParams, token: LiveToken): StoredSignIn {
+  const { user, reply, previous } = params
+  const refreshToken = reply.refresh_token ?? previous
+  const scope = reply.scope ?? params.scope ?? null
+
+  if (isNil(refreshToken)) {
+    return { user, refreshToken, accessToken: token.token, expiresAt: token.expiresAt, scope }
   }
+
+  return { user, refreshToken, accessToken: null, expiresAt: null, scope }
+}
+
+/** Saves the sign-in, and keeps the short-lived token in memory. Runs inside the lock. */
+async function keepSignIn(params: KeepSignInParams): Promise<void> {
+  const { site, reply, previous, isWanted } = params
+  const expiresAt = Date.now() + (reply.expires_in ?? DEFAULT_LIFE_SECONDS) * 1000
+  const token: LiveToken = { token: reply.access_token, expiresAt }
+  const signIn = storedOf(params, token)
+
+  // A renewal is for the same account, and its token works even when the save fails.
+  if (!isNil(previous)) {
+    live.set(site, token)
+  }
+
+  const isSame = signIn.refreshToken === previous && signIn.scope === (params.scope ?? null)
+
+  if (!isSame || isNil(signIn.refreshToken)) {
+    await setSecrets({ [MODEL_SITE_SIGN_IN[site].secret]: packSignIn(signIn) }, isWanted)
+  }
+
+  // Another account counts only once it is saved.
+  live.set(site, token)
 }
 
 async function forgetSignIn(site: ModelSite): Promise<void> {

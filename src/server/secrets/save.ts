@@ -22,7 +22,7 @@ export function getSecret(name: SecretName): string | null {
 type SecretChanges = Partial<Record<SecretName, string | null>>
 
 /** The reason for a change went away while it waited for the storage. Nothing was written. */
-export class ChangeDroppedError extends HttpError {
+class ChangeDroppedError extends HttpError {
   constructor() {
     super(409, 'The keys changed in the meantime, so nothing was saved.')
   }
